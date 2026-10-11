@@ -1,0 +1,98 @@
+.code-comparison {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
+  gap: 1rem;
+  margin: 1rem 0;
+}
+
+.code-comparison > .r-panel,
+.code-comparison > .python-panel {
+  display: contents;
+}
+
+.code-comparison > .r-panel > h4,
+.code-comparison > .python-panel > h4 {
+  grid-row: 1;
+}
+
+.code-comparison > .r-panel > h4,
+.code-comparison > .r-panel > .cell > details {
+  grid-column: 1;
+}
+
+.code-comparison > .python-panel > h4,
+.code-comparison > .python-panel > .cell > details {
+  grid-column: 2;
+}
+
+.code-comparison > .r-panel > .cell,
+.code-comparison > .python-panel > .cell {
+  display: contents;
+}
+
+.code-comparison > .r-panel > .cell > details,
+.code-comparison > .python-panel > .cell > details {
+  grid-row: 2;
+}
+
+.code-comparison > .r-panel > .cell > .cell-output-display {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  min-width: 0;
+}
+
+.code-comparison > .r-panel > .cell > .cell.quarto-float {
+  display: block;
+  grid-column: 1 / -1;
+  grid-row: 3;
+  min-width: 0;
+}
+
+.code-comparison > .r-panel > .cell > .cell.quarto-float .cell-output-display {
+  width: 100%;
+}
+
+.code-comparison > .python-panel > .cell > .cell-output-display {
+  display: none;
+}
+
+.code-comparison > .r-panel > .cell > details,
+.code-comparison > .python-panel > .cell > details,
+.code-comparison > .r-panel > .cell > .cell-output-display {
+  min-width: 0;
+}
+
+.code-comparison h4 {
+  margin: 0;
+  padding: 0.45rem 0.75rem;
+  color: #fff;
+  background: #1f4e5f;
+  font-size: 0.95rem;
+}
+
+.code-comparison pre {
+  margin-top: 0;
+  height: 100%;
+}
+
+@media (max-width: 800px) {
+  .code-comparison {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+  }
+
+  .code-comparison > .r-panel > h4,
+  .code-comparison > .r-panel > .cell > details,
+  .code-comparison > .python-panel > h4,
+  .code-comparison > .python-panel > .cell > details,
+  .code-comparison > .r-panel > .cell > .cell-output-display {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .code-comparison > .r-panel > .cell > .cell.quarto-float {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}

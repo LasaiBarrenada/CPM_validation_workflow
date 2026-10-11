@@ -1,0 +1,1380 @@
+{
+    "sources": [
+        {
+            "DOI": "10.1016/j.landig.2025.100916",
+            "ISSN": "2589-7500",
+            "URL": "https://www.thelancet.com/journals/landig/article/PIIS2589-7500(25)00098-6/fulltext",
+            "accessed": {
+                "date-parts": [
+                    [
+                        2026,
+                        6,
+                        11
+                    ]
+                ]
+            },
+            "author": [
+                {
+                    "family": "Van Calster",
+                    "given": "Ben"
+                },
+                {
+                    "family": "Collins",
+                    "given": "Gary S."
+                },
+                {
+                    "family": "Vickers",
+                    "given": "Andrew J."
+                },
+                {
+                    "family": "Wynants",
+                    "given": "Laure"
+                },
+                {
+                    "family": "Kerr",
+                    "given": "Kathleen F."
+                },
+                {
+                    "family": "Barreñada",
+                    "given": "Lasai"
+                },
+                {
+                    "family": "Varoquaux",
+                    "given": "Gael"
+                },
+                {
+                    "family": "Singh",
+                    "given": "Karandeep"
+                },
+                {
+                    "family": "Moons",
+                    "given": "Karel GM"
+                },
+                {
+                    "family": "Hernandez-Boussard",
+                    "given": "Tina"
+                },
+                {
+                    "family": "Timmerman",
+                    "given": "Dirk"
+                },
+                {
+                    "family": "McLernon",
+                    "given": "David J."
+                },
+                {
+                    "dropping-particle": "van",
+                    "family": "Smeden",
+                    "given": "Maarten"
+                },
+                {
+                    "family": "Steyerberg",
+                    "given": "Ewout W."
+                }
+            ],
+            "container-title": "The Lancet Digital Health",
+            "container-title-short": "Lancet Digit. Health",
+            "id": "vancalsterEvaluationPerformanceMeasures2025a",
+            "issue": "12",
+            "issued": {
+                "date-parts": [
+                    [
+                        2025,
+                        12,
+                        1
+                    ]
+                ]
+            },
+            "language": "en-US",
+            "publisher": "Elsevier",
+            "title": "Evaluation of performance measures in predictive artificial intelligence models to support medical decisions: Overview and guidance",
+            "title-short": "Evaluation of performance measures in predictive artificial intelligence models to support medical decisions",
+            "type": "article-journal",
+            "volume": "7"
+        },
+        {
+            "DOI": "10.1136/bmj-2023-078378",
+            "ISSN": "1756-1833",
+            "URL": "https://www.bmj.com/content/385/bmj-2023-078378",
+            "abstract": "$<$p$>$The TRIPOD (Transparent Reporting of a multivariable prediction model for Individual Prognosis Or Diagnosis) statement was published in 2015 to provide the minimum reporting recommendations for studies developing or evaluating the performance of a prediction model. Methodological advances in the field of prediction have since included the widespread use of artificial intelligence (AI) powered by machine learning methods to develop prediction models. An update to the TRIPOD statement is thus needed. TRIPOD+AI provides harmonised guidance for reporting prediction model studies, irrespective of whether regression modelling or machine learning methods have been used. The new checklist supersedes the TRIPOD 2015 checklist, which should no longer be used. This article describes the development of TRIPOD+AI and presents the expanded 27 item checklist with more detailed explanation of each reporting recommendation, and the TRIPOD+AI for Abstracts checklist. TRIPOD+AI aims to promote the complete, accurate, and transparent reporting of studies that develop a prediction model or evaluate its performance. Complete reporting will facilitate study appraisal, model evaluation, and model implementation.$<$/p$>$",
+            "accessed": {
+                "date-parts": [
+                    [
+                        2024,
+                        4,
+                        17
+                    ]
+                ]
+            },
+            "author": [
+                {
+                    "family": "Collins",
+                    "given": "Gary S."
+                },
+                {
+                    "family": "Moons",
+                    "given": "Karel G. M."
+                },
+                {
+                    "family": "Dhiman",
+                    "given": "Paula"
+                },
+                {
+                    "family": "Riley",
+                    "given": "Richard D."
+                },
+                {
+                    "family": "Beam",
+                    "given": "Andrew L."
+                },
+                {
+                    "family": "Calster",
+                    "given": "Ben Van"
+                },
+                {
+                    "family": "Ghassemi",
+                    "given": "Marzyeh"
+                },
+                {
+                    "family": "Liu",
+                    "given": "Xiaoxuan"
+                },
+                {
+                    "family": "Reitsma",
+                    "given": "Johannes B."
+                },
+                {
+                    "dropping-particle": "van",
+                    "family": "Smeden",
+                    "given": "Maarten"
+                },
+                {
+                    "family": "Boulesteix",
+                    "given": "Anne-Laure"
+                },
+                {
+                    "family": "Camaradou",
+                    "given": "Jennifer Catherine"
+                },
+                {
+                    "family": "Celi",
+                    "given": "Leo Anthony"
+                },
+                {
+                    "family": "Denaxas",
+                    "given": "Spiros"
+                },
+                {
+                    "family": "Denniston",
+                    "given": "Alastair K."
+                },
+                {
+                    "family": "Glocker",
+                    "given": "Ben"
+                },
+                {
+                    "family": "Golub",
+                    "given": "Robert M."
+                },
+                {
+                    "family": "Harvey",
+                    "given": "Hugh"
+                },
+                {
+                    "family": "Heinze",
+                    "given": "Georg"
+                },
+                {
+                    "family": "Hoffman",
+                    "given": "Michael M."
+                },
+                {
+                    "family": "Kengne",
+                    "given": "André Pascal"
+                },
+                {
+                    "family": "Lam",
+                    "given": "Emily"
+                },
+                {
+                    "family": "Lee",
+                    "given": "Naomi"
+                },
+                {
+                    "family": "Loder",
+                    "given": "Elizabeth W."
+                },
+                {
+                    "family": "Maier-Hein",
+                    "given": "Lena"
+                },
+                {
+                    "family": "Mateen",
+                    "given": "Bilal A."
+                },
+                {
+                    "family": "McCradden",
+                    "given": "Melissa D."
+                },
+                {
+                    "family": "Oakden-Rayner",
+                    "given": "Lauren"
+                },
+                {
+                    "family": "Ordish",
+                    "given": "Johan"
+                },
+                {
+                    "family": "Parnell",
+                    "given": "Richard"
+                },
+                {
+                    "family": "Rose",
+                    "given": "Sherri"
+                },
+                {
+                    "family": "Singh",
+                    "given": "Karandeep"
+                },
+                {
+                    "family": "Wynants",
+                    "given": "Laure"
+                },
+                {
+                    "family": "Logullo",
+                    "given": "Patricia"
+                }
+            ],
+            "container-title": "BMJ",
+            "id": "collinsTRIPOD+AIStatementUpdated2024",
+            "issued": {
+                "date-parts": [
+                    [
+                        2024,
+                        4,
+                        16
+                    ]
+                ]
+            },
+            "language": "en-US",
+            "page": "e078378",
+            "publisher": "British Medical Journal Publishing Group",
+            "title": "TRIPOD+AI statement: Updated guidance for reporting clinical prediction models that use regression or machine learning methods",
+            "title-short": "TRIPOD+AI statement",
+            "type": "article-journal",
+            "volume": "385"
+        },
+        {
+            "ISSN": "0036-8075",
+            "author": [
+                {
+                    "family": "Aarts",
+                    "given": "Alexander A"
+                },
+                {
+                    "family": "Anderson",
+                    "given": "Joanna E"
+                },
+                {
+                    "family": "Anderson",
+                    "given": "Christopher J"
+                },
+                {
+                    "family": "Attridge",
+                    "given": "Peter R"
+                },
+                {
+                    "family": "Attwood",
+                    "given": "Angela"
+                },
+                {
+                    "family": "Axt",
+                    "given": "Jordan"
+                },
+                {
+                    "family": "Babel",
+                    "given": "Molly"
+                },
+                {
+                    "family": "Bahnik",
+                    "given": "Stepan"
+                },
+                {
+                    "family": "Baranski",
+                    "given": "Erica"
+                },
+                {
+                    "family": "Barnett-Cowan",
+                    "given": "Michael"
+                },
+                {
+                    "family": "Bartmess",
+                    "given": "Elizabeth"
+                },
+                {
+                    "family": "Beer",
+                    "given": "Jennifer"
+                },
+                {
+                    "family": "Bell",
+                    "given": "Raoul"
+                },
+                {
+                    "family": "Bentley",
+                    "given": "Heather"
+                },
+                {
+                    "family": "Beyan",
+                    "given": "Leah"
+                },
+                {
+                    "family": "Binion",
+                    "given": "Grace"
+                },
+                {
+                    "family": "Borsboom",
+                    "given": "Denny"
+                },
+                {
+                    "family": "Bosch",
+                    "given": "Annick"
+                },
+                {
+                    "family": "Bosco",
+                    "given": "Frank A"
+                },
+                {
+                    "family": "Bowman",
+                    "given": "Sara D"
+                },
+                {
+                    "family": "Brandt",
+                    "given": "Mark J"
+                },
+                {
+                    "family": "Braswell",
+                    "given": "Erin"
+                },
+                {
+                    "family": "Brohmer",
+                    "given": "Hilmar"
+                },
+                {
+                    "family": "Brown",
+                    "given": "Benjamin T"
+                },
+                {
+                    "family": "Brown",
+                    "given": "Kristina"
+                },
+                {
+                    "family": "Bruening",
+                    "given": "Jovita"
+                },
+                {
+                    "family": "Calhoun-Sauls",
+                    "given": "Ann"
+                },
+                {
+                    "family": "Callahan",
+                    "given": "Shannon P"
+                },
+                {
+                    "family": "Chagnon",
+                    "given": "Elizabeth"
+                },
+                {
+                    "family": "Chandler",
+                    "given": "Jesse"
+                },
+                {
+                    "family": "Chartier",
+                    "given": "Christopher R"
+                },
+                {
+                    "family": "Cheung",
+                    "given": "Felix"
+                },
+                {
+                    "family": "Christopherson",
+                    "given": "Cody D"
+                },
+                {
+                    "family": "Cillessen",
+                    "given": "Linda"
+                },
+                {
+                    "family": "Clay",
+                    "given": "Russ"
+                },
+                {
+                    "family": "Cleary",
+                    "given": "Hayley"
+                },
+                {
+                    "family": "Cloud",
+                    "given": "Mark D"
+                },
+                {
+                    "family": "Cohn",
+                    "given": "Michael"
+                },
+                {
+                    "family": "Cohoon",
+                    "given": "Johanna"
+                },
+                {
+                    "family": "Columbus",
+                    "given": "Simon"
+                },
+                {
+                    "family": "Cordes",
+                    "given": "Andreas"
+                },
+                {
+                    "family": "Costantini",
+                    "given": "Giulio"
+                },
+                {
+                    "family": "Alvarez",
+                    "given": "Leslie D Cramblet"
+                },
+                {
+                    "family": "Cremata",
+                    "given": "Ed"
+                },
+                {
+                    "family": "Crusius",
+                    "given": "Jan"
+                },
+                {
+                    "family": "DeCoster",
+                    "given": "Jamie"
+                },
+                {
+                    "family": "DeGaetano",
+                    "given": "Michelle A"
+                },
+                {
+                    "family": "Della Penna",
+                    "given": "Nicolas"
+                },
+                {
+                    "family": "Bezemer",
+                    "given": "Bobby",
+                    "non-dropping-particle": "den"
+                },
+                {
+                    "family": "Deserno",
+                    "given": "Marie K"
+                },
+                {
+                    "family": "Devitt",
+                    "given": "Olivia"
+                },
+                {
+                    "family": "Dewitte",
+                    "given": "Laura"
+                },
+                {
+                    "family": "Dobolyi",
+                    "given": "David G"
+                },
+                {
+                    "family": "Dodson",
+                    "given": "Geneva T"
+                },
+                {
+                    "family": "Donnellan",
+                    "given": "M Brent"
+                },
+                {
+                    "family": "Donohue",
+                    "given": "Ryan"
+                },
+                {
+                    "family": "Dore",
+                    "given": "Rebecca A"
+                },
+                {
+                    "family": "Dorrough",
+                    "given": "Angela"
+                },
+                {
+                    "family": "Dreber",
+                    "given": "Anna"
+                },
+                {
+                    "family": "Dugas",
+                    "given": "Michelle"
+                },
+                {
+                    "family": "Dunn",
+                    "given": "Elizabeth W"
+                },
+                {
+                    "family": "Easey",
+                    "given": "Kayleigh"
+                },
+                {
+                    "family": "Eboigbe",
+                    "given": "Sylvia"
+                },
+                {
+                    "family": "Eggleston",
+                    "given": "Casey"
+                },
+                {
+                    "family": "Embley",
+                    "given": "Jo"
+                },
+                {
+                    "family": "Epskamp",
+                    "given": "Sacha"
+                },
+                {
+                    "family": "Errington",
+                    "given": "Timothy M"
+                },
+                {
+                    "family": "Estel",
+                    "given": "Vivien"
+                },
+                {
+                    "family": "Farach",
+                    "given": "Frank J"
+                },
+                {
+                    "family": "Feather",
+                    "given": "Jenelle"
+                },
+                {
+                    "family": "Fedor",
+                    "given": "Anna"
+                },
+                {
+                    "family": "Fernández Castilla",
+                    "given": "Belén"
+                },
+                {
+                    "family": "Fiedler",
+                    "given": "Susann"
+                },
+                {
+                    "family": "Field",
+                    "given": "James G"
+                },
+                {
+                    "family": "Fitneva",
+                    "given": "Stanka A"
+                },
+                {
+                    "family": "Flagan",
+                    "given": "Taru"
+                },
+                {
+                    "family": "Forest",
+                    "given": "Amanda L"
+                },
+                {
+                    "family": "Forsell",
+                    "given": "Eskil"
+                },
+                {
+                    "family": "Foster",
+                    "given": "Joshua D"
+                },
+                {
+                    "family": "Frank",
+                    "given": "Michael C"
+                },
+                {
+                    "family": "Frazier",
+                    "given": "Rebecca S"
+                },
+                {
+                    "family": "Fuchs",
+                    "given": "Heather"
+                },
+                {
+                    "family": "Gable",
+                    "given": "Philip"
+                },
+                {
+                    "family": "Galak",
+                    "given": "Jeff"
+                },
+                {
+                    "family": "Galliani",
+                    "given": "Elisa Maria"
+                },
+                {
+                    "family": "Gampa",
+                    "given": "Anup"
+                },
+                {
+                    "family": "Garcia",
+                    "given": "Sara"
+                },
+                {
+                    "family": "Gazarian",
+                    "given": "Douglas"
+                },
+                {
+                    "family": "Gilbert",
+                    "given": "Elizabeth"
+                },
+                {
+                    "family": "Giner-Sorolla",
+                    "given": "Roger"
+                },
+                {
+                    "family": "Gloeckner",
+                    "given": "Andreas"
+                },
+                {
+                    "family": "Goellner",
+                    "given": "Lars"
+                },
+                {
+                    "family": "Goh",
+                    "given": "Jin X"
+                },
+                {
+                    "family": "Goldberg",
+                    "given": "Rebecca"
+                },
+                {
+                    "family": "Goodbourn",
+                    "given": "Patrick T"
+                },
+                {
+                    "family": "Gordon-McKeon",
+                    "given": "Shauna"
+                },
+                {
+                    "family": "Gorges",
+                    "given": "Bryan"
+                },
+                {
+                    "family": "Gorges",
+                    "given": "Jessie"
+                },
+                {
+                    "family": "Goss",
+                    "given": "Justin"
+                },
+                {
+                    "family": "Graham",
+                    "given": "Jesse"
+                },
+                {
+                    "family": "Grange",
+                    "given": "James A"
+                },
+                {
+                    "family": "Gray",
+                    "given": "Jeremy"
+                },
+                {
+                    "family": "Hartgerink",
+                    "given": "Chris"
+                },
+                {
+                    "family": "Hartshorne",
+                    "given": "Joshua"
+                },
+                {
+                    "family": "Hasselman",
+                    "given": "Fred"
+                },
+                {
+                    "family": "Hayes",
+                    "given": "Timothy"
+                },
+                {
+                    "family": "Heikensten",
+                    "given": "Emma"
+                },
+                {
+                    "family": "Henninger",
+                    "given": "Felix"
+                },
+                {
+                    "family": "Hodsoll",
+                    "given": "John"
+                },
+                {
+                    "family": "Holubar",
+                    "given": "Taylor"
+                },
+                {
+                    "family": "Hoogendoorn",
+                    "given": "Gea"
+                },
+                {
+                    "family": "Humphries",
+                    "given": "Denise J"
+                },
+                {
+                    "family": "Hung",
+                    "given": "Cathy O-Y"
+                },
+                {
+                    "family": "Immelman",
+                    "given": "Nathali"
+                },
+                {
+                    "family": "Irsik",
+                    "given": "Vanessa C"
+                },
+                {
+                    "family": "Jahn",
+                    "given": "Georg"
+                },
+                {
+                    "family": "Jaekel",
+                    "given": "Frank"
+                },
+                {
+                    "family": "Jekel",
+                    "given": "Marc"
+                },
+                {
+                    "family": "Johannesson",
+                    "given": "Magnus"
+                },
+                {
+                    "family": "Johnson",
+                    "given": "Larissa G"
+                },
+                {
+                    "family": "Johnson",
+                    "given": "David J"
+                },
+                {
+                    "family": "Johnson",
+                    "given": "Kate M"
+                },
+                {
+                    "family": "Johnston",
+                    "given": "William J"
+                },
+                {
+                    "family": "Jonas",
+                    "given": "Kai"
+                },
+                {
+                    "family": "Joy-Gaba",
+                    "given": "Jennifer A"
+                },
+                {
+                    "family": "Kappes",
+                    "given": "Heather Barry"
+                },
+                {
+                    "family": "Kelso",
+                    "given": "Kim"
+                },
+                {
+                    "family": "Kidwell",
+                    "given": "Mallory C"
+                },
+                {
+                    "family": "Kim",
+                    "given": "Seung Kyung"
+                },
+                {
+                    "family": "Kirkhart",
+                    "given": "Matthew"
+                },
+                {
+                    "family": "Kleinberg",
+                    "given": "Bennett"
+                },
+                {
+                    "family": "Knezevic",
+                    "given": "Goran"
+                },
+                {
+                    "family": "Kolorz",
+                    "given": "Franziska Maria"
+                },
+                {
+                    "family": "Kossakowski",
+                    "given": "Jolanda J"
+                },
+                {
+                    "family": "Krause",
+                    "given": "Robert Wilhelm"
+                },
+                {
+                    "family": "Krijnen",
+                    "given": "Job"
+                },
+                {
+                    "family": "Kuhlmann",
+                    "given": "Tim"
+                },
+                {
+                    "family": "Kunkels",
+                    "given": "Yoram K"
+                },
+                {
+                    "family": "Kyc",
+                    "given": "Megan M"
+                },
+                {
+                    "family": "Lai",
+                    "given": "Calvin K"
+                },
+                {
+                    "family": "Laique",
+                    "given": "Aamir"
+                },
+                {
+                    "family": "Lakens",
+                    "given": "Daniel"
+                },
+                {
+                    "family": "Lane",
+                    "given": "Kristin A"
+                },
+                {
+                    "family": "Lassetter",
+                    "given": "Bethany"
+                },
+                {
+                    "family": "Lazarevic",
+                    "given": "Ljiljana B"
+                },
+                {
+                    "family": "LeBel",
+                    "given": "Etienne P"
+                },
+                {
+                    "family": "Lee",
+                    "given": "Key Jung"
+                },
+                {
+                    "family": "Lee",
+                    "given": "Minha"
+                },
+                {
+                    "family": "Lemm",
+                    "given": "Kristi"
+                },
+                {
+                    "family": "Levitan",
+                    "given": "Carmel A"
+                },
+                {
+                    "family": "Lewis",
+                    "given": "Melissa"
+                },
+                {
+                    "family": "Lin",
+                    "given": "Lin"
+                },
+                {
+                    "family": "Lin",
+                    "given": "Stephanie"
+                },
+                {
+                    "family": "Lippold",
+                    "given": "Matthias"
+                },
+                {
+                    "family": "Loureiro",
+                    "given": "Darren"
+                },
+                {
+                    "family": "Luteijn",
+                    "given": "Ilse"
+                },
+                {
+                    "family": "Mackinnon",
+                    "given": "Sean"
+                },
+                {
+                    "family": "Mainard",
+                    "given": "Heather N"
+                },
+                {
+                    "family": "Marigold",
+                    "given": "Denise C"
+                },
+                {
+                    "family": "Martin",
+                    "given": "Daniel P"
+                },
+                {
+                    "family": "Martinez",
+                    "given": "Tylar"
+                },
+                {
+                    "family": "Masicampo",
+                    "given": "EJ"
+                },
+                {
+                    "family": "Matacotta",
+                    "given": "Josh"
+                },
+                {
+                    "family": "Mathur",
+                    "given": "Maya"
+                },
+                {
+                    "family": "May",
+                    "given": "Michael"
+                },
+                {
+                    "family": "Mechin",
+                    "given": "Nicole"
+                },
+                {
+                    "family": "Mehta",
+                    "given": "Pranjal"
+                },
+                {
+                    "family": "Meixner",
+                    "given": "Johannes"
+                },
+                {
+                    "family": "Melinger",
+                    "given": "Alissa"
+                },
+                {
+                    "family": "Miller",
+                    "given": "Jeremy K"
+                },
+                {
+                    "family": "Miller",
+                    "given": "Mallorie"
+                },
+                {
+                    "family": "Moore",
+                    "given": "Katherine"
+                },
+                {
+                    "family": "Moeschl",
+                    "given": "Marcus"
+                },
+                {
+                    "family": "Motyl",
+                    "given": "Matt"
+                },
+                {
+                    "family": "Mueller",
+                    "given": "Stephanie M"
+                },
+                {
+                    "family": "Munafo",
+                    "given": "Marcus"
+                },
+                {
+                    "family": "Neijenhuijs",
+                    "given": "Koen I"
+                },
+                {
+                    "family": "Nervi",
+                    "given": "Taylor"
+                },
+                {
+                    "family": "Nicolas",
+                    "given": "Gandalf"
+                },
+                {
+                    "family": "Nilsonne",
+                    "given": "Gustav"
+                },
+                {
+                    "family": "Nosek",
+                    "given": "Brian A"
+                },
+                {
+                    "family": "Nuijten",
+                    "given": "Michele B"
+                },
+                {
+                    "family": "Olsson",
+                    "given": "Catherine"
+                },
+                {
+                    "family": "Osborne",
+                    "given": "Colleen"
+                },
+                {
+                    "family": "Ostkamp",
+                    "given": "Lutz"
+                },
+                {
+                    "family": "Pavel",
+                    "given": "Misha"
+                },
+                {
+                    "family": "Penton-Voak",
+                    "given": "Ian S"
+                },
+                {
+                    "family": "Perna",
+                    "given": "Olivia"
+                },
+                {
+                    "family": "Pernet",
+                    "given": "Cyril"
+                },
+                {
+                    "family": "Perugini",
+                    "given": "Marco"
+                },
+                {
+                    "family": "Pipitone",
+                    "given": "R Nathan"
+                },
+                {
+                    "family": "Pitts",
+                    "given": "Michael"
+                },
+                {
+                    "family": "Plessow",
+                    "given": "Franziska"
+                },
+                {
+                    "family": "Prenoveau",
+                    "given": "Jason M"
+                },
+                {
+                    "family": "Rahal",
+                    "given": "Rima-Maria"
+                },
+                {
+                    "family": "Ratliff",
+                    "given": "Kate A"
+                },
+                {
+                    "family": "Reinhard",
+                    "given": "David"
+                },
+                {
+                    "family": "Renkewitz",
+                    "given": "Frank"
+                },
+                {
+                    "family": "Ricker",
+                    "given": "Ashley A"
+                },
+                {
+                    "family": "Rigney",
+                    "given": "Anastasia"
+                },
+                {
+                    "family": "Rivers",
+                    "given": "Andrew M"
+                },
+                {
+                    "family": "Roebke",
+                    "given": "Mark"
+                },
+                {
+                    "family": "Rutchick",
+                    "given": "Abraham M"
+                },
+                {
+                    "family": "Ryan",
+                    "given": "Robert S"
+                },
+                {
+                    "family": "Sahin",
+                    "given": "Onur"
+                },
+                {
+                    "family": "Saide",
+                    "given": "Anondah"
+                },
+                {
+                    "family": "Sandstrom",
+                    "given": "Gillian M"
+                },
+                {
+                    "family": "Santos",
+                    "given": "David"
+                },
+                {
+                    "family": "Saxe",
+                    "given": "Rebecca"
+                },
+                {
+                    "family": "Schlegelmilch",
+                    "given": "Rene"
+                },
+                {
+                    "family": "Schmidt",
+                    "given": "Kathleen"
+                },
+                {
+                    "family": "Scholz",
+                    "given": "Sabine"
+                },
+                {
+                    "family": "Seibel",
+                    "given": "Larissa"
+                },
+                {
+                    "family": "Selterman",
+                    "given": "Dylan Faulkner"
+                },
+                {
+                    "family": "Shaki",
+                    "given": "Samuel"
+                },
+                {
+                    "family": "Simpson",
+                    "given": "William B"
+                },
+                {
+                    "family": "Sinclair",
+                    "given": "H Colleen"
+                },
+                {
+                    "family": "Skorinko",
+                    "given": "Jeanine LM"
+                },
+                {
+                    "family": "Slowik",
+                    "given": "Agnieszka"
+                },
+                {
+                    "family": "Snyder",
+                    "given": "Joel S"
+                },
+                {
+                    "family": "Soderberg",
+                    "given": "Courtney"
+                },
+                {
+                    "family": "Sonnleitner",
+                    "given": "Carina"
+                },
+                {
+                    "family": "Spencer",
+                    "given": "Nick"
+                },
+                {
+                    "family": "Spies",
+                    "given": "Jeffrey R"
+                },
+                {
+                    "family": "Steegen",
+                    "given": "Sara"
+                },
+                {
+                    "family": "Stieger",
+                    "given": "Stefan"
+                },
+                {
+                    "family": "Strohminger",
+                    "given": "Nina"
+                },
+                {
+                    "family": "Sullivan",
+                    "given": "Gavin B"
+                },
+                {
+                    "family": "Talhelm",
+                    "given": "Thomas"
+                },
+                {
+                    "family": "Tapia",
+                    "given": "Megan"
+                },
+                {
+                    "family": "Dorsthorst",
+                    "given": "Anniek",
+                    "non-dropping-particle": "te"
+                },
+                {
+                    "family": "Thomae",
+                    "given": "Manuela"
+                },
+                {
+                    "family": "Thomas",
+                    "given": "Sarah L"
+                },
+                {
+                    "family": "Tio",
+                    "given": "Pia"
+                },
+                {
+                    "family": "Traets",
+                    "given": "Frits"
+                },
+                {
+                    "family": "Tsang",
+                    "given": "Steve"
+                },
+                {
+                    "family": "Tuerlinckx",
+                    "given": "Francis"
+                },
+                {
+                    "family": "Turchan",
+                    "given": "Paul"
+                },
+                {
+                    "family": "Valasek",
+                    "given": "Milan"
+                },
+                {
+                    "family": "Veer",
+                    "given": "Anna E",
+                    "non-dropping-particle": "van ’t"
+                },
+                {
+                    "family": "Van Aert",
+                    "given": "Robbie"
+                },
+                {
+                    "family": "Assen",
+                    "given": "Marcel",
+                    "non-dropping-particle": "van"
+                },
+                {
+                    "family": "Bork",
+                    "given": "Riet",
+                    "non-dropping-particle": "van"
+                },
+                {
+                    "family": "Ven",
+                    "given": "Mathijs",
+                    "non-dropping-particle": "van de"
+                },
+                {
+                    "family": "Bergh",
+                    "given": "Don",
+                    "non-dropping-particle": "van den"
+                },
+                {
+                    "family": "Hulst",
+                    "given": "Marije",
+                    "non-dropping-particle": "van der"
+                },
+                {
+                    "family": "Dooren",
+                    "given": "Roel",
+                    "non-dropping-particle": "van"
+                },
+                {
+                    "family": "Doorn",
+                    "given": "Johnny",
+                    "non-dropping-particle": "van"
+                },
+                {
+                    "family": "Renswoude",
+                    "given": "Daan R",
+                    "non-dropping-particle": "van"
+                },
+                {
+                    "family": "Rijn",
+                    "given": "Hedderik",
+                    "non-dropping-particle": "van"
+                },
+                {
+                    "family": "Vanpaemel",
+                    "given": "Wolf"
+                },
+                {
+                    "family": "Echeverria",
+                    "given": "Alejandro Vasquez"
+                },
+                {
+                    "family": "Vazquez",
+                    "given": "Melissa"
+                },
+                {
+                    "family": "Velez",
+                    "given": "Natalia"
+                },
+                {
+                    "family": "Vermue",
+                    "given": "Marieke"
+                },
+                {
+                    "family": "Verschoor",
+                    "given": "Mark"
+                },
+                {
+                    "family": "Vianello",
+                    "given": "Michelangelo"
+                },
+                {
+                    "family": "Voracek",
+                    "given": "Martin"
+                },
+                {
+                    "family": "Vuu",
+                    "given": "Gina"
+                },
+                {
+                    "family": "Wagenmakers",
+                    "given": "Eric-Jan"
+                },
+                {
+                    "family": "Weerdmeester",
+                    "given": "Joanneke"
+                },
+                {
+                    "family": "Welsh",
+                    "given": "Ashlee"
+                },
+                {
+                    "family": "Westgate",
+                    "given": "Erin C"
+                },
+                {
+                    "family": "Wissink",
+                    "given": "Joeri"
+                },
+                {
+                    "family": "Wood",
+                    "given": "Michael"
+                },
+                {
+                    "family": "Woods",
+                    "given": "Andy"
+                },
+                {
+                    "family": "Wright",
+                    "given": "Emily"
+                },
+                {
+                    "family": "Wu",
+                    "given": "Sining"
+                },
+                {
+                    "family": "Zeelenberg",
+                    "given": "Marcel"
+                },
+                {
+                    "family": "Zuni",
+                    "given": "Kellylynn"
+                }
+            ],
+            "container-title": "Science",
+            "id": "alma9994248836301488",
+            "issued": {
+                "date-parts": [
+                    [
+                        2015
+                    ]
+                ]
+            },
+            "keyword": "Behavioral Research,Confidence Intervals,General Science & Technology,INCENTIVES,Multidisciplinary Sciences,Open Science Collaboration,Periodicals as Topic,POWER,PREVALENCE,Psychology,PUBLICATION,Publication Bias,Publishing,REPLICABILITY,REPLICATION,Reproducibility of Results,Research,Research Design,Science & Technology,Science & Technology - Other Topics,TESTS,TRUTH",
+            "language": "en-US",
+            "publisher": "American Association for the Advancement of Science",
+            "title": "Estimating the reproducibility of psychological science",
+            "type": "article-journal"
+        }
+    ],
+    "project_biblios": []
+}

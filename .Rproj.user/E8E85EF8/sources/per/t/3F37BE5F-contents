@@ -1,0 +1,604 @@
+---
+title: "Repicable workflow for validating a clinical prediction model with binary outcome"
+bibliography: references.bib
+csl: https://www.zotero.org/styles/bmj
+author:
+  - name: Lasai Barreñada
+    orcid: 0000-0001-8020-0210
+  - name: Laure Wynants
+    orcid: 0000-0002-3037-122X
+  - name: Ewout W. Steyerberg
+    orcid: 0000-0002-7787-0122
+  - name: Maarten van Smeden
+    orcid: 0000-0002-5529-1541
+  - name: Ben Van Calster
+    orcid: 0000-0003-1613-7450
+date: "2026-10-15"
+format:
+  html:
+    theme: journal
+    toc: true
+    code-fold: true
+execute:
+  echo: true
+  warning: false
+---
+
+## Introduction
+
+Reproducibility and replicability are essential for scientific advances and their importance have been increasingly recognized in recent years [@collinsTRIPOD+AIStatementUpdated2024; @alma9994248836301488] .
+
+The importance of reproducibility in biomedical research has been highlighted in recent years @collinsTRIPOD+AIStatementUpdated2024, with many studies showing that published results cannot be reproduced. In clinical prediction modeling, results are often not reproducible due to the lack of access to the original data. However, even when the original data cannot be shared, it is possible to reproduce the analysis workflow and validate it using synthetic data.This is not only a matter of transparency, recommended by TOP and FAIR, but also a general approach towards reuse of scientific knowledge and therefore improvement of scientific efficiency.
+
+This document implements a validation framework for binary probabilistic predictions, following the performance-measure guidance in the overview article by Van Calster et al. [@vancalsterEvaluationPerformanceMeasures2025a]. This work aims to be an educational and efficient resource for validating clinical prediction models, including a template that can be used to validate most binary clinical prediction models. Therefore the manuscript does not follow the standard structure of a scientific article. The code is intended to be run in RStudio or R, and the results can be exported for reporting in a manuscript.
+
+We acknowledge that each study IS different and will have specialties that might not be covered by this template. We encourage prediction model evaluators to use this not as a complete validation template but as the bare minimum that should be reported. The template should be accompanied by a full reporting of the study for which we recommend following @collinsTRIPOD+AIStatementUpdated2024 .
+
+## Starting point
+
+You might be a statistical consultant or a clinician willing to validate a clinical prediction model. In either case, you will have your patient data including the predictors used in your model and the outcome based on gold standard in a `raw_dataset`. This dataset might be an .xlsx, .csv or any format that the data collection software provides. This dataset might need data preprocessing, e.g. imputing missing values, filtering for inconsistencies etc. This process is very heterogeneous and therefore it is not covered in this template. We strongly encourage never editing the raw file provided by data collectors. For instance you might use `preprocess_code.R` to preprocess the raw data and obtain the final dataset (`clean_data.rds`) that will be used to obtain the predictions and validate the model. In R language the best way to store data is as .rds files but any other format that is machine readable can be used. Some data formats also allow to include metadata. Note that some formats might not keep the variable type and might transform integer or doubles to characters, increasing the file size and potentially causing problems. To the best of my knowledge there is no general data storing format that R is not able to read.
+
+The template usage starts with the most basic dataset for prediction model evaluation where the input file must contain one row per participant and at least two columns: an observed binary outcome and a predicted probability. Other common variables that could be in this dataset are `subgroup` or `cluster`, indicating the grouping of the patient.
+
+We will use for variable names `outcome` and `predicted_prob`, but common alternatives such as `y` or `event` for the outcome and `p`, `risk`, or `prediction` for the probability are accepted. Place a CSV in the project folder and set `data_path` below, or set `use_file_chooser <- TRUE` when running the document interactively in RStudio or R.
+
+## Reproducible setup
+
+```{r setup}
+#| code-summary: "Show setup and data import"
+# renv::restore()
+library(pROC)
+library(dplyr)
+library(ggplot2)
+library(plotly)
+library(synthpop)
+library(gt)
+
+format_results_table <- function(
+  data,
+  decimals = 2,
+  count_columns = character(),
+  percent_columns = character()
+) {
+  result_table <- gt(data) |>
+    opt_row_striping() |>
+    tab_options(
+      table.font.size = px(13),
+      table.border.top.width = px(2),
+      table.border.top.color = "#1f4e5f",
+      table.border.bottom.width = px(2),
+      table.border.bottom.color = "#1f4e5f"
+    )
+
+  numeric_columns <- setdiff(
+    names(data)[vapply(data, is.numeric, logical(1))],
+    c(count_columns, percent_columns)
+  )
+  if (length(numeric_columns) > 0) {
+    result_table <- result_table |>
+      fmt_number(columns = all_of(numeric_columns), decimals = decimals)
+  }
+  if (length(count_columns) > 0) {
+    result_table <- result_table |>
+      fmt_number(columns = all_of(count_columns), decimals = 0)
+  }
+  if (length(percent_columns) > 0) {
+    result_table <- result_table |>
+      fmt_percent(columns = all_of(percent_columns), decimals = 1)
+  }
+  result_table
+}
+
+data_path <- "intermediate_validation_results.csv"
+use_file_chooser <- FALSE
+if (use_file_chooser && interactive()) {
+  data_path <- file.choose()
+}
+
+raw_data <- read.csv(data_path, stringsAsFactors = FALSE, check.names = FALSE)
+normalised_names <- tolower(gsub("[^a-z0-9]", "", names(raw_data)))
+
+find_column <- function(candidates, label) {
+  matches <- which(normalised_names %in% candidates)
+  if (length(matches) == 0) {
+    stop(
+      "Could not identify the ", label, ". Accepted names are: ",
+      paste(candidates, collapse = ", "),
+      ". Available columns are: ", paste(names(raw_data), collapse = ", ")
+    )
+  }
+  if (length(matches) > 1) {
+    stop("More than one possible ", label, " column was found: ", paste(names(raw_data)[matches], collapse = ", "))
+  }
+  matches
+}
+
+outcome_column <- find_column(
+  c("outcome", "y", "event", "target", "observed", "status"),
+  "outcome"
+)
+probability_column <- find_column(
+  c("predictedprob", "p", "risk", "prediction", "predictedrisk", "probability", "predictedprobability"),
+  "predicted probability"
+)
+if (outcome_column == probability_column) {
+  stop("The outcome and predicted probability must be different columns.")
+}
+
+validation_data <- raw_data |>
+  transmute(
+    outcome = raw_data[[outcome_column]],
+    predicted_prob = raw_data[[probability_column]]
+  ) |>
+  filter(!is.na(outcome), !is.na(predicted_prob))
+
+if (!all(validation_data$outcome %in% c(0, 1))) {
+  stop("outcome must contain only 0 and 1.")
+}
+if (any(validation_data$predicted_prob <= 0 | validation_data$predicted_prob >= 1)) {
+  stop("predicted_prob must be strictly between 0 and 1.")
+}
+if (length(unique(validation_data$outcome)) < 2) {
+  stop("Both outcome classes are required for validation.")
+}
+
+validation_data$logit_prediction <- qlogis(validation_data$predicted_prob)
+event_rate <- mean(validation_data$outcome)
+sample_size <- nrow(validation_data)
+```
+
+## Distribution of predicted risks
+
+Before summarising discrimination, we inspect the distribution of predicted risks separately for participants with and without the outcome. Good discrimination is reflected by separation between these distributions, although the degree of overlap should be interpreted alongside the AUROC and calibration results.
+
+```{r risk-distribution-plot}
+#| label: fig-risk-distribution
+#| fig-cap: "Distribution of predicted risks by observed outcome."
+#| code-summary: "Show predicted-risk distribution code"
+risk_distribution_data <- validation_data |>
+  mutate(
+    outcome_group = factor(
+      outcome,
+      levels = c(0, 1),
+      labels = c("No event", "Event")
+    )
+  )
+
+p_risk_distribution <- ggplot(
+  risk_distribution_data,
+  aes(predicted_prob, fill = outcome_group, colour = outcome_group)
+) +
+  geom_density(alpha = 0.20, linewidth = 0.8) +
+  scale_x_continuous(limits = c(0, 1), labels = scales::label_percent()) +
+  labs(
+    x = "Predicted risk",
+    y = "Density",
+    fill = "Observed outcome",
+    colour = "Observed outcome"
+  ) +
+  theme_classic()
+
+ggplotly(p_risk_distribution, tooltip = c("x", "fill", "y"))
+```
+
+## Discrimination
+
+Discrimination is assessed with the area under the receiver operating characteristic curve (AUROC), accompanied by a DeLong 95% confidence interval. The concordance index is equivalent to the AUROC for this binary outcome.
+
+```{r discrimination}
+#| label: tbl-discrimination
+#| tbl-cap: "Discrimination performance"
+#| code-summary: "Show discrimination analysis"
+roc_obj <- roc(validation_data$outcome, validation_data$predicted_prob, quiet = TRUE)
+auroc <- as.numeric(auc(roc_obj))
+auroc_ci <- as.numeric(ci.auc(roc_obj, method = "delong"))
+discrimination_results <- data.frame(
+  measure = "AUROC",
+  estimate = auroc,
+  lower_95 = auroc_ci[1],
+  upper_95 = auroc_ci[3]
+)
+format_results_table(
+  discrimination_results,
+  decimals = 2
+) |>
+  cols_label(
+    measure = "Measure",
+    estimate = "Estimate",
+    lower_95 = "Lower 95% CI",
+    upper_95 = "Upper 95% CI"
+  )
+```
+
+```{r roc-plot}
+#| label: fig-roc
+#| fig-cap: "Receiver operating characteristic curve."
+#| code-summary: "Show ROC plot code"
+roc_data <- coords(
+  roc_obj,
+  x = "all",
+  ret = c("specificity", "sensitivity"),
+  transpose = FALSE
+) |>
+  as.data.frame() |>
+  as_tibble() |>
+  mutate(false_positive_rate = 1 - specificity)
+
+p_roc <- ggplot(roc_data, aes(false_positive_rate, sensitivity)) +
+  geom_abline(slope = 1, intercept = 0, linetype = 2, colour = "grey50") +
+  geom_path(linewidth = 0.9) +
+  coord_equal(xlim = c(0, 1), ylim = c(0, 1)) +
+  labs(
+    x = "False-positive rate",
+    y = "Sensitivity",
+    subtitle = paste0("AUROC = ", round(auroc, 3))
+  ) +
+  theme_classic()
+
+ggplotly(p_roc, tooltip = c("x", "y"))
+```
+
+## Calibration
+
+Available calibration software and detailed methodologies are critical for understanding model performance across the risk spectrum. We export these intermediate predictions so independent reviewers can verify the calibration curves.
+
+```{r calibration}
+#| label: tbl-calibration
+#| tbl-cap: "Calibration performance"
+#| code-summary: "Show calibration analysis"
+calibration_model <- glm(
+  outcome ~ logit_prediction,
+  data = validation_data,
+  family = binomial()
+)
+calibration_intercept <- unname(coef(calibration_model)[1])
+calibration_slope <- unname(coef(calibration_model)[2])
+brier_score <- mean((validation_data$outcome - validation_data$predicted_prob)^2)
+calibration_results <- data.frame(
+  measure = c("Calibration-in-the-large", "Calibration slope", "Brier score"),
+  estimate = c(calibration_intercept, calibration_slope, brier_score)
+)
+format_results_table(
+  calibration_results,
+  decimals = 3
+) |>
+  cols_label(measure = "Measure", estimate = "Estimate")
+```
+
+```{r calibration-plot}
+#| label: fig-calibration
+#| fig-cap: "Calibration plot comparing observed and predicted risk."
+#| code-summary: "Show calibration plot code"
+number_of_groups <- min(10, max(2, floor(sample_size / 50)))
+calibration_data <- validation_data |>
+  mutate(risk_group = ntile(predicted_prob, number_of_groups)) |>
+  group_by(risk_group) |>
+  summarise(
+    mean_predicted = mean(predicted_prob),
+    observed_risk = mean(outcome),
+    participants = n(),
+    .groups = "drop"
+  )
+
+p_calibration <- ggplot(
+  calibration_data,
+  aes(mean_predicted, observed_risk, size = participants)
+) +
+  geom_abline(slope = 1, intercept = 0, linetype = 2, colour = "grey50") +
+  geom_point() +
+  coord_equal(xlim = c(0, 1), ylim = c(0, 1)) +
+  labs(x = "Mean predicted risk", y = "Observed risk", size = "N") +
+  theme_classic()
+
+ggplotly(p_calibration, tooltip = c("x", "y", "size"))
+```
+
+## Clinical utility
+
+Decision-curve analysis estimates net benefit across clinically relevant probability thresholds. The default comparison is treating no one and treating everyone. Set `thresholds` to the decision thresholds used in the intended clinical workflow; net benefit is not meaningful outside that prespecified range.
+
+```{r decision-curve}
+#| label: fig-decision-curve
+#| fig-cap: "Decision-curve analysis across threshold probabilities."
+#| code-summary: "Show decision-curve analysis"
+thresholds <- seq(0.01, 0.99, by = 0.01)
+event_count <- sum(validation_data$outcome == 1)
+non_event_count <- sum(validation_data$outcome == 0)
+
+decision_curve <- do.call(rbind, lapply(thresholds, function(threshold) {
+  predicted_positive <- validation_data$predicted_prob >= threshold
+  true_positive <- sum(predicted_positive & validation_data$outcome == 1)
+  false_positive <- sum(predicted_positive & validation_data$outcome == 0)
+  data.frame(
+    threshold = threshold,
+    model = true_positive / sample_size - false_positive / sample_size * threshold / (1 - threshold),
+    treat_none = 0,
+    treat_all = event_count / sample_size - non_event_count / sample_size * threshold / (1 - threshold)
+  )
+}))
+
+p_decision_curve <- ggplot(decision_curve, aes(threshold, model)) +
+  geom_line() +
+  geom_line(aes(y = treat_all), linetype = 2) +
+  geom_hline(yintercept = 0, linetype = 3) +
+  labs(x = "Threshold probability", y = "Net benefit") +
+  theme_classic()
+
+ggplotly(p_decision_curve, tooltip = c("x", "y"))
+```
+
+## Bootstrap uncertainty
+
+Bootstrap intervals quantify sampling uncertainty for the key performance measures. This is a nonparametric internal validation of the supplied validation cohort; it is not a substitute for an independent external cohort.
+
+```{r bootstrap}
+#| label: tbl-bootstrap
+#| tbl-cap: "Bootstrap uncertainty for model performance measures"
+#| code-summary: "Show bootstrap uncertainty analysis"
+set.seed(20261015)
+bootstrap_replicate <- function(data, indices) {
+  sample_data <- data[indices, , drop = FALSE]
+  sample_roc <- tryCatch(
+    roc(sample_data$outcome, sample_data$predicted_prob, quiet = TRUE),
+    error = function(e) NULL
+  )
+  sample_calibration <- glm(
+    outcome ~ logit_prediction,
+    data = sample_data,
+    family = binomial()
+  )
+  c(
+    auroc = if (is.null(sample_roc)) NA_real_ else as.numeric(auc(sample_roc)),
+    calibration_intercept = unname(coef(sample_calibration)[1]),
+    calibration_slope = unname(coef(sample_calibration)[2]),
+    brier_score = mean((sample_data$outcome - sample_data$predicted_prob)^2)
+  )
+}
+
+bootstrap_estimates <- replicate(
+  1000,
+  bootstrap_replicate(validation_data, sample.int(sample_size, replace = TRUE))
+)
+bootstrap_results <- data.frame(
+  measure = rownames(bootstrap_estimates),
+  estimate = c(auroc, calibration_intercept, calibration_slope, brier_score),
+  lower_95 = apply(bootstrap_estimates, 1, quantile, probs = 0.025, na.rm = TRUE),
+  upper_95 = apply(bootstrap_estimates, 1, quantile, probs = 0.975, na.rm = TRUE)
+)
+format_results_table(
+  bootstrap_results,
+  decimals = 3
+) |>
+  cols_label(
+    measure = "Measure",
+    estimate = "Estimate",
+    lower_95 = "Lower 95% CI",
+    upper_95 = "Upper 95% CI"
+  )
+```
+
+## Exported validation artifacts
+
+The following files preserve the input predictions, summary estimates, and decision-curve data needed for independent review.
+
+## Synthetic data for sharing
+
+When participant-level validation data cannot be shared, the following section creates a synthetic validation cohort with `synthpop`. The outcome is generated with logistic regression conditional on the synthesized predicted probability, while the predicted probability is synthesized with a rank-preserving continuous model. Several synthetic candidates are generated and the candidate closest to the observed AUROC, calibration slope and intercept, Brier score, and event rate is retained.
+
+This synthetic dataset is suitable for demonstrating the analysis and figures in a manuscript. It is not a privacy guarantee, should not be presented as real participant data, and cannot replace independent external validation. A formal disclosure-risk assessment is required before sharing synthetic data for a specific project.
+
+```{r synthetic-data}
+#| label: tbl-synthetic-performance
+#| tbl-cap: "Observed and synthetic performance comparison"
+#| code-summary: "Show synthpop data-generation code"
+set.seed(20261016)
+synthetic_sample_size <- sample_size
+synthetic_replicates <- 100
+
+performance_from_data <- function(data) {
+  candidate_roc <- roc(data$outcome, data$predicted_prob, quiet = TRUE)
+  candidate_calibration <- glm(
+    outcome ~ logit_prediction,
+    data = data,
+    family = binomial()
+  )
+  c(
+    auroc = as.numeric(auc(candidate_roc)),
+    calibration_intercept = unname(coef(candidate_calibration)[1]),
+    calibration_slope = unname(coef(candidate_calibration)[2]),
+    brier_score = mean((data$outcome - data$predicted_prob)^2),
+    event_rate = mean(data$outcome)
+  )
+}
+
+target_performance <- c(
+  auroc = auroc,
+  calibration_intercept = calibration_intercept,
+  calibration_slope = calibration_slope,
+  brier_score = brier_score,
+  event_rate = event_rate
+)
+
+synthetic_input <- validation_data |>
+  transmute(
+    outcome = factor(outcome, levels = c(0, 1)),
+    predicted_prob = predicted_prob
+  )
+
+synthpop_result <- synthpop::syn(
+  synthetic_input,
+  method = c("logreg", "normrank"),
+  visit.sequence = c(2, 1),
+  m = synthetic_replicates,
+  k = synthetic_sample_size,
+  proper = TRUE,
+  print.flag = FALSE,
+  seed = 20261016
+)
+
+prepare_synthetic_data <- function(data) {
+  data |>
+    transmute(
+      outcome = as.numeric(as.character(outcome)),
+      predicted_prob = pmin(pmax(as.numeric(predicted_prob), .Machine$double.eps), 1 - .Machine$double.eps)
+    ) |>
+    mutate(logit_prediction = qlogis(predicted_prob))
+}
+
+synthetic_candidates <- lapply(seq_len(synthetic_replicates), function(iteration) {
+  candidate_data <- prepare_synthetic_data(synthpop_result$syn[[iteration]])
+  candidate_performance <- performance_from_data(candidate_data)
+  candidate_distance <- sum(
+    ((candidate_performance - target_performance) /
+       c(0.02, 0.20, 0.20, 0.02, 0.02))^2
+  )
+  list(
+    data = candidate_data,
+    performance = candidate_performance,
+    distance = candidate_distance
+  )
+})
+
+best_candidate <- synthetic_candidates[[which.min(
+  vapply(synthetic_candidates, function(candidate) candidate$distance, numeric(1))
+)]]
+synthetic_data <- best_candidate$data
+synthetic_performance <- best_candidate$performance
+
+synthetic_comparison <- data.frame(
+  measure = names(target_performance),
+  observed = unname(target_performance),
+  synthetic = unname(synthetic_performance)
+)
+format_results_table(
+  synthetic_comparison,
+  decimals = 3
+) |>
+  cols_label(
+    measure = "Measure",
+    observed = "Observed",
+    synthetic = "Synthetic"
+  )
+```
+
+```{r synthetic-plot}
+#| label: fig-synthetic-distribution
+#| fig-cap: "Observed and synthetic predicted-probability distributions."
+#| code-summary: "Show observed-versus-synthetic plot code"
+plot_data <- bind_rows(
+  validation_data |>
+    transmute(dataset = "Observed", predicted_prob),
+  synthetic_data |>
+    transmute(dataset = "Synthetic", predicted_prob)
+)
+
+p_synthetic_distribution <- ggplot(
+  plot_data,
+  aes(predicted_prob, colour = dataset, fill = dataset)
+) +
+  geom_density(alpha = 0.15) +
+  labs(
+    x = "Predicted probability",
+    y = "Density"
+  ) +
+  theme_classic()
+
+ggplotly(p_synthetic_distribution, tooltip = c("x", "colour", "y"))
+```
+
+```{r export-results}
+#| label: tbl-cohort-summary
+#| tbl-cap: "Summary of the validation cohort"
+#| code-summary: "Show result-export code"
+write.csv(validation_data, "validation_predictions_used.csv", row.names = FALSE)
+write.csv(discrimination_results, "discrimination_results.csv", row.names = FALSE)
+write.csv(calibration_results, "calibration_results.csv", row.names = FALSE)
+write.csv(bootstrap_results, "bootstrap_results.csv", row.names = FALSE)
+write.csv(decision_curve, "decision_curve_results.csv", row.names = FALSE)
+write.csv(synthetic_data, "synthetic_validation_data.csv", row.names = FALSE)
+write.csv(synthetic_comparison, "synthetic_performance_comparison.csv", row.names = FALSE)
+
+cohort_summary <- data.frame(
+  sample_size = sample_size,
+  events = sum(validation_data$outcome == 1),
+  non_events = sum(validation_data$outcome == 0),
+  observed_event_rate = event_rate
+)
+format_results_table(
+  cohort_summary,
+  decimals = 3,
+  count_columns = c("sample_size", "events", "non_events"),
+  percent_columns = "observed_event_rate"
+) |>
+  cols_label(
+    sample_size = "Sample size",
+    events = "Events",
+    non_events = "Non-events",
+    observed_event_rate = "Observed event rate"
+  )
+```
+
+## Manuscript-ready Methods and Results
+
+The following text provides a manuscript-style example based on the analysis above. The Methods paragraph describes the prespecified validation procedure, while the Results paragraph is generated from the current input data and therefore updates automatically when a different CSV is supplied.
+
+### Methods
+
+We performed an external validation of the binary prediction model in a cohort with a recorded binary outcome and model-predicted probabilities. Discrimination was quantified using the area under the receiver operating characteristic curve (AUROC), with 95% confidence intervals calculated using the DeLong method. Calibration was assessed using calibration-in-the-large, the calibration slope obtained by regressing the observed outcome on the logit of the predicted probability, and the Brier score. Calibration plots grouped participants according to quantiles of predicted risk. Clinical utility was examined using decision-curve analysis over prespecified probability thresholds, comparing the model with strategies of treating no participants and treating all participants. We used 1,000 nonparametric bootstrap samples to quantify uncertainty in the AUROC, calibration measures, and Brier score. When individual-level data could not be shared, we generated synthetic data using `synthpop`, selected the synthetic dataset with the closest performance profile to the validation cohort, and treated it as an illustrative dataset rather than as evidence from real participants.
+
+### Results
+
+```{r manuscript-results, results='asis'}
+#| code-summary: "Show manuscript-text generation code"
+format_number <- function(value, digits = 2) {
+  formatC(value, format = "f", digits = digits)
+}
+
+auroc_bootstrap <- bootstrap_results |>
+  filter(measure == "auroc")
+calibration_intercept_bootstrap <- bootstrap_results |>
+  filter(measure == "calibration_intercept")
+calibration_slope_bootstrap <- bootstrap_results |>
+  filter(measure == "calibration_slope")
+brier_bootstrap <- bootstrap_results |>
+  filter(measure == "brier_score")
+best_net_benefit <- decision_curve |>
+  slice_max(model, n = 1, with_ties = FALSE)
+
+cat(
+  "The validation cohort included ", cohort_summary$sample_size,
+  " participants, of whom ", cohort_summary$events, " (",
+  format_number(100 * cohort_summary$observed_event_rate, 1),
+  "%) experienced the outcome. The AUROC was ", format_number(auroc, 2),
+  " (95% CI ", format_number(auroc_ci[1], 2), " to ",
+  format_number(auroc_ci[3], 2), "). The bootstrap 95% CI for the AUROC was ",
+  format_number(auroc_bootstrap$lower_95, 2), " to ",
+  format_number(auroc_bootstrap$upper_95, 2), ". The calibration-in-the-large was ",
+  format_number(calibration_intercept, 2), " (bootstrap 95% CI ",
+  format_number(calibration_intercept_bootstrap$lower_95, 2), " to ",
+  format_number(calibration_intercept_bootstrap$upper_95, 2), "), and the calibration slope was ",
+  format_number(calibration_slope, 2), " (bootstrap 95% CI ",
+  format_number(calibration_slope_bootstrap$lower_95, 2), " to ",
+  format_number(calibration_slope_bootstrap$upper_95, 2), "). The Brier score was ",
+  format_number(brier_score, 3), " (bootstrap 95% CI ",
+  format_number(brier_bootstrap$lower_95, 3), " to ",
+  format_number(brier_bootstrap$upper_95, 3), "). The greatest observed model net benefit was ",
+  format_number(best_net_benefit$model, 3), " at a threshold probability of ",
+  format_number(best_net_benefit$threshold, 2), "."
+)
+
+cat(
+  "\n\nThe selected synthetic dataset contained ", nrow(synthetic_data),
+  " records and had an AUROC of ", format_number(synthetic_performance["auroc"], 2),
+  ", compared with ", format_number(auroc, 2), " in the validation cohort. Its event rate was ",
+  format_number(100 * synthetic_performance["event_rate"], 1),
+  "% compared with ", format_number(100 * event_rate, 1),
+  "% in the validation cohort. The synthetic dataset is intended to reproduce the analysis workflow and approximate aggregate performance, not to support clinical or scientific conclusions about the original participants."
+)
+```
+
+## Interpretation
+
+Performance should be interpreted with the clinical decision problem, target population, outcome definition, prediction horizon, and intended threshold in view. AUROC alone does not establish clinical usefulness; calibration and decision-curve results should be reported alongside event counts and uncertainty. For external validation, retain the model's original predictions and do not refit the prediction model in the validation cohort.
+
+## References
