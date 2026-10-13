@@ -4,19 +4,56 @@ Last updated: 2026-10-13
 
 ## Current state
 
-- Primary document: `binary_prediction_model_evaluation_R_only.qmd` (HTML and PDF both render without warnings or errors).
-- Dedicated template: `template_validation_workflow.qmd` (HTML renders cleanly with full bootstrap and DCA).
+- Primary document: `binary_prediction_model_evaluation_R_only.qmd` (HTML and PDF both render cleanly with closed-form calibration CIs and self-contained embedded template).
+- Fresh `quarto render binary_prediction_model_evaluation_R_only.qmd --cache-refresh` verified on 2026-10-13 after fixing invalid abstract YAML and missing synthetic calibration targets.
+- Dedicated template: `template_validation_workflow.qmd` (HTML renders cleanly with analytical closed-form CIs).
+- Repository cleaned: All unused legacy scripts, predecessor drafts, superseded bibliographies, and obsolete report artifacts moved to `old/`.
 - Target journal: Journal of Reproducible Statistics (https://jrepstat.fairpressjournals.com/).
 - Entry point: `Rscript run_all.R` (HTML render with `--cache-refresh`).
 - Nothing is committed to git.
 
 ## Done
 
-- **Resolved Brier score vs. O/E ratio calculation & bootstrap CIs**:
-  - Main calibration table now explicitly computes and reports Calibration-in-the-large, Calibration slope, O/E ratio (`mean(outcome) / mean(predicted_prob)`), and Brier score (`mean((outcome - predicted_prob)^2)`).
-  - Bootstrap resampling chunk separately and correctly resamples both O/E ratio and Brier score.
-  - Manuscript-generating prose chunk automatically interpolates valid estimates and 95% bootstrap CIs for both O/E ratio and Brier score.
-  - Synchronized across both `binary_prediction_model_evaluation_R_only.qmd` and `template_validation_workflow.qmd`.
+- **Added aesthetics chunk (`aesthetics`)** to both `binary_prediction_model_evaluation_R_only.qmd` and `template_validation_workflow.qmd` (template synchronised with the main file's version):
+  - `digits` (default 2) drives `gt` table decimals, the generated Results prose, and the inline AUROC value; net benefit uses `digits + 1`.
+  - `primary_color` / `secondary_color` (hex values taken from the `ggsci` BMJ palette) are used in the risk-distribution, calibration and decision-curve figures.
+  - Not rendered or tested yet.
+
+- **Restored primary manuscript rendering**:
+  - Declared the multi-line abstract as a YAML block scalar.
+  - Defined the calibration intercept and slope used to select the synthetic validation dataset from the fitted recalibration model.
+  - Verified the complete HTML and PDF render with `--cache-refresh`.
+- **Cleaned repository and archived unused files into `old/`**:
+  - Created directory `old/` to house legacy and obsolete files.
+  - Moved unused legacy scripts and documents:
+    - `binary_prediction_model_evaluation.py` (legacy Python evaluation script)
+    - `binary_prediction_model_evaluation.qmd` (predecessor manuscript draft)
+    - `binary_prediction_model_evaluation_previous_working_version.qmd` (legacy backup snapshot)
+    - `references.bib` (superseded bibliography, replaced by `2026XXXX_Repro.bib`)
+  - Moved obsolete output artifacts:
+    - `reports/` (previous render folder containing older docx, html, and files assets)
+    - `tables/bootstrap_results.csv` and `tables/bootstrap_results.html` (obsolete after removing bootstrap resampling)
+    - `tables/archive` and `process_data/archive` (historical duplicates archive)
+  - Verified that `binary_prediction_model_evaluation_R_only.qmd` and `template_validation_workflow.qmd` continue to render without errors or missing references.
+  - Updated [README.md](README.md) repository structure to document the `old/` folder.
+- **Closed-form confidence intervals for calibration metrics**:
+  - Implemented analytical, closed-form 95% confidence intervals for all calibration metrics in both `binary_prediction_model_evaluation_R_only.qmd` and `template_validation_workflow.qmd`:
+    - **Calibration-in-the-large (CITL):** Logistic regression with logit prediction fixed as offset (`glm(outcome ~ 1, offset = logit_prediction, family = binomial())`) with Wald 95% CI.
+    - **Calibration slope:** Logistic recalibration slope (`glm(outcome ~ logit_prediction, family = binomial())`) with Wald 95% CI.
+    - **Observed-to-Expected (O/E) ratio:** Poisson log-scale 95% confidence interval ($\text{SE}(\ln(\text{O/E})) = 1/\sqrt{O}$).
+    - **Brier score:** Central limit theorem asymptotic 95% confidence interval based on sample standard error of individual squared prediction errors ($\text{SE} = s_e / \sqrt{N}$).
+  - Table `@tbl-calibration` now reports Measure, Estimate, Lower 95% CI, and Upper 95% CI with 3 decimals.
+  - Automatically generated Results prose now reports closed-form 95% CIs for all discrimination and calibration metrics directly from the computed table objects.
+- **Removed bootstrap uncertainty section**:
+  - Entirely eliminated the `## Bootstrap uncertainty` section and its 1,000-resample simulation chunk (`tbl-bootstrap`) from both `binary_prediction_model_evaluation_R_only.qmd` and `template_validation_workflow.qmd`.
+  - Removed bootstrap seed from `analysis_seeds` and `@tbl-seeds`.
+  - Updated abstract, Methods narrative, and README documentation to reflect closed-form analytical confidence intervals instead of resampling.
+- **Embedded downloadable template directly within article**:
+  - In HTML output, the download button uses a self-contained base64 data URI generated dynamically with `xfun::base64_uri("template_validation_workflow.qmd")`. This allows users to download the template file completely offline with zero web server dependencies.
+  - In both HTML and PDF outputs, the full standalone template source code is embedded directly in the manuscript appendix (`### Standalone validation template (template_validation_workflow.qmd) {#sec-template-source}`) inside a collapsed/verbatim code block.
+  - Linked the Starting the Validation download callout and the Disclosures (Code availability) section directly to the embedded appendix template.
+- **Resolved Brier score vs. O/E ratio calculation**:
+  - Calibration table explicitly computes and reports Calibration-in-the-large, Calibration slope, O/E ratio (`mean(outcome) / mean(predicted_prob)`), and Brier score (`mean((outcome - predicted_prob)^2)`).
 - **Removed internal draft scaffolding**:
   - Removed `# TODO before submission: add affiliations...` comment from YAML header.
   - Removed unfinished placeholder callout (`::: {.callout-note title="Before you start"} **Any other relevant point to mention here?** :::`).
@@ -31,10 +68,9 @@ Last updated: 2026-10-13
   - Documented `renv::init()` and `renv::snapshot()` workflows in README.md and the Reproducibility section.
 - **Reframed manuscript identity**:
   - Restructured narrative in the Introduction and Methods/Results sections to frame the paper strictly as a Software/Methodology contribution, explicitly distinguishing the description of the reproducible tool from its automated manuscript outputs.
-- Added a comprehensive project [README.md](c:/Users/u0158158/OneDrive - KU Leuven/KU Leuven/PhD/Projects/20260921_ReproTemplate/0_code/README.md).
+- Added a comprehensive project [README.md](c:/Users/u0158158/OneDrive - KU Leuven/KU Leuven/PhD\Projects\20260921_ReproTemplate\0_code\README.md).
 - Added downloadable, clean standalone Quarto template `template_validation_workflow.qmd`.
 - Styled download button with Bootstrap icons and PDF fallback.
-- Enabled knitr caching (`#| cache: true`) on slow chunks.
 - Relocated `sessionInfo()` to a collapsed appendix callout.
 
 ## Open items

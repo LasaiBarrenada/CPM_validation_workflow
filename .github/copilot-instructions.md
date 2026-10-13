@@ -66,3 +66,8 @@ The target journal is the Journal of Reproducible Statistics (https://jrepstat.f
 - Make focused edits and preserve existing public filenames, output artifacts, and author metadata.
 - Prefer established package APIs and local patterns over new abstractions.
 - Do not commit changes or revert unrelated user edits.
+
+
+## Updating the downloadable .qmd
+
+- Make sure to updates the downloadable `template_validation_workflow.qmd` file when the `binary_prediction_model_evaluation_R_only.qmd` file is updated. The downloadable template should be a clean version of the main analysis file, with all user-specific content removed and only the workflow structure preserved. Ready to use template files should be provided to users for their own analyses.

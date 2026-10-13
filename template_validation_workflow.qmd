@@ -15,7 +15,7 @@ execute:
 
 ## Introduction
 
-This template provides a minimal, reproducible workflow in R for externally validating a clinical prediction model with a binary outcome. It follows current methodological guidance on performance measures (discrimination, calibration, and clinical utility) and uncertainty estimation via bootstrapping.
+This template provides a minimal, reproducible workflow in R for externally validating a clinical prediction model with a binary outcome. It follows current methodological guidance on performance measures (discrimination, calibration, and clinical utility) with analytical closed-form 95% confidence intervals.
 
 To use this template with your own data:
 1. Place your processed CSV file in `process_data/` (or update `data_path` below).
@@ -46,17 +46,11 @@ dir.create(figures_dir, showWarnings = FALSE, recursive = TRUE)
 dir.create(tables_dir, showWarnings = FALSE, recursive = TRUE)
 dir.create(process_data_dir, showWarnings = FALSE, recursive = TRUE)
 
-# Centralized seeds for reproducibility
-analysis_seeds <- c(
-  bootstrap = 20261015,
-  synthetic_data = 20261016
-)
-
 # Helper function to format result tables with gt
 format_results_table <- function(
   data,
   file_name,
-  decimals = 2,
+  decimals = digits,
   count_columns = character(),
   percent_columns = character()
 ) {
@@ -94,7 +88,7 @@ format_results_table <- function(
 # Set the path to your validation CSV file.
 # Alternatively, set use_file_chooser <- TRUE when running interactively.
 data_path <- file.path(process_data_dir, "intermediate_validation_results.csv")
-use_file_chooser <- FALSE
+use_file_chooser <- T
 
 if (use_file_chooser && interactive()) {
   data_path <- file.choose()
@@ -174,6 +168,19 @@ event_rate <- mean(validation_data$outcome)
 sample_size <- nrow(validation_data)
 ```
 
+## Aesthetics and number formatting
+
+```{r aesthetics}
+#| code-summary: "Set the colors and number of digits"
+#| cache: false
+digits <- 2
+primary_color <-  "#2A6EBBFF"
+secondary_color <- "#F0AB00FF"
+
+# These colors are extracted from the ggsci package based on the BMJ palette check  https://nanx.me/ggsci/
+
+```
+
 ## Validation Cohort Summary
 
 ```{r}
@@ -191,7 +198,6 @@ write.csv(cohort_summary, file.path(tables_dir, "cohort_summary.csv"), row.names
 format_results_table(
   cohort_summary,
   file_name = "cohort_summary.html",
-  decimals = 3,
   count_columns = c("sample_size", "events", "non_events"),
   percent_columns = "observed_event_rate"
 ) |>
@@ -236,7 +242,7 @@ risk_density_plot <- ggplot(
     fill = "Observed outcome",
     colour = "Observed outcome"
   ) +
-  theme_classic()
+  theme_classic() + scale_color_manual(values = c(primary_color, secondary_color)) + scale_fill_manual(values = c(primary_color, secondary_color))
 
 risk_violin_plot <- ggplot(
   risk_distribution_data,
@@ -256,7 +262,7 @@ risk_violin_plot <- ggplot(
     y = "Predicted risk",
     fill = "Observed outcome"
   ) +
-  theme_classic()
+  theme_classic() + scale_color_manual(values = c(primary_color, secondary_color)) + scale_fill_manual(values = c(primary_color, secondary_color))
 
 ggsave(
   file.path(figures_dir, "risk_distribution.png"),
@@ -296,8 +302,7 @@ discrimination_results <- data.frame(
 write.csv(discrimination_results, file.path(tables_dir, "discrimination_results.csv"), row.names = FALSE)
 format_results_table(
   discrimination_results,
-  file_name = "discrimination_results.html",
-  decimals = 2
+  file_name = "discrimination_results.html"
 ) |>
   cols_label(
     measure = "Measure",
@@ -311,30 +316,58 @@ format_results_table(
 
 ```{r}
 #| label: tbl-calibration
-#| tbl-cap: "Calibration performance measures"
+#| tbl-cap: "Calibration performance measures with closed-form 95% confidence intervals"
 #| code-summary: "Show calibration analysis"
 
+# 1. Calibration-in-the-large (CITL) using offset
+citl_model <- glm(
+  outcome ~ 1,
+  offset = logit_prediction,
+  data = validation_data,
+  family = binomial()
+)
+citl_est <- unname(coef(citl_model)[1])
+citl_ci <- unname(confint.default(citl_model)[1, ])
+
+# 2. Calibration slope from logistic recalibration framework
 calibration_model <- glm(
   outcome ~ logit_prediction,
   data = validation_data,
   family = binomial()
 )
-calibration_intercept <- unname(coef(calibration_model)[1])
-calibration_slope <- unname(coef(calibration_model)[2])
-oe_ratio <- mean(validation_data$outcome) / mean(validation_data$predicted_prob)
-brier_score <- mean((validation_data$outcome - validation_data$predicted_prob)^2)
+slope_est <- unname(coef(calibration_model)[2])
+slope_ci <- unname(confint.default(calibration_model)[2, ])
+
+# 3. Observed-to-expected (O/E) ratio with Poisson log-scale CI
+observed_events <- sum(validation_data$outcome)
+expected_events <- sum(validation_data$predicted_prob)
+oe_ratio <- observed_events / expected_events
+se_ln_oe <- 1 / sqrt(observed_events)
+oe_ci <- exp(log(oe_ratio) + c(-1.96, 1.96) * se_ln_oe)
+
+# 4. Brier score with asymptotic CLT confidence interval
+squared_errors <- (validation_data$outcome - validation_data$predicted_prob)^2
+brier_score <- mean(squared_errors)
+se_brier <- sd(squared_errors) / sqrt(nrow(validation_data))
+brier_ci <- brier_score + c(-1.96, 1.96) * se_brier
 
 calibration_results <- data.frame(
   measure = c("Calibration-in-the-large", "Calibration slope", "O/E ratio", "Brier score"),
-  estimate = c(calibration_intercept, calibration_slope, oe_ratio, brier_score)
+  estimate = c(citl_est, slope_est, oe_ratio, brier_score),
+  lower_95 = c(citl_ci[1], slope_ci[1], oe_ci[1], brier_ci[1]),
+  upper_95 = c(citl_ci[2], slope_ci[2], oe_ci[2], brier_ci[2])
 )
 write.csv(calibration_results, file.path(tables_dir, "calibration_results.csv"), row.names = FALSE)
 format_results_table(
   calibration_results,
-  file_name = "calibration_results.html",
-  decimals = 3
+  file_name = "calibration_results.html"
 ) |>
-  cols_label(measure = "Measure", estimate = "Estimate")
+  cols_label(
+    measure = "Measure",
+    estimate = "Estimate",
+    lower_95 = "Lower 95% CI",
+    upper_95 = "Upper 95% CI"
+  )
 ```
 
 ```{r}
@@ -347,6 +380,7 @@ calibration_curve <- CalibrationCurves::valProbggplot(
   p = validation_data$predicted_prob,
   y = validation_data$outcome,
   smooth = "loess",
+  col.smooth = primary_color,
   CL.smooth = "fill",
   logistic.cal = FALSE,
   dostats = FALSE,
@@ -399,7 +433,7 @@ dca_plot <- ggplot(decision_curve, aes(x = threshold)) +
   geom_line(aes(y = treat_all, colour = "Treat all"), linetype = "dashed", linewidth = 0.8) +
   geom_line(aes(y = treat_none, colour = "Treat none"), linetype = "dotted", linewidth = 0.8) +
   scale_colour_manual(
-    values = c("Model" = "#1f4e5f", "Treat all" = "#a24857", "Treat none" = "#6c757d")
+    values = c("Model" = primary_color, "Treat all" = "darkred", "Treat none" = "darkgreen")
   ) +
   scale_x_continuous(labels = scales::label_percent()) +
   labs(
@@ -417,62 +451,6 @@ ggsave(
   dpi = 300
 )
 dca_plot
-```
-
-## Bootstrap Uncertainty
-
-```{r}
-#| label: tbl-bootstrap
-#| tbl-cap: "Bootstrap 95% confidence intervals (1,000 resamples)"
-#| code-summary: "Show bootstrap analysis"
-
-set.seed(analysis_seeds[["bootstrap"]])
-
-bootstrap_replicate <- function(data, indices) {
-  sample_data <- data[indices, , drop = FALSE]
-  sample_roc <- tryCatch(
-    roc(sample_data$outcome, sample_data$predicted_prob, quiet = TRUE),
-    error = function(e) NULL
-  )
-  sample_calibration <- glm(
-    outcome ~ logit_prediction,
-    data = sample_data,
-    family = binomial()
-  )
-  c(
-    auroc = if (is.null(sample_roc)) NA_real_ else as.numeric(auc(sample_roc)),
-    calibration_intercept = unname(coef(sample_calibration)[1]),
-    calibration_slope = unname(coef(sample_calibration)[2]),
-    oe_ratio = mean(sample_data$outcome) / mean(sample_data$predicted_prob),
-    brier_score = mean((sample_data$outcome - sample_data$predicted_prob)^2)
-  )
-}
-
-bootstrap_estimates <- replicate(
-  1000,
-  bootstrap_replicate(validation_data, sample.int(sample_size, replace = TRUE))
-)
-
-brier_score <- mean((validation_data$outcome - validation_data$predicted_prob)^2)
-
-bootstrap_results <- data.frame(
-  measure = rownames(bootstrap_estimates),
-  estimate = c(auroc, calibration_intercept, calibration_slope, oe_ratio, brier_score),
-  lower_95 = apply(bootstrap_estimates, 1, quantile, probs = 0.025, na.rm = TRUE),
-  upper_95 = apply(bootstrap_estimates, 1, quantile, probs = 0.975, na.rm = TRUE)
-)
-write.csv(bootstrap_results, file.path(tables_dir, "bootstrap_results.csv"), row.names = FALSE)
-format_results_table(
-  bootstrap_results,
-  file_name = "bootstrap_results.html",
-  decimals = 3
-) |>
-  cols_label(
-    measure = "Measure",
-    estimate = "Estimate",
-    lower_95 = "Lower 95% CI",
-    upper_95 = "Upper 95% CI"
-  )
 ```
 
 ## Appendix {.appendix}
