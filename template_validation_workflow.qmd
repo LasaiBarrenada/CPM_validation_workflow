@@ -1,0 +1,486 @@
+---
+title: "Minimal Template for External Validation of a Binary Clinical Prediction Model"
+author: "Author Name"
+date: today
+format:
+  html:
+    theme: journal
+    toc: true
+    code-fold: show
+execute:
+  echo: true
+  warning: false
+  cache: true
+---
+
+## Introduction
+
+This template provides a minimal, reproducible workflow in R for externally validating a clinical prediction model with a binary outcome. It follows current methodological guidance on performance measures (discrimination, calibration, and clinical utility) and uncertainty estimation via bootstrapping.
+
+To use this template with your own data:
+1. Place your processed CSV file in `process_data/` (or update `data_path` below).
+2. Ensure your CSV contains one row per participant, an observed binary outcome column (`0`/`1`), and a predicted risk column (probabilities between `0` and `1`; extreme values $\le 0$ or $\ge 1$ will be bounded to $[10^{-4}, 1 - 10^{-4}]$).
+3. Render this document using Quarto or execute it interactively in R / RStudio.
+
+## Setup and data import
+
+```{r setup}
+#| code-summary: "Load libraries and read validation dataset"
+#| message: false
+
+if (file.exists("renv.lock")) {
+  renv::restore(prompt = FALSE)
+}
+library(pROC)
+library(dplyr)
+library(ggplot2)
+library(gt)
+library(dcurves)
+library(CalibrationCurves)
+
+# Create working directories
+figures_dir <- "figures"
+tables_dir <- "tables"
+process_data_dir <- "process_data"
+dir.create(figures_dir, showWarnings = FALSE, recursive = TRUE)
+dir.create(tables_dir, showWarnings = FALSE, recursive = TRUE)
+dir.create(process_data_dir, showWarnings = FALSE, recursive = TRUE)
+
+# Centralized seeds for reproducibility
+analysis_seeds <- c(
+  bootstrap = 20261015,
+  synthetic_data = 20261016
+)
+
+# Helper function to format result tables with gt
+format_results_table <- function(
+  data,
+  file_name,
+  decimals = 2,
+  count_columns = character(),
+  percent_columns = character()
+) {
+  result_table <- gt(data) |>
+    opt_row_striping() |>
+    tab_options(
+      table.font.size = px(13),
+      table.border.top.width = px(2),
+      table.border.top.color = "#1f4e5f",
+      table.border.bottom.width = px(2),
+      table.border.bottom.color = "#1f4e5f"
+    )
+
+  numeric_columns <- setdiff(
+    names(data)[vapply(data, is.numeric, logical(1))],
+    c(count_columns, percent_columns)
+  )
+  if (length(numeric_columns) > 0) {
+    result_table <- result_table |>
+      fmt_number(columns = all_of(numeric_columns), decimals = decimals)
+  }
+  if (length(count_columns) > 0) {
+    result_table <- result_table |>
+      fmt_number(columns = all_of(count_columns), decimals = 0)
+  }
+  if (length(percent_columns) > 0) {
+    result_table <- result_table |>
+      fmt_percent(columns = all_of(percent_columns), decimals = 1)
+  }
+  gt::gtsave(result_table, file.path(tables_dir, file_name))
+  result_table
+}
+
+# --- Data Path Configuration ---
+# Set the path to your validation CSV file.
+# Alternatively, set use_file_chooser <- TRUE when running interactively.
+data_path <- file.path(process_data_dir, "intermediate_validation_results.csv")
+use_file_chooser <- FALSE
+
+if (use_file_chooser && interactive()) {
+  data_path <- file.choose()
+}
+
+if (!file.exists(data_path)) {
+  stop("Validation data file not found at: ", data_path, "\nPlease check the path or place your file in process_data/.")
+}
+
+raw_data <- read.csv(data_path, stringsAsFactors = FALSE, check.names = FALSE)
+normalised_names <- tolower(gsub("[^a-z0-9]", "", names(raw_data)))
+
+find_column <- function(candidates, label) {
+  matches <- which(normalised_names %in% candidates)
+  if (length(matches) == 0) {
+    stop(
+      "Could not identify the ", label, ". Accepted names are: ",
+      paste(candidates, collapse = ", "),
+      ". Available columns are: ", paste(names(raw_data), collapse = ", ")
+    )
+  }
+  if (length(matches) > 1) {
+    stop("More than one possible ", label, " column was found: ", paste(names(raw_data)[matches], collapse = ", "))
+  }
+  matches
+}
+
+outcome_column <- find_column(
+  c("outcome", "y", "event", "target", "observed", "status"),
+  "outcome"
+)
+probability_column <- find_column(
+  c("predictedprob", "p", "risk", "prediction", "predictedrisk", "probability", "predictedprobability"),
+  "predicted probability"
+)
+if (outcome_column == probability_column) {
+  stop("The outcome and predicted probability must be different columns.")
+}
+
+n_initial <- nrow(raw_data)
+validation_data <- raw_data |>
+  transmute(
+    outcome = raw_data[[outcome_column]],
+    predicted_prob = raw_data[[probability_column]]
+  ) |>
+  filter(!is.na(outcome), !is.na(predicted_prob))
+n_excluded <- n_initial - nrow(validation_data)
+if (n_excluded > 0) {
+  warning(
+    "Missing data detected: ", n_excluded, " of ", n_initial,
+    " participants (", round(100 * n_excluded / n_initial, 1),
+    "%) had missing outcome or predicted probability and were excluded (complete-case analysis). ",
+    "In accordance with methodological guidelines, consider multiple imputation if missingness is substantial."
+  )
+}
+
+if (!all(validation_data$outcome %in% c(0, 1))) {
+  stop("outcome must contain only 0 and 1.")
+}
+
+# Bound extreme predicted probabilities to avoid numerical errors in logit transformation (e.g. tree-based models)
+eps_prob <- 1e-4
+if (any(validation_data$predicted_prob <= 0 | validation_data$predicted_prob >= 1)) {
+  warning(
+    "Some predicted probabilities were outside (0, 1). Bounding values to [",
+    eps_prob, ", ", 1 - eps_prob, "] to enable logit transformation."
+  )
+  validation_data$predicted_prob <- pmin(pmax(validation_data$predicted_prob, eps_prob), 1 - eps_prob)
+}
+
+if (length(unique(validation_data$outcome)) < 2) {
+  stop("Both outcome classes (0 and 1) are required for validation.")
+}
+
+validation_data$logit_prediction <- qlogis(validation_data$predicted_prob)
+event_rate <- mean(validation_data$outcome)
+sample_size <- nrow(validation_data)
+```
+
+## Validation Cohort Summary
+
+```{r}
+#| label: tbl-cohort-summary
+#| tbl-cap: "Summary of the validation cohort"
+#| code-summary: "Show cohort summary"
+
+cohort_summary <- data.frame(
+  sample_size = sample_size,
+  events = sum(validation_data$outcome == 1),
+  non_events = sum(validation_data$outcome == 0),
+  observed_event_rate = event_rate
+)
+write.csv(cohort_summary, file.path(tables_dir, "cohort_summary.csv"), row.names = FALSE)
+format_results_table(
+  cohort_summary,
+  file_name = "cohort_summary.html",
+  decimals = 3,
+  count_columns = c("sample_size", "events", "non_events"),
+  percent_columns = "observed_event_rate"
+) |>
+  cols_label(
+    sample_size = "Sample size",
+    events = "Events",
+    non_events = "Non-events",
+    observed_event_rate = "Observed event rate"
+  )
+```
+
+## Distribution of Predicted Risks
+
+```{r}
+#| label: fig-risk-distribution
+#| fig-cap: "Predicted-risk density curves and violin plots by observed outcome; points show individual participants."
+#| fig-alt: "Predicted-risk distributions comparing participants with and without the observed outcome."
+#| fig-show: hold
+#| layout-ncol: 2
+#| fig-subcap:
+#|   - "Predicted-risk density by observed outcome"
+#|   - "Predicted-risk violin plot with jittered participant values"
+
+risk_distribution_data <- validation_data |>
+  mutate(
+    outcome_group = factor(
+      outcome,
+      levels = c(0, 1),
+      labels = c("No event", "Event")
+    )
+  )
+
+risk_density_plot <- ggplot(
+  risk_distribution_data,
+  aes(predicted_prob, fill = outcome_group, colour = outcome_group)
+) +
+  geom_density(alpha = 0.20, linewidth = 0.8) +
+  scale_x_continuous(limits = c(0, 1), labels = scales::label_percent()) +
+  labs(
+    x = "Predicted risk",
+    y = "Density",
+    fill = "Observed outcome",
+    colour = "Observed outcome"
+  ) +
+  theme_classic()
+
+risk_violin_plot <- ggplot(
+  risk_distribution_data,
+  aes(outcome_group, predicted_prob, fill = outcome_group)
+) +
+  geom_violin(trim = FALSE, alpha = 0.65, colour = "grey25") +
+  geom_jitter(
+    width = 0.12,
+    height = 0,
+    alpha = 0.3,
+    size = 0.8,
+    colour = "black"
+  ) +
+  scale_y_continuous(limits = c(0, 1), labels = scales::label_percent()) +
+  labs(
+    x = "Observed outcome",
+    y = "Predicted risk",
+    fill = "Observed outcome"
+  ) +
+  theme_classic()
+
+ggsave(
+  file.path(figures_dir, "risk_distribution.png"),
+  plot = risk_density_plot,
+  width = 8,
+  height = 5,
+  dpi = 300
+)
+ggsave(
+  file.path(figures_dir, "risk_distribution_violin.png"),
+  plot = risk_violin_plot,
+  width = 8,
+  height = 5,
+  dpi = 300
+)
+print(risk_density_plot)
+print(risk_violin_plot)
+```
+
+## Discrimination
+
+```{r}
+#| label: tbl-discrimination
+#| tbl-cap: "Discrimination performance"
+#| code-summary: "Show discrimination analysis"
+
+roc_obj <- roc(validation_data$outcome, validation_data$predicted_prob, quiet = TRUE)
+auroc <- as.numeric(auc(roc_obj))
+auroc_ci <- as.numeric(ci.auc(roc_obj, method = "delong"))
+
+discrimination_results <- data.frame(
+  measure = "AUROC",
+  estimate = auroc,
+  lower_95 = auroc_ci[1],
+  upper_95 = auroc_ci[3]
+)
+write.csv(discrimination_results, file.path(tables_dir, "discrimination_results.csv"), row.names = FALSE)
+format_results_table(
+  discrimination_results,
+  file_name = "discrimination_results.html",
+  decimals = 2
+) |>
+  cols_label(
+    measure = "Measure",
+    estimate = "Estimate",
+    lower_95 = "Lower 95% CI",
+    upper_95 = "Upper 95% CI"
+  )
+```
+
+## Calibration
+
+```{r}
+#| label: tbl-calibration
+#| tbl-cap: "Calibration performance measures"
+#| code-summary: "Show calibration analysis"
+
+calibration_model <- glm(
+  outcome ~ logit_prediction,
+  data = validation_data,
+  family = binomial()
+)
+calibration_intercept <- unname(coef(calibration_model)[1])
+calibration_slope <- unname(coef(calibration_model)[2])
+oe_ratio <- mean(validation_data$outcome) / mean(validation_data$predicted_prob)
+brier_score <- mean((validation_data$outcome - validation_data$predicted_prob)^2)
+
+calibration_results <- data.frame(
+  measure = c("Calibration-in-the-large", "Calibration slope", "O/E ratio", "Brier score"),
+  estimate = c(calibration_intercept, calibration_slope, oe_ratio, brier_score)
+)
+write.csv(calibration_results, file.path(tables_dir, "calibration_results.csv"), row.names = FALSE)
+format_results_table(
+  calibration_results,
+  file_name = "calibration_results.html",
+  decimals = 3
+) |>
+  cols_label(measure = "Measure", estimate = "Estimate")
+```
+
+```{r}
+#| label: fig-calibration
+#| fig-cap: "Calibration plot comparing observed and predicted risk."
+#| fig-alt: "Flexible calibration curve of observed proportion against predicted risk with a diagonal line for perfect calibration."
+#| code-summary: "Show calibration plot code"
+
+calibration_curve <- CalibrationCurves::valProbggplot(
+  p = validation_data$predicted_prob,
+  y = validation_data$outcome,
+  smooth = "loess",
+  CL.smooth = "fill",
+  logistic.cal = FALSE,
+  dostats = FALSE,
+  xlab = "Predicted risk",
+  ylab = "Observed proportion"
+)
+
+ggsave(
+  file.path(figures_dir, "calibration.png"),
+  plot = calibration_curve$ggPlot,
+  width = 8,
+  height = 5,
+  dpi = 300
+)
+calibration_curve$ggPlot
+```
+
+## Clinical Utility (Decision Curve Analysis)
+
+```{r}
+#| label: fig-decision-curve
+#| fig-cap: "Decision curves comparing model net benefit against treat-all and treat-none strategies."
+#| fig-alt: "Net benefit across probability thresholds for the model, treat-all strategy, and treat-none strategy."
+#| code-summary: "Show decision curve analysis"
+
+threshold_sequence <- seq(0.05, 0.50, by = 0.01)
+
+dca_object <- dcurves::dca(
+  outcome ~ predicted_prob,
+  data = validation_data,
+  thresholds = threshold_sequence,
+  label = list(predicted_prob = "Model")
+)
+
+decision_curve <- dca_object |>
+  tibble::as_tibble() |>
+  dplyr::select(threshold, variable, net_benefit) |>
+  tidyr::pivot_wider(names_from = variable, values_from = net_benefit) |>
+  dplyr::transmute(
+    threshold,
+    model = predicted_prob,
+    treat_all = all,
+    treat_none = none
+  )
+
+write.csv(decision_curve, file.path(tables_dir, "decision_curve_results.csv"), row.names = FALSE)
+
+dca_plot <- ggplot(decision_curve, aes(x = threshold)) +
+  geom_line(aes(y = model, colour = "Model"), linewidth = 0.9) +
+  geom_line(aes(y = treat_all, colour = "Treat all"), linetype = "dashed", linewidth = 0.8) +
+  geom_line(aes(y = treat_none, colour = "Treat none"), linetype = "dotted", linewidth = 0.8) +
+  scale_colour_manual(
+    values = c("Model" = "#1f4e5f", "Treat all" = "#a24857", "Treat none" = "#6c757d")
+  ) +
+  scale_x_continuous(labels = scales::label_percent()) +
+  labs(
+    x = "Threshold probability",
+    y = "Net benefit",
+    colour = "Strategy"
+  ) +
+  theme_classic()
+
+ggsave(
+  file.path(figures_dir, "decision_curve.png"),
+  plot = dca_plot,
+  width = 8,
+  height = 5,
+  dpi = 300
+)
+dca_plot
+```
+
+## Bootstrap Uncertainty
+
+```{r}
+#| label: tbl-bootstrap
+#| tbl-cap: "Bootstrap 95% confidence intervals (1,000 resamples)"
+#| code-summary: "Show bootstrap analysis"
+
+set.seed(analysis_seeds[["bootstrap"]])
+
+bootstrap_replicate <- function(data, indices) {
+  sample_data <- data[indices, , drop = FALSE]
+  sample_roc <- tryCatch(
+    roc(sample_data$outcome, sample_data$predicted_prob, quiet = TRUE),
+    error = function(e) NULL
+  )
+  sample_calibration <- glm(
+    outcome ~ logit_prediction,
+    data = sample_data,
+    family = binomial()
+  )
+  c(
+    auroc = if (is.null(sample_roc)) NA_real_ else as.numeric(auc(sample_roc)),
+    calibration_intercept = unname(coef(sample_calibration)[1]),
+    calibration_slope = unname(coef(sample_calibration)[2]),
+    oe_ratio = mean(sample_data$outcome) / mean(sample_data$predicted_prob),
+    brier_score = mean((sample_data$outcome - sample_data$predicted_prob)^2)
+  )
+}
+
+bootstrap_estimates <- replicate(
+  1000,
+  bootstrap_replicate(validation_data, sample.int(sample_size, replace = TRUE))
+)
+
+brier_score <- mean((validation_data$outcome - validation_data$predicted_prob)^2)
+
+bootstrap_results <- data.frame(
+  measure = rownames(bootstrap_estimates),
+  estimate = c(auroc, calibration_intercept, calibration_slope, oe_ratio, brier_score),
+  lower_95 = apply(bootstrap_estimates, 1, quantile, probs = 0.025, na.rm = TRUE),
+  upper_95 = apply(bootstrap_estimates, 1, quantile, probs = 0.975, na.rm = TRUE)
+)
+write.csv(bootstrap_results, file.path(tables_dir, "bootstrap_results.csv"), row.names = FALSE)
+format_results_table(
+  bootstrap_results,
+  file_name = "bootstrap_results.html",
+  decimals = 3
+) |>
+  cols_label(
+    measure = "Measure",
+    estimate = "Estimate",
+    lower_95 = "Lower 95% CI",
+    upper_95 = "Upper 95% CI"
+  )
+```
+
+## Appendix {.appendix}
+
+::: {.callout-note collapse="true" title="Session information"}
+```{r}
+#| label: session-info
+#| code-summary: "Show session information"
+sessionInfo()
+```
+:::
