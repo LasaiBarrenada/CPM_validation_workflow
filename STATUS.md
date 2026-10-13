@@ -6,6 +6,7 @@ Last updated: 2026-10-13
 
 - Primary document: `binary_prediction_model_evaluation_R_only.qmd` (HTML and PDF both render cleanly with closed-form calibration CIs and self-contained embedded template).
 - Fresh `quarto render binary_prediction_model_evaluation_R_only.qmd --cache-refresh` verified on 2026-10-13 after fixing invalid abstract YAML and missing synthetic calibration targets.
+- HTML render re-verified on 2026-10-13 (after the aesthetics and no-identical-records changes). A render error `there is no package called 'ggsci'` came from `synthpop` needing `ggsci` at runtime; `ggsci` was installed in the renv library for R 4.5 (the R version Quarto uses). Add `ggsci` to the package list/lockfile (`renv::snapshot()`).
 - Dedicated template: `template_validation_workflow.qmd` (HTML renders cleanly with analytical closed-form CIs).
 - Repository cleaned: All unused legacy scripts, predecessor drafts, superseded bibliographies, and obsolete report artifacts moved to `old/`.
 - Target journal: Journal of Reproducible Statistics (https://jrepstat.fairpressjournals.com/).
@@ -13,6 +14,8 @@ Last updated: 2026-10-13
 - Nothing is committed to git.
 
 ## Done
+
+- **No synthetic record identical to an observed participant**: in `binary_prediction_model_evaluation_R_only.qmd`, synthetic predicted probabilities that equal an observed value are jittered on the logit scale (`remove_observed_matches()`), applied to every candidate, with a `stopifnot()` check on the selected dataset and updated text. Not rendered yet.
 
 - **Added aesthetics chunk (`aesthetics`)** to both `binary_prediction_model_evaluation_R_only.qmd` and `template_validation_workflow.qmd` (template synchronised with the main file's version):
   - `digits` (default 2) drives `gt` table decimals, the generated Results prose, and the inline AUROC value; net benefit uses `digits + 1`.
