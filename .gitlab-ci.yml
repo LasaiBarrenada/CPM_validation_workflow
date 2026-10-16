@@ -26,7 +26,7 @@ cache:
     apt-get install -y -qq --no-install-recommends curl ca-certificates
     libcurl4-openssl-dev libssl-dev libxml2-dev libfontconfig1-dev libharfbuzz-dev
     libfribidi-dev libfreetype6-dev libpng-dev libtiff5-dev libjpeg-dev libicu-dev
-    libgit2-dev libglpk-dev libcairo2-dev zlib1g-dev perl
+    libgit2-dev libglpk-dev libcairo2-dev zlib1g-dev perl xz-utils
   - curl -fsSL -o /tmp/quarto.deb "$QUARTO_URL"
   - apt-get install -y -qq /tmp/quarto.deb
   - quarto --version
