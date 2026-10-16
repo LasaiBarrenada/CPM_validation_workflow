@@ -15,6 +15,7 @@ template_validation_workflow.html
 /tables/
 /process_data/
 /raw_data/
+/validation_reproducible/
 
 # Editor / OS / environment
 .Rproj.user/
@@ -25,3 +26,4 @@ template_validation_workflow.html
 __pycache__/
 .DS_Store
 Thumbs.db
+STATUS.md

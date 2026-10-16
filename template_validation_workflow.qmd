@@ -7,6 +7,7 @@ format:
     theme: journal
     toc: true
     code-fold: show
+    embed-resources: true
 execute:
   echo: true
   warning: false
@@ -90,7 +91,7 @@ format_results_table <- function(
 # Set the path to your validation CSV file.
 # Alternatively, set use_file_chooser <- TRUE when running interactively.
 data_path <- file.path(process_data_dir, "intermediate_validation_results.csv")
-use_file_chooser <- T
+use_file_chooser <- FALSE
 
 if (use_file_chooser && interactive()) {
   data_path <- file.choose()
@@ -211,6 +212,24 @@ format_results_table(
 ```
 ## Distribution of predictors
 
+Check the distribution of the predictors in the validation dataset and compare it with the model development dataset. Any columns other than the outcome and predicted probability are treated as predictors; if there are none, this section is skipped.
+
+```{r}
+#| label: tbl-predictors
+#| tbl-cap: "Distribution of the predictors in the validation dataset"
+#| code-summary: "Show distribution of the predictors"
+
+predictor_data <- raw_data[, -c(outcome_column, probability_column), drop = FALSE]
+if (ncol(predictor_data) > 0) {
+  gtsummary::tbl_summary(
+    predictor_data,
+    statistic = gtsummary::all_continuous() ~ c("{median} ({p25}, {p75}) [{min}, {max}]")
+  )
+} else {
+  cat("No predictor columns were provided in the input file.")
+}
+```
+
 ## Distribution of Predicted Risks
 
 ```{r}
@@ -316,7 +335,7 @@ format_results_table(
 
 ## Calibration
 
-Calibration-in-the-large (CITL) is the intercept of `glm(outcome ~ 1, offset = logit_prediction, family = binomial())`, and the calibration slope is the coefficient of `logit_prediction` in `glm(outcome ~ logit_prediction, family = binomial())`; Wald 95% CIs use `estimate ± 1.96 * SE`. The O/E ratio uses a Poisson log-scale CI. The flexible calibration plot uses `CalibrationCurves::valProbggplot()`: set `smooth = "rcs"` for restricted cubic splines (larger datasets), `logistic.cal = TRUE` for a logistic calibration curve (smaller datasets), and `CL.smooth = "lines"` to show confidence intervals as lines instead of a shaded area.
+Calibration-in-the-large (CITL) is the intercept of `glm(outcome ~ 1, offset = logit_prediction, family = binomial())`, and the calibration slope is the coefficient of `logit_prediction` in `glm(outcome ~ logit_prediction, family = binomial())`; Wald 95% CIs use `estimate ± 1.96 * SE`. The O/E ratio uses a Poisson log-scale CI. The flexible calibration plot uses `CalibrationCurves::valProbggplot()` and is shown with LOESS smoothing and with restricted cubic splines (recommended for larger datasets); set `logistic.cal = TRUE` for a logistic calibration curve (smaller datasets) and `CL.smooth = "lines"` to show confidence intervals as lines instead of a shaded area.
 ```{r}
 #| label: tbl-calibration
 #| tbl-cap: "Calibration performance measures with closed-form 95% confidence intervals"
@@ -348,17 +367,11 @@ oe_ratio <- observed_events / expected_events
 se_ln_oe <- 1 / sqrt(observed_events)
 oe_ci <- exp(log(oe_ratio) + c(-1.96, 1.96) * se_ln_oe)
 
-# 4. Brier score with asymptotic CLT confidence interval
-squared_errors <- (validation_data$outcome - validation_data$predicted_prob)^2
-brier_score <- mean(squared_errors)
-se_brier <- sd(squared_errors) / sqrt(nrow(validation_data))
-brier_ci <- brier_score + c(-1.96, 1.96) * se_brier
-
 calibration_results <- data.frame(
-  measure = c("Calibration-in-the-large", "Calibration slope", "O/E ratio", "Brier score"),
-  estimate = c(citl_est, slope_est, oe_ratio, brier_score),
-  lower_95 = c(citl_ci[1], slope_ci[1], oe_ci[1], brier_ci[1]),
-  upper_95 = c(citl_ci[2], slope_ci[2], oe_ci[2], brier_ci[2])
+  measure = c("Calibration-in-the-large", "Calibration slope", "O/E ratio"),
+  estimate = c(citl_est, slope_est, oe_ratio),
+  lower_95 = c(citl_ci[1], slope_ci[1], oe_ci[1]),
+  upper_95 = c(citl_ci[2], slope_ci[2], oe_ci[2])
 )
 write.csv(calibration_results, file.path(tables_dir, "calibration_results.csv"), row.names = FALSE)
 format_results_table(
@@ -378,6 +391,10 @@ format_results_table(
 #| fig-cap: "Calibration plot comparing observed and predicted risk."
 #| fig-alt: "Flexible calibration curve of observed proportion against predicted risk with a diagonal line for perfect calibration."
 #| code-summary: "Show calibration plot code"
+#| fig-subcap:
+#|   - "LOESS smoothing"
+#|   - "Restricted cubic spline smoothing"
+#| layout-ncol: 2
 
 calibration_curve <- CalibrationCurves::valProbggplot(
   p = validation_data$predicted_prob,
@@ -390,7 +407,6 @@ calibration_curve <- CalibrationCurves::valProbggplot(
   xlab = "Predicted risk",
   ylab = "Observed proportion"
 )
-
 ggsave(
   file.path(figures_dir, "calibration.png"),
   plot = calibration_curve$ggPlot,
@@ -398,63 +414,119 @@ ggsave(
   height = 5,
   dpi = 300
 )
+
+calibration_curve_rcs <- CalibrationCurves::valProbggplot(
+  p = validation_data$predicted_prob,
+  y = validation_data$outcome,
+  smooth = "rcs",
+  col.smooth = primary_color,
+  CL.smooth = "fill",
+  logistic.cal = FALSE,
+  dostats = FALSE,
+  xlab = "Predicted risk",
+  ylab = "Observed proportion"
+)
+ggsave(
+  file.path(figures_dir, "calibration2.png"),
+  plot = calibration_curve_rcs$ggPlot,
+  width = 8,
+  height = 5,
+  dpi = 300
+)
 calibration_curve$ggPlot
+calibration_curve_rcs$ggPlot
 ```
 
 ## Clinical Utility (Decision Curve Analysis)
 
-Set `threshold_sequence` below to the range of reasonable decision thresholds in the intended clinical workflow; net benefit is not meaningful outside that prespecified range.
+Set `thresholds` below to the range of reasonable decision thresholds in the intended clinical workflow (the default 1% to 99% is only a placeholder); net benefit is not meaningful outside that prespecified range.
 ```{r}
 #| label: fig-decision-curve
 #| fig-cap: "Decision curves comparing model net benefit against treat-all and treat-none strategies."
 #| fig-alt: "Net benefit across probability thresholds for the model, treat-all strategy, and treat-none strategy."
 #| code-summary: "Show decision curve analysis"
 
-threshold_sequence <- seq(0.05, 0.50, by = 0.01)
+thresholds <- seq(0.01, 0.99, by = 0.01)
 
-dca_object <- dcurves::dca(
+dca_results <- dcurves::dca(
   outcome ~ predicted_prob,
   data = validation_data,
-  thresholds = threshold_sequence,
+  thresholds = thresholds,
   label = list(predicted_prob = "Model")
 )
 
-decision_curve <- dca_object |>
+decision_curve <- dca_results |>
   tibble::as_tibble() |>
   dplyr::select(threshold, variable, net_benefit) |>
   tidyr::pivot_wider(names_from = variable, values_from = net_benefit) |>
   dplyr::transmute(
     threshold,
     model = predicted_prob,
-    treat_all = all,
-    treat_none = none
+    treat_none = none,
+    treat_all = all
   )
 
 write.csv(decision_curve, file.path(tables_dir, "decision_curve_results.csv"), row.names = FALSE)
 
-dca_plot <- ggplot(decision_curve, aes(x = threshold)) +
-  geom_line(aes(y = model, colour = "Model"), linewidth = 0.9) +
-  geom_line(aes(y = treat_all, colour = "Treat all"), linetype = "dashed", linewidth = 0.8) +
-  geom_line(aes(y = treat_none, colour = "Treat none"), linetype = "dotted", linewidth = 0.8) +
-  scale_colour_manual(
-    values = c("Model" = primary_color, "Treat all" = "darkred", "Treat none" = "darkgreen")
-  ) +
-  scale_x_continuous(labels = scales::label_percent()) +
-  labs(
-    x = "Threshold probability",
-    y = "Net benefit",
-    colour = "Strategy"
-  ) +
-  theme_classic()
+p_decision_curve <- plot(dca_results, smooth = TRUE) +
+  labs(x = "Threshold probability", y = "Net benefit") +
+  theme_classic() + scale_color_manual(values = c("#F8766D", "#00BA38", primary_color))
 
 ggsave(
   file.path(figures_dir, "decision_curve.png"),
-  plot = dca_plot,
+  plot = p_decision_curve,
   width = 8,
   height = 5,
   dpi = 300
 )
-dca_plot
+p_decision_curve
+```
+
+## Where the results are saved
+
+All results of this validation are collected in the folder `validation_reproducible/` (observed outcomes with predicted risks, and the figures and tables above) so that they can be shared and reviewed independently. The folder is rebuilt on every run, and its structure is shown below. Intermediate files are also written to `process_data/`, `tables/` and `figures/`.
+
+```{r}
+#| label: validation-folder-tree
+#| code-summary: "Show code that builds and lists the validation_reproducible folder"
+#| output: asis
+
+write.csv(validation_data[, c("outcome", "predicted_prob")], file.path(process_data_dir, "validation_predictions_used.csv"), row.names = FALSE)
+
+bundle_dir <- "validation_reproducible"
+unlink(bundle_dir, recursive = TRUE)
+figure_files <- c("risk_distribution.png", "risk_distribution_violin.png",
+                  "calibration.png", "calibration2.png", "decision_curve.png")
+table_files <- c(
+  "cohort_summary.csv", "cohort_summary.html",
+  "discrimination_results.csv", "discrimination_results.html",
+  "calibration_results.csv", "calibration_results.html",
+  "decision_curve_results.csv"
+)
+bundle_files <- c(
+  "data/validation_predictions_used.csv" = file.path(process_data_dir, "validation_predictions_used.csv"),
+  setNames(file.path(figures_dir, figure_files), file.path("figures", figure_files)),
+  setNames(file.path(tables_dir, table_files), file.path("tables", table_files))
+)
+for (target in names(bundle_files)) {
+  dir.create(file.path(bundle_dir, dirname(target)), recursive = TRUE, showWarnings = FALSE)
+  stopifnot(file.copy(bundle_files[[target]], file.path(bundle_dir, target)))
+}
+
+tree_lines <- function(path, prefix = "") {
+  entries <- list.files(path, full.names = TRUE)
+  entries <- entries[order(!dir.exists(entries), basename(entries))]
+  unlist(lapply(seq_along(entries), function(i) {
+    last <- i == length(entries)
+    line <- paste0(prefix, if (last) "└── " else "├── ", basename(entries[i]))
+    if (dir.exists(entries[i])) {
+      c(line, tree_lines(entries[i], paste0(prefix, if (last) "    " else "│   ")))
+    } else {
+      line
+    }
+  }))
+}
+cat("```text\n", paste(c(paste0(bundle_dir, "/"), tree_lines(bundle_dir)), collapse = "\n"), "\n```\n", sep = "")
 ```
 
 ## Appendix {.appendix}

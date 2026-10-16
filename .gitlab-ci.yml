@@ -72,7 +72,10 @@ render-template:
     - test -s tables/calibration_results.csv
     - test -s tables/decision_curve_results.csv
     - test -s figures/calibration.png
+    - test -s figures/calibration2.png
     - test -s figures/decision_curve.png
+    - test -s validation_reproducible/data/validation_predictions_used.csv
+    - test -s validation_reproducible/tables/calibration_results.csv
   artifacts:
     when: always
     expire_in: 1 week
@@ -80,3 +83,4 @@ render-template:
       - template_validation_workflow.html
       - tables/
       - figures/
+      - validation_reproducible/

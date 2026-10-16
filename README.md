@@ -96,13 +96,13 @@ If you want to validate your own clinical prediction model on your dataset:
    - Probabilities outside (0, 1) are bounded to [1e-4, 1 - 1e-4] with a warning.
 5. **Adjust the analysis settings** where needed:
    - `digits`, `primary_color` and `secondary_color` in the aesthetics chunk.
-   - `threshold_sequence` in the decision-curve chunk: set it to the range of clinically reasonable thresholds for your use case.
-   - Calibration plot options in the calibration chunk (`smooth = "rcs"` for larger datasets, `logistic.cal = TRUE` for smaller ones, `CL.smooth = "lines"`).
+   - `thresholds` in the decision-curve chunk: set it to the range of clinically reasonable thresholds for your use case.
+   - Calibration plot options in the calibration chunk (`logistic.cal = TRUE` for smaller datasets, `CL.smooth = "lines"`); both LOESS and restricted cubic spline curves are produced.
 6. **Render or run**:
    ```bash
    quarto render template_validation_workflow.qmd
    ```
-   Use `--cache-refresh` to recompute everything without cached results. Outputs are written to `process_data/`, `tables/` and `figures/` (see [Generated Artifacts](#generated-artifacts)).
+   Use `--cache-refresh` to recompute everything without cached results. Outputs are written to `process_data/`, `tables/` and `figures/`, and collected in the shareable folder `validation_reproducible/` (`data/`, `figures/`, `tables/`), which is rebuilt on every run and shown in the section "Where the results are saved" (see [Generated Artifacts](#generated-artifacts)).
 7. **Interpret and report**: the template covers the predicted-risk distribution, discrimination, calibration and decision-curve analysis. It does not replace TRIPOD+AI/PROBAST+AI reporting, and clustered data need specialised methods that are not included.
 
 The template does not include the synthetic-data (`synthpop`) section; that part lives only in the main manuscript document.
@@ -115,12 +115,12 @@ When rendered, the workflow exports:
 - **Performance Tables** (`tables/`):
   - `cohort_summary.csv` & `.html`
   - `discrimination_results.csv` & `.html` (AUROC with 95% DeLong CI)
-  - `calibration_results.csv` & `.html` (CITL, slope, O/E ratio, Brier score with closed-form 95% CIs)
+  - `calibration_results.csv` & `.html` (CITL, slope, O/E ratio with closed-form 95% CIs)
   - `decision_curve_results.csv` (Net benefit across decision thresholds)
   - `synthetic_performance_comparison.csv` & `.html`
 - **Figures** (`figures/`):
   - `risk_distribution.png` & `risk_distribution_violin.png` (Predicted-risk distribution by outcome)
-  - `calibration.png` (Flexible loess calibration curve)
+  - `calibration.png` & `calibration2.png` (Flexible calibration curves with LOESS and restricted cubic spline smoothing)
   - `decision_curve.png` (Decision curve analysis comparing model vs. treat-all vs. treat-none)
   - `synthetic_distribution.png` (Density comparison of observed vs. synthetic data)
 
