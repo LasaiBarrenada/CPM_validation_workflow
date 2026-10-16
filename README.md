@@ -130,5 +130,5 @@ When rendered, the workflow exports:
 
 This project is prepared for submission to the **Journal of Reproducible Statistics** ([https://jrepstat.fairpressjournals.com/](https://jrepstat.fairpressjournals.com/)).
 
-- **Repository**: [https://gitlab.kuleuven.be/sdpm/bvcstats/binary_validation_template](https://gitlab.kuleuven.be/sdpm/bvcstats/binary_validation_template)
+- **Repository**: [https://gitlab.kuleuven.be/sdpm/binary_validation_template](https://gitlab.kuleuven.be/sdpm/binary_validation_template)
 - **Funding**: LB is supported by Research Foundation Flanders (FWO) grant 12A8F27N.
