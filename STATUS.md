@@ -4,7 +4,7 @@ Last updated: 2026-10-16
 
 ## Current state
 
-- Primary document: `binary_prediction_model_evaluation_R_only.qmd` (HTML and PDF render with closed-form calibration CIs and self-contained embedded template).
+- Primary document: `binary_prediction_model_evaluation_R_only.qmd` (HTML and PDF render with closed-form calibration CIs). It is now a code-free, standalone read (`echo: false`, no code-fold, no embedded template appendix); code-level instructions live in `template_validation_workflow.qmd`.
 - Fresh `Rscript run_all.R` render verified on 2026-10-16 with the project R 4.5.2 runtime after correcting the abstract YAML indentation.
 - HTML render re-verified on 2026-10-13 (after the aesthetics and no-identical-records changes). A render error `there is no package called 'ggsci'` came from `synthpop` needing `ggsci` at runtime; `ggsci` was installed in the renv library for R 4.5 (the R version Quarto uses). Add `ggsci` to the package list/lockfile (`renv::snapshot()`).
 - Dedicated template: `template_validation_workflow.qmd` (HTML renders cleanly with analytical closed-form CIs).
@@ -15,6 +15,10 @@ Last updated: 2026-10-16
 
 ## Done
 
+- **Repository cleanup** (2026-10-16): deleted `old/` (archived legacy scripts/drafts), `.venv/`, `raw_data/archive/`, stray `.vdoc.*` files, the unused `process_data/clean_data.csv` and the template's HTML/cache/`_files` outputs; moved `r.instructions.md` to `.github/instructions/`. Expanded `.gitignore` and untracked (`git rm --cached`) `.Rproj.user/`, caches, `*_files/`, `figures/`, `tables/`, `process_data/`, `raw_data/` and the template HTML. Kept tracked: sources, bib, css, `renv.lock`, `run_all.R`, `manuscript_reproducible/`, and the main article HTML/PDF. Full `--cache-refresh` render verified afterwards. Nothing committed.
+- **README template instructions** (2026-10-16): expanded the "Using the Minimal Validation Template" section (data checks, `data_path`/`use_file_chooser`, analysis settings, rendering, outputs) and fixed a stale `use_synthetic_example` reference in `template_validation_workflow.qmd`. Documentation-only; no re-render needed.
+
+- **Code-free main article** (2026-10-16): set `execute: echo: false`, removed `code-fold`, rewrote prose that referred to code (glm formulas, package/argument names, `renv`, chunk descriptions), and removed the embedded template-source appendix. The code-specific notes (calibration `glm` formulas, `CalibrationCurves` options, threshold range, `renv`/`--cache-refresh`) were moved into `template_validation_workflow.qmd`. Full HTML+PDF render verified with no code blocks in the HTML. The download button for the template is kept.
 - **Fixed abstract YAML indentation** (2026-10-16): indented the abstract block content so `keywords` parses as a separate front-matter field. The complete HTML/PDF render succeeds using the project’s R 4.5.2 runtime; R 4.6.1 does not have the required `rmarkdown`/`knitr` packages in its project library.
 - **`manuscript_reproducible/` bundle** (2026-10-14): `data/` (observed outcome + predicted risk only, and the synthetic validation data), `figures/` and `tables/` for the main (non-synthetic) validation. Now built by chunk `manuscript-folder-tree` in the main qmd (so `run_all.R` no longer copies files) and its folder tree is displayed in the Reproducibility section. Full `--cache-refresh` HTML+PDF render verified.
 - **Observed-vs-synthetic calibration and DCA comparison** (2026-10-14): added `fig-synthetic-calibration` (overlaid LOESS curves with 95% bands) and `fig-synthetic-dca` (model/treat-all/treat-none for both datasets) after `fig-synthetic-distribution` in `binary_prediction_model_evaluation_R_only.qmd`; exports `figures/synthetic_calibration.png` and `figures/synthetic_dca.png`. HTML render verified. The standalone template has no synthetic-data section, so it was not changed.

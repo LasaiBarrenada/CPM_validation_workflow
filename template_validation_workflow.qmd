@@ -20,11 +20,11 @@ This template provides a minimal, reproducible workflow in R for externally vali
 To use this template with your own data:
 1. Place your processed CSV file in `process_data/` (or update `data_path` below).
 2. Ensure your CSV contains one row per participant, an observed binary outcome column (`0`/`1`), and a predicted risk column (probabilities between `0` and `1`; extreme values $\le 0$ or $\ge 1$ will be bounded to $[10^{-4}, 1 - 10^{-4}]$).
-3. Render this document using Quarto or execute it interactively in R / RStudio.
+3. Render this document using Quarto or execute it interactively in R / RStudio. Package versions are managed with `renv` (`renv::init()` / `renv::snapshot()`); if a `renv.lock` file is present, the setup chunk restores it via `renv::restore(prompt = FALSE)`. To regenerate everything without cached output, render with `quarto render --cache-refresh`.
 
 ## Setup and data import
 
-We will use for variable names `outcome` and `predicted_prob`, but common alternatives such as `y` or `event` for the outcome and `p`, `risk`, or `prediction` for the probability are accepted. Keep original source files in `raw_data/` and place the final processed validation CSV in `process_data/`. To use your own data, set `use_synthetic_example <- FALSE` in the example chunk below and set `data_path` in the setup chunk to the processed CSV. Alternatively, set `use_file_chooser <- TRUE` when running the document interactively in RStudio or R. The workflow saves analysis-ready datasets in `process_data/`, result tables in `tables/`, and figures in `figures/`.
+We will use for variable names `outcome` and `predicted_prob`, but common alternatives such as `y` or `event` for the outcome and `p`, `risk`, or `prediction` for the probability are accepted. Keep original source files in `raw_data/` and place the final processed validation CSV in `process_data/`. To use your own data, set `data_path` in the setup chunk to the processed CSV and set `use_file_chooser <- FALSE`. Alternatively, keep `use_file_chooser <- TRUE` to pick the file in a dialog when running the document interactively in RStudio or R (the dialog is skipped when rendering non-interactively). The workflow saves analysis-ready datasets in `process_data/`, result tables in `tables/`, and figures in `figures/`.
 
 ```{r setup}
 #| code-summary: "Load libraries and read validation dataset"
@@ -316,6 +316,7 @@ format_results_table(
 
 ## Calibration
 
+Calibration-in-the-large (CITL) is the intercept of `glm(outcome ~ 1, offset = logit_prediction, family = binomial())`, and the calibration slope is the coefficient of `logit_prediction` in `glm(outcome ~ logit_prediction, family = binomial())`; Wald 95% CIs use `estimate ± 1.96 * SE`. The O/E ratio uses a Poisson log-scale CI. The flexible calibration plot uses `CalibrationCurves::valProbggplot()`: set `smooth = "rcs"` for restricted cubic splines (larger datasets), `logistic.cal = TRUE` for a logistic calibration curve (smaller datasets), and `CL.smooth = "lines"` to show confidence intervals as lines instead of a shaded area.
 ```{r}
 #| label: tbl-calibration
 #| tbl-cap: "Calibration performance measures with closed-form 95% confidence intervals"
@@ -402,6 +403,7 @@ calibration_curve$ggPlot
 
 ## Clinical Utility (Decision Curve Analysis)
 
+Set `threshold_sequence` below to the range of reasonable decision thresholds in the intended clinical workflow; net benefit is not meaningful outside that prespecified range.
 ```{r}
 #| label: fig-decision-curve
 #| fig-cap: "Decision curves comparing model net benefit against treat-all and treat-none strategies."

@@ -27,7 +27,6 @@ format:
   html:
     theme: journal
     toc: true
-    code-fold: true
     css: code-comparison.css
     number-sections: true
     format-links: [pdf]
@@ -35,8 +34,6 @@ format:
   pdf:
     number-sections: true
     echo: false
-    code-overflow: wrap
-    code-fold: true
     fig-pos: "H"
     include-in-header:
       text: |
@@ -44,7 +41,7 @@ format:
         \DefineVerbatimEnvironment{Highlighting}{Verbatim}{breaklines,breakanywhere,commandchars=\\\{\}}
 
 execute:
-  echo: true
+  echo: false
   warning: false
   cache: true
 ---
@@ -92,13 +89,13 @@ Several guidelines on how to externally validate a prediction model emphasize th
 
 ## Starting the validation {#starting-the-validation}
 
-Let's assume that all the above steps have been completed and you are ready to start the validation process. You will then have your patient data including the predictors used in the model and the outcome in a file. This dataset might be an `.xlsx`, `.csv` or any format that the data collection software provides. This dataset might need data preprocessing, e.g. imputing missing values, filtering for inconsistencies etc. This process is very heterogeneous and therefore it is not covered in this template. We strongly encourage never editing the raw file provided by data collectors. For instance you might use a R script to preprocess the raw data and obtain the final dataset that will be used to obtain the predictions and validate the model. In R, the best way to store data is as `.rds`, but any other machine-readable format can be used. Some data formats also allow you to include metadata. 
+Let's assume that all the above steps have been completed and you are ready to start the validation process. You will then have your patient data including the predictors used in the model and the outcome in a file. This dataset might be an `.xlsx`, `.csv` or any format that the data collection software provides. This dataset might need data preprocessing, e.g. imputing missing values, filtering for inconsistencies etc. This process is very heterogeneous and therefore it is not covered in this template. We strongly encourage never editing the raw file provided by data collectors. Instead, preprocess the raw data with a documented script to obtain the final dataset that will be used to obtain the predictions and validate the model. Any machine-readable format can be used, and some formats also allow you to include metadata.
 
-The template usage starts with the most basic dataset for prediction model evaluation where the input file must contain one row per participant and at least two columns: an observed binary outcome and a predicted probability. External validation can also include information about subgroups or clusters, if clustering is present, it should be accounted for in the analysis @wynantsDoesIgnoringClustering2018. However, it requires specialized methods for discrimination, calibration and decision-curve analysis, which are not covered in this template [@debrayTransparentReportingMultivariable2023b, @debrayFrameworkMetaanalysisPrediction2019, @barrenadaClusteredFlexibleCalibration2026, @wynantsRandomeffectsMetaanalysisClinical2018].
+The workflow starts with the most basic dataset for prediction model evaluation, where the input file must contain one row per participant and at least two columns: an observed binary outcome (coded 0/1) and a predicted probability (strictly between 0 and 1). Rows with missing values are reported and excluded, and predicted probabilities that are numerically extreme are bounded slightly away from 0 and 1 so that their logit can be computed. External validation can also include information about subgroups or clusters, if clustering is present, it should be accounted for in the analysis @wynantsDoesIgnoringClustering2018. However, it requires specialized methods for discrimination, calibration and decision-curve analysis, which are not covered in this template [@debrayTransparentReportingMultivariable2023b, @debrayFrameworkMetaanalysisPrediction2019, @barrenadaClusteredFlexibleCalibration2026, @wynantsRandomeffectsMetaanalysisClinical2018].
 
 
 ::::: {.callout-tip title="Download clean template"}
-You can download a clean, standalone Quarto template preconfigured for custom data upload and validation:
+This article describes the validation workflow and its results without showing code. The executable code is provided in a clean, standalone Quarto template, preconfigured for custom data upload and validation, that contains the instructions needed to run the workflow on your own data:
 
 ::: {.content-visible when-format="html"}
 ```{r}
@@ -115,17 +112,17 @@ cat(sprintf(
 :::
 
 ::: {.content-visible when-format="pdf"}
-The standalone template file `template_validation_workflow.qmd` is embedded directly in this article in [Appendix: Standalone validation template](#sec-template-source).
+The standalone template file `template_validation_workflow.qmd` is available from the repository linked in the Disclosures section.
 :::
 :::::
 
-## Reproducible setup
+## Illustrative example
 
-This sections are not part of the validation itself but provide a an example and a setup to ensure the reproducibility of this manuscript.
+This section is not part of the validation itself. It describes the example used throughout this article.
 
 ### Illustrative synthetic dataset and logistic regression model
 
-The following R-only example creates a dataset with ten predictors and a binary outcome, fits a logistic regression model on a separate synthetic development sample, and saves the processed predictions for the validation workflow.  These data are entirely synthetic and are included only to demonstrate the code; they are not clinical data or evidence of model performance.
+The example uses a dataset with ten predictors and a binary outcome. A logistic regression model is fitted on a separate synthetic development sample, and its predicted probabilities for the validation sample are the input of the validation workflow. These data are entirely synthetic and are included only to demonstrate the workflow; they are not clinical data or evidence of model performance.
 
 ```{r synthetic-example}
 #| code-summary: "Generate an illustrative synthetic dataset and fit a logistic regression model"
@@ -206,9 +203,9 @@ write.csv(
 }
 ```
 
-### R setup
+### Data import and checks
 
-This code chunk sets up the R environment, loads the required packages, and imports the validation dataset. It also checks for missing data, bounds extreme predicted probabilities, and computes the logit of the predicted probabilities for calibration analysis. The template is designed to be run in a reproducible environment, and the `renv` package is used to manage package versions. If a `renv.lock` file is present, the environment will be restored to ensure consistent results across different systems (more information in the `renv` [documentation](https://rstudio.github.io/renv/)).
+The validation dataset is imported and checked before any analysis: the outcome and predicted-probability columns are identified, missing and invalid values are handled explicitly, and extreme predicted probabilities are bounded so that their logit can be computed for the calibration analysis. The environment is managed so that the package versions are restored consistently across systems (see the Reproducibility section).
 
 ```{r setup}
 #| code-summary: "Show setup and data import"
@@ -326,10 +323,6 @@ event_rate <- mean(validation_data$outcome)
 sample_size <- nrow(validation_data)
 ```
 
-### Aesthetics and number formatting
-
-Set the desired number of digits for reporting and the primary and secondary colors for plots. The colors are extracted from the ggsci package based on the BMJ palette check (<https://nanx.me/ggsci/>). More details about plot customization can be found in the `ggplot2` documentation (<https://ggplot2.tidyverse.org/>).
-
 ```{r aesthetics}
 #| code-summary: "Set the colors and number of digits"
 #| cache: false
@@ -340,7 +333,7 @@ secondary_color <- "#F0AB00FF"
 
 ## Distribution of the predictors
 
-It is always important to check the distribution of the predictors in the validation dataset and to compare with the model development dataset. You can use a table with median (IQR)\[range\] using the package or `gtsummary` (@tbl-predictors).
+It is always important to check the distribution of the predictors in the validation dataset and to compare with the model development dataset. A table with the median (IQR) \[range\] of each predictor is a convenient summary (@tbl-predictors).
 
 ```{r}
 #| label: tbl-predictors
@@ -482,11 +475,11 @@ The receiver operating characteristic (ROC) curve is a graphical representation 
 
 Available calibration software and detailed methodologies are critical for understanding model performance across the risk spectrum. Common calibration measures include calibration-in-the-large (CITL), calibration slope, observed-to-expected (O/E) ratio. Calibration-in-the-large and O/E ratio indicate whether predictions are systematically too high or too low, while the calibration slope assesses whether the predicted probabilities are too extreme or too moderate [@vancalsterCalibrationAchillesHeel2019]. Closed-form 95% confidence intervals are obtained analytically for all calibration measures:
 
-- **Calibration-in-the-large (CITL):** Estimated by fitting a logistic regression model with the logit of predicted risks fixed as an offset (`glm(outcome ~ 1, offset = logit_prediction, family = binomial())`). The intercept estimate and its Wald confidence interval (`estimate ± 1.96 * SE`) assess overall systematic calibration error on the logit scale.
-- **Calibration slope:** Estimated as the slope coefficient $\beta_1$ in a logistic regression of the observed outcome on the logit prediction (`glm(outcome ~ logit_prediction, family = binomial())`), with Wald 95% confidence intervals (`estimate ± 1.96 * SE`).
+- **Calibration-in-the-large (CITL):** Estimated as the intercept of a logistic regression model of the outcome in which the logit of the predicted risk is fixed as an offset. The intercept estimate and its Wald confidence interval (estimate ± 1.96 × standard error) assess overall systematic calibration error on the logit scale.
+- **Calibration slope:** Estimated as the slope coefficient $\beta_1$ in a logistic regression of the observed outcome on the logit of the predicted risk, with Wald 95% confidence intervals (estimate ± 1.96 × standard error).
 - **Observed-to-Expected (O/E) ratio:** The ratio of observed events $O = \sum y_i$ to expected events $E = \sum p_i$. Under standard Poisson counting assumptions for total events $O$, the standard error on the natural log scale is $\text{SE}(\ln(\text{O/E})) = 1/\sqrt{O}$, yielding a closed-form 95% log-transformed confidence interval $[\text{O/E} \cdot \exp(-1.96/\sqrt{O}),\, \text{O/E} \cdot \exp(1.96/\sqrt{O})]$.
 
-These calibration measures are not essential for model evaluation, but they provide valuable insights into the model's performance. The most comprehensive calibration assessment is a **flexible calibration plot**, which compares observed and predicted risks across the range of predicted probabilities using a smooth curve. A well-calibrated model will have points that closely follow the 45-degree line in this plot. Ready-to-use functions for this assessment are available in the `CalibrationCurves` package for R. The package includes also methods to account for clustering or to compute calibration curves for survival models [@barrenadaClusteredFlexibleCalibration2026]. The calibration measures and their closed-form 95% confidence intervals are reported in @tbl-calibration and the flexible calibration plot is shown in @fig-calibration which uses a bootstrap based approach for obtaining the confidence intervals @austinBootstrapConfidenceIntervals2014.
+These calibration measures are not essential for model evaluation, but they provide valuable insights into the model's performance. The most comprehensive calibration assessment is a **flexible calibration plot**, which compares observed and predicted risks across the range of predicted probabilities using a smooth curve. A well-calibrated model will have points that closely follow the 45-degree line in this plot. Dedicated software for this assessment is available, including methods to account for clustering or to compute calibration curves for survival models [@barrenadaClusteredFlexibleCalibration2026]. The calibration measures and their closed-form 95% confidence intervals are reported in @tbl-calibration and the flexible calibration plot is shown in @fig-calibration which uses a bootstrap based approach for obtaining the confidence intervals @austinBootstrapConfidenceIntervals2014.
 
 ```{r}
 #| label: tbl-calibration
@@ -597,14 +590,14 @@ calibration_curve_rcs$ggPlot
 Calibration curves are easy to interpret: the closer the curve is to the diagonal line, the better the calibration. If the curve is above the diagonal, the model underestimates risk; if it is below, the model overestimates risk. In @fig-calibration, the calibration curve is close to the diagonal, but slightly below it, indicating that the model tends to overestimate risk in this validation cohort. The confidence interval around the curve provides information about the uncertainty of the calibration estimate at different predicted risk levels.
 
 ::: callout-note
-## CalibrationCurves
+## Choice of smoother
 
-In the example above we computed the calibration curve using `loess` smoothing. `CalibrationCurves` also allows to compute calibration curves using restricted cubic splines that are recommended for larger datasets. The `logistic.cal` argument can be set to `TRUE` to compute a logistic calibration curve, which is recommended for smaller datasets. The `CL.smooth` argument can be set to `"lines"` to show confidence intervals as lines instead of a shaded area.
+The first calibration curve above uses LOESS smoothing and the second uses restricted cubic splines, which are recommended for larger datasets. Confidence intervals can be displayed as a shaded area or as lines.
 :::
 
 ### Clinical utility
 
-Decision-curve analysis estimates net benefit across clinically relevant probability thresholds. The default comparison is treating no one and treating everyone. Set `thresholds` to the range of reasonable decision thresholds used in the intended clinical workflow; net benefit is not meaningful outside that prespecified range. Although confidence intervals can be computed for net benefit, they are of questionable value for decision-making and are not recommended for reporting [@vickersDecisionCurveAnalysis2023]. The decision-curve analysis is shown in @fig-decision-curve.
+Decision-curve analysis estimates net benefit across clinically relevant probability thresholds. The default comparison is treating no one and treating everyone. The threshold range should reflect the reasonable decision thresholds in the intended clinical workflow (here 1% to 99%); net benefit is not meaningful outside that prespecified range. Although confidence intervals can be computed for net benefit, they are of questionable value for decision-making and are not recommended for reporting [@vickersDecisionCurveAnalysis2023]. The decision-curve analysis is shown in @fig-decision-curve.
 
 ```{r}
 #| label: fig-decision-curve
@@ -649,11 +642,11 @@ When the model's net benefit curve is above the treat-all and treat-none strateg
 
 ### Exported validation artifacts
 
-The following files preserve the processed validation predictions, summary estimates, and decision-curve data needed for independent review. Analysis-ready datasets are written to `process_data/`, while summary result tables are written to `tables/`.
+The following files preserve the processed validation predictions, summary estimates, and decision-curve data needed for independent review. Analysis-ready datasets and summary result tables are exported as machine-readable files, and the cohort summary is shown in @tbl-cohort-summary.
 
 ## Synthetic data for sharing
 
-When participant-level validation data cannot be shared, the following section creates a synthetic validation cohort with `synthpop` @nowokSynthpopBespokeCreation2016a. The outcome is generated with logistic regression conditional on the synthesized predicted probability, while the predicted probability is synthesized with a rank-preserving continuous model. Several synthetic candidates are generated and the candidate closest to the observed AUROC, calibration slope and intercept, and event rate is retained. Because the rank-preserving synthesis can reuse observed predicted values, any synthetic record whose predicted probability equals that of an observed participant is slightly perturbed on the logit scale, and the code verifies that no synthetic record is identical to an observed one. This is a safeguard against exact copies only; it does not protect against near-duplicates or other disclosure risks. Candidate selection calculates the weighted distance across performance metrics: $$\text{Distance} = \sum_{k} \left(\frac{\text{Candidate}_k - \text{Target}_k}{w_k}\right)^2$$ The scaling denominators $w = (0.02, 0.10, 0.10, 0.02)$ reflect substantively comparable and clinically negligible tolerance intervals across metrics operating on different numerical scales: 0.02 represents a 2-percentage-point change in bounded metrics (AUROC and overall event rate), while 0.20 represents a modest variation for regression-based calibration parameters (intercept and slope on the logit scale). By standardising deviations by these clinically meaningful units, no single metric dominates candidate selection simply due to its baseline scale.
+When participant-level validation data cannot be shared, the following section creates a synthetic validation cohort using the synthpop approach @nowokSynthpopBespokeCreation2016a. The outcome is generated with logistic regression conditional on the synthesized predicted probability, while the predicted probability is synthesized with a rank-preserving continuous model. Several synthetic candidates are generated and the candidate closest to the observed AUROC, calibration slope and intercept, and event rate is retained. Because the rank-preserving synthesis can reuse observed predicted values, any synthetic record whose predicted probability equals that of an observed participant is slightly perturbed on the logit scale, and it is verified that no synthetic record is identical to an observed one. This is a safeguard against exact copies only; it does not protect against near-duplicates or other disclosure risks. Candidate selection calculates the weighted distance across performance metrics: $$\text{Distance} = \sum_{k} \left(\frac{\text{Candidate}_k - \text{Target}_k}{w_k}\right)^2$$ The scaling denominators $w = (0.02, 0.10, 0.10, 0.02)$ reflect substantively comparable and clinically negligible tolerance intervals across metrics operating on different numerical scales: 0.02 represents a 2-percentage-point change in bounded metrics (AUROC and overall event rate), while 0.20 represents a modest variation for regression-based calibration parameters (intercept and slope on the logit scale). By standardising deviations by these clinically meaningful units, no single metric dominates candidate selection simply due to its baseline scale.
 
 This synthetic dataset is suitable for demonstrating the analysis and figures in a manuscript. It is not a privacy guarantee, should not be presented as real participant data, and cannot replace independent external validation. A formal disclosure-risk assessment is required before sharing synthetic data for a specific project.
 
@@ -1030,7 +1023,9 @@ Performance should be interpreted with the clinical decision problem, target pop
 
 ## Reproducibility
 
-All results are regenerated from this single source document with one command (`Rscript run_all.R`), which renders the document with `--cache-refresh` so that no cached output hides problems. Computational reproducibility and package management can be locked using `renv` (`renv::init()` or `renv::snapshot()`; when a `renv.lock` file is present in the repository, the setup chunk automatically restores package versions via `renv::restore(prompt = FALSE)`). Random steps use the explicit seeds listed in @tbl-seeds, and full details of the computing environment are recorded in the appendix. The folder `manuscript_reproducible/` collects everything needed for the manuscript (observed predicted risks with outcomes, the synthetic data, and the figures and tables of the main validation); it is rebuilt on every render, and its structure is shown below.
+All results are regenerated from a single source document included in the Gitlab Repository (<https://gitlab.kuleuven.be/sdpm/bvcstats/binary_validation_template>). Package versions are locked so that the same environment can be restored on another system. Random steps use the explicit seeds listed in @tbl-seeds, and full details of the computing environment are recorded in the appendix. 
+
+The code creates a folder (`manuscript_reproducible/`) that collects everything needed for manuscript transparency and reproducibility (observed predicted risks with outcomes, the synthetic data, and the figures and tables of the main validation); it is rebuilt on every run, and its structure is shown below. Instructions for running the workflow, including environment restoration, are given in the downloadable template.
 
 ```{r}
 #| label: manuscript-folder-tree
@@ -1101,7 +1096,7 @@ data.frame(
 ## Disclosures
 
 - **Data availability:** The illustrative dataset is simulated within this document. Synthetic data generated with `synthpop` are illustrative, not real participant data and not a privacy guarantee. For real applications, state where the data can be accessed or why they cannot be shared.
-- **Code availability:** This document and `run_all.R` contain the full code, and a clean template is available as [`template_validation_workflow.qmd`](template_validation_workflow.qmd), embedded directly within this article in [Appendix: Standalone validation template](#sec-template-source). [Repository](https://gitlab.kuleuven.be/sdpm/bvcstats/binary_validation_template).
+- **Code availability:** The full source of this document, the entry-point script `run_all.R`, and a clean template with code and usage instructions ([`template_validation_workflow.qmd`](template_validation_workflow.qmd)) are available in the [Repository](https://gitlab.kuleuven.be/sdpm/bvcstats/binary_validation_template).
 - **Use of AI tools:** AI tools were used to assist with code generation and documentation. The authors reviewed and edited the content as needed and take full responsibility for the accuracy and integrity of the work.
 - **Funding:** LB is supported by the Research Foundation Flanders (FWO) grant 12A8F27N. The funder had no role in study design, data collection and analysis, decision to publish, or preparation of the manuscript.
 - **Competing interests:** None
@@ -1113,21 +1108,6 @@ data.frame(
 :::
 
 ## Appendix {.appendix}
-
-### Standalone validation template (`template_validation_workflow.qmd`) {#sec-template-source}
-
-The full standalone Quarto template code is embedded below. In the HTML version of this article, the template file can also be downloaded directly via the embedded data button in the [Starting the validation](#starting-the-validation) section.
-
-::: {.callout-note collapse="true" title="Standalone template source code (template_validation_workflow.qmd)"}
-```{r}
-#| label: template-source-code
-#| echo: false
-#| output: asis
-#| cache: false
-template_content <- readLines("template_validation_workflow.qmd", warn = FALSE)
-cat("````markdown\n", paste(template_content, collapse = "\n"), "\n````\n", sep = "")
-```
-:::
 
 ### Session information
 
