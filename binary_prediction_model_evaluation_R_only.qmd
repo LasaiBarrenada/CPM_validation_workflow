@@ -51,11 +51,11 @@ execute:
 
 ## Introduction
 
-The importance of reproducibility in biomedical research has been highlighted in recent years [@collinsTRIPOD+AIStatementUpdated2024; @alma9994248836301488], as many studies have shown that published results often cannot be reproduced. In clinical prediction modeling, results are frequently irreproducible due to a lack of access to the original data. However, even when original data can not be shared, it remains possible to replicate the analysis workflow and validate it using synthetic data. Poor methodological reporting serves as another barrier to reproducibility. Transparency, as recommended by the TOP and FAIR principles, is not just a matter of reporting, but a broader approach to reusing scientific knowledge and improving scientific efficiency [@grantTOP2025Update2026; @wilkinsonFAIRGuidingPrinciples2016].
+Clinical prediction models are widely used tool in healthcare to estimate the probability of a specific outcome for an individual patient based on their characteristics [@smitsImprovingHealthCare2026, @steyerbergClinicalPredictionModels2019]. These models can inform clinical decision-making, guide treatment strategies, and improve patient outcomes. However, before a prediction model can be safely implemented in clinical practice, it must undergo rigorous external validation to assess its performance in new, independent datasets @rileyEvaluationClinicalPrediction2024a. External validation is essential to ensure that the model's predictions are accurate and reliable across different populations and settings @ramspekExternalValidationPrognostic2020.
 
-External validation, or evaluation, is a critical step in the deployment of clinical prediction models, as it assesses a model's performance on new, independent data. This process helps determine whether a model is generalizable and reliable for clinical practice. However, a recent study highlighted that the likelihood of a model being externally validated is very low, with only 13% of published models undergoing validation within five years of publication [@arshiExternalValidationImpact2025a]. This underscores the need for more efficient, reproducible validation workflows that can be easily implemented by researchers and clinicians.
+Guidelines to conduct and report external validation of clinical prediction models have been published in the literature [@rileyEvaluationClinicalPrediction2024; @collinsTRIPOD+AIStatementUpdated2024; @moonsPROBAST+AIUpdatedQuality2025]. These guidelines emphasize the importance of methodological rigor, transparency, and reproducibility in the validation process. However, despite these recommendations, external validation is often neglected or inadequately reported in published studies. A recent study highlighted that only 13% of published models undergo external validation within five years of publication [@arshiExternalValidationImpact2025a]. This lack of validation can lead to the adoption of models that may not perform well in real-world clinical settings, potentially compromising patient care. Recent reviews have shown that many prediction models approved for clinical use have not been externally validated at all, and when they are, the reporting of key performance measures is often incomplete [@mondalAvailabilityPerformanceEvidence2026; @mehtaEvaluatingTransparencyAI2025; @vanleeuwenArtificialIntelligenceRadiology2021]. This highlights the need for more efficient and reproducible validation workflows that can be easily implemented by researchers and clinicians.
 
-This article presents a reproducible software and methodological pipeline for validating binary probabilistic prediction models, grounded in the performance-evaluation guidance of Van Calster et al. [@vancalsterEvaluationPerformanceMeasures2025a]. We provide a modular Quarto workflow that acts simultaneously as a published methodological pipeline and an executable template that researchers can adapt to validate their own models. Implemented in R, the code outputs standardized tables and publication-ready visualizations, and programmatically generates draft "Methods" and "Results" text summarizing the validation findings.
+Given that most models have similar requirements for external validation, we present a reproducible template and methodological guide for validating binary probabilistic prediction models. This pipeline is grounded in the performance-evaluation guidance of Van Calster et al. [@vancalsterEvaluationPerformanceMeasures2025a] and provides a modular Quarto workflow that acts simultaneously as a published methodological pipeline and an executable template that researchers can adapt to validate their own models.
 
 We recommend that prediction model developers and validators always follow the TRIPOD-AI and PROBAST-AI guidelines [@collinsTRIPOD+AIStatementUpdated2024; @moonsPROBAST+AIUpdatedQuality2025] when developing and validating clinical prediction models. This pipeline is not a substitute for comprehensive reporting and risk-of-bias assessments under those guidelines, but rather serves as an automated, reproducible implementation of core statistical performance measures and reporting requirements. Below, we first outline the essential prerequisites for conducting an external validation, then describe the software architecture and analytical components, and finally demonstrate the automated manuscript outputs generated by the tool.
 
@@ -85,18 +85,17 @@ Several guidelines on how to externally validate a prediction model emphasize th
 - **Verify data availability:** Check the development paper to ensure you have the necessary data to perform the validation. The variables in your dataset must align closely with the original model.
 - **Match definitions:** Ensure predictors are measured using the same methods, units, and timing. The outcome must be defined exactly as it was in the original development study (e.g., "30-day mortality," not "in-hospital mortality").
 
-### Ensure Sufficient Sample Size**
+### Ensure Sufficient Sample Size
 
 - **Calculate requirements:** The sample size must be large enough to provide reliable estimates of the model's performance (specifically for calibration and discrimination).
 - **Choose a sizing strategy:** While elegant and formal sample size calculations tailored to external validation are available in the literature [@rileyEvaluationClinicalPrediction2024a], established rules of thumb—such as having more than 100 events or at least 10 events per predictor—are often considered valid and highly practical for planning [@steyerbergRecentCriteriaSimple2026].
 
 ## Starting the validation {#starting-the-validation}
 
-Let's assume that all the above steps have been completed and you are ready to start the validation process. You will then have your patient data including the predictors used in the model and the outcome in a file that we will call `raw_dataset`. This dataset might be an `.xlsx`, `.csv` or any format that the data collection software provides. This dataset might need data preprocessing, e.g. imputing missing values, filtering for inconsistencies etc. This process is very heterogeneous and therefore it is not covered in this template. We strongly encourage never editing the raw file provided by data collectors. For instance you might use a script `preprocess_code` to preprocess the raw data and obtain the final dataset (`clean_data.csv`) that will be used to obtain the predictions and validate the model. In R, the best way to store data is as `.rds`, but any other machine-readable format can be used. Some data formats also allow you to include metadata. Note that some formats might not preserve variable types and might transform integers or doubles to characters, increasing the file size and potentially causing problems.
+Let's assume that all the above steps have been completed and you are ready to start the validation process. You will then have your patient data including the predictors used in the model and the outcome in a file. This dataset might be an `.xlsx`, `.csv` or any format that the data collection software provides. This dataset might need data preprocessing, e.g. imputing missing values, filtering for inconsistencies etc. This process is very heterogeneous and therefore it is not covered in this template. We strongly encourage never editing the raw file provided by data collectors. For instance you might use a R script to preprocess the raw data and obtain the final dataset that will be used to obtain the predictions and validate the model. In R, the best way to store data is as `.rds`, but any other machine-readable format can be used. Some data formats also allow you to include metadata. 
 
-The template usage starts with the most basic dataset for prediction model evaluation where the input file must contain one row per participant and at least two columns: an observed binary outcome and a predicted probability. Other common variables that could be in this dataset are `subgroup` or `cluster`, indicating the grouping of the patient. Clustering requires specialized methods for calibration and decision-curve analysis, which are not covered in this template @debrayTransparentReportingMultivariable2023b.
+The template usage starts with the most basic dataset for prediction model evaluation where the input file must contain one row per participant and at least two columns: an observed binary outcome and a predicted probability. External validation can also include information about subgroups or clusters, if clustering is present, it should be accounted for in the analysis @wynantsDoesIgnoringClustering2018. However, it requires specialized methods for discrimination, calibration and decision-curve analysis, which are not covered in this template [@debrayTransparentReportingMultivariable2023b, @debrayFrameworkMetaanalysisPrediction2019, @barrenadaClusteredFlexibleCalibration2026, @wynantsRandomeffectsMetaanalysisClinical2018].
 
-We will use for variable names `outcome` and `predicted_prob`, but common alternatives such as `y` or `event` for the outcome and `p`, `risk`, or `prediction` for the probability are accepted. Keep original source files in `raw_data/` and place the final processed validation CSV in `process_data/`. To use your own data, set `use_synthetic_example <- FALSE` in the example chunk below and set `data_path` in the setup chunk to the processed CSV. Alternatively, set `use_file_chooser <- TRUE` when running the document interactively in RStudio or R. The workflow saves analysis-ready datasets in `process_data/`, result tables in `tables/`, and figures in `figures/`.
 
 ::::: {.callout-tip title="Download clean template"}
 You can download a clean, standalone Quarto template preconfigured for custom data upload and validation:
@@ -122,11 +121,11 @@ The standalone template file `template_validation_workflow.qmd` is embedded dire
 
 ## Reproducible setup
 
-This sections are not part of the validation itself but provide a an example and a setup to ensure the reproducibility of these manuscript. 
+This sections are not part of the validation itself but provide a an example and a setup to ensure the reproducibility of this manuscript.
 
 ### Illustrative synthetic dataset and logistic regression model
 
-The following R-only example creates `raw_data/raw_dataset.csv` with ten predictors and a binary outcome, fits a logistic regression model on a separate synthetic development sample, and saves the processed predictions for the validation workflow in `process_data/`. Set `use_synthetic_example <- FALSE` to skip generating these illustrative files when using your own validation data. These data are entirely synthetic and are included only to demonstrate the code; they are not clinical data or evidence of model performance.
+The following R-only example creates a dataset with ten predictors and a binary outcome, fits a logistic regression model on a separate synthetic development sample, and saves the processed predictions for the validation workflow.  These data are entirely synthetic and are included only to demonstrate the code; they are not clinical data or evidence of model performance.
 
 ```{r synthetic-example}
 #| code-summary: "Generate an illustrative synthetic dataset and fit a logistic regression model"
@@ -210,7 +209,6 @@ write.csv(
 ### R setup
 
 This code chunk sets up the R environment, loads the required packages, and imports the validation dataset. It also checks for missing data, bounds extreme predicted probabilities, and computes the logit of the predicted probabilities for calibration analysis. The template is designed to be run in a reproducible environment, and the `renv` package is used to manage package versions. If a `renv.lock` file is present, the environment will be restored to ensure consistent results across different systems (more information in the `renv` [documentation](https://rstudio.github.io/renv/)).
-
 
 ```{r setup}
 #| code-summary: "Show setup and data import"
@@ -330,13 +328,31 @@ sample_size <- nrow(validation_data)
 
 ### Aesthetics and number formatting
 
-Set the desired number of digits for reporting and the primary and secondary colors for plots. The colors are extracted from the ggsci package based on the BMJ palette check ([https://nanx.me/ggsci/](https://nanx.me/ggsci/)). More details about plot customization can be found in the `ggplot2` documentation ([https://ggplot2.tidyverse.org/](https://ggplot2.tidyverse.org/)).
+Set the desired number of digits for reporting and the primary and secondary colors for plots. The colors are extracted from the ggsci package based on the BMJ palette check (<https://nanx.me/ggsci/>). More details about plot customization can be found in the `ggplot2` documentation (<https://ggplot2.tidyverse.org/>).
+
 ```{r aesthetics}
 #| code-summary: "Set the colors and number of digits"
 #| cache: false
 digits <- 2
 primary_color <-  "#2A6EBBFF"
 secondary_color <- "#F0AB00FF"
+```
+
+## Distribution of the predictors
+
+It is always important to check the distribution of the predictors in the validation dataset and to compare with the model development dataset. You can use a table with median (IQR)\[range\] using the package or `gtsummary` (@tbl-predictors).
+
+```{r}
+#| label: tbl-predictors
+#| tbl-cap: "Distribution of the predictors in the validation dataset"
+#| code-summary: "Show distribution of the predictors"
+library(gtsummary)
+raw_dataset |> 
+  select(-outcome, -predicted_prob) |>
+  gtsummary::tbl_summary(
+    statistic = all_continuous() ~ c("{median} ({p25}, {p75}) [{min}, {max}]")
+  ) 
+
 ```
 
 ## The four key performance measures @vancalsterEvaluationPerformanceMeasures2025a
@@ -466,8 +482,8 @@ The receiver operating characteristic (ROC) curve is a graphical representation 
 
 Available calibration software and detailed methodologies are critical for understanding model performance across the risk spectrum. Common calibration measures include calibration-in-the-large (CITL), calibration slope, observed-to-expected (O/E) ratio. Calibration-in-the-large and O/E ratio indicate whether predictions are systematically too high or too low, while the calibration slope assesses whether the predicted probabilities are too extreme or too moderate [@vancalsterCalibrationAchillesHeel2019]. Closed-form 95% confidence intervals are obtained analytically for all calibration measures:
 
-- **Calibration-in-the-large (CITL):** Estimated by fitting a logistic regression model with the logit of predicted risks fixed as an offset (`glm(outcome ~ 1, offset = logit_prediction, family = binomial())`). The intercept estimate and its Wald confidence interval (`estimate ± 1.96 * SE`) assess overall systematic calibration error on the logit scale. 
-- **Calibration slope:** Estimated as the slope coefficient $\beta_1$ in a logistic regression of the observed outcome on the logit prediction (`glm(outcome ~ logit_prediction, family = binomial())`), with Wald 95% confidence intervals (`estimate ± 1.96 * SE`). 
+- **Calibration-in-the-large (CITL):** Estimated by fitting a logistic regression model with the logit of predicted risks fixed as an offset (`glm(outcome ~ 1, offset = logit_prediction, family = binomial())`). The intercept estimate and its Wald confidence interval (`estimate ± 1.96 * SE`) assess overall systematic calibration error on the logit scale.
+- **Calibration slope:** Estimated as the slope coefficient $\beta_1$ in a logistic regression of the observed outcome on the logit prediction (`glm(outcome ~ logit_prediction, family = binomial())`), with Wald 95% confidence intervals (`estimate ± 1.96 * SE`).
 - **Observed-to-Expected (O/E) ratio:** The ratio of observed events $O = \sum y_i$ to expected events $E = \sum p_i$. Under standard Poisson counting assumptions for total events $O$, the standard error on the natural log scale is $\text{SE}(\ln(\text{O/E})) = 1/\sqrt{O}$, yielding a closed-form 95% log-transformed confidence interval $[\text{O/E} \cdot \exp(-1.96/\sqrt{O}),\, \text{O/E} \cdot \exp(1.96/\sqrt{O})]$.
 
 These calibration measures are not essential for model evaluation, but they provide valuable insights into the model's performance. The most comprehensive calibration assessment is a **flexible calibration plot**, which compares observed and predicted risks across the range of predicted probabilities using a smooth curve. A well-calibrated model will have points that closely follow the 45-degree line in this plot. Ready-to-use functions for this assessment are available in the `CalibrationCurves` package for R. The package includes also methods to account for clustering or to compute calibration curves for survival models [@barrenadaClusteredFlexibleCalibration2026]. The calibration measures and their closed-form 95% confidence intervals are reported in @tbl-calibration and the flexible calibration plot is shown in @fig-calibration which uses a bootstrap based approach for obtaining the confidence intervals @austinBootstrapConfidenceIntervals2014.
@@ -637,8 +653,7 @@ The following files preserve the processed validation predictions, summary estim
 
 ## Synthetic data for sharing
 
-When participant-level validation data cannot be shared, the following section creates a synthetic validation cohort with `synthpop` @nowokSynthpopBespokeCreation2016a. The outcome is generated with logistic regression conditional on the synthesized predicted probability, while the predicted probability is synthesized with a rank-preserving continuous model. Several synthetic candidates are generated and the candidate closest to the observed AUROC, calibration slope and intercept, and event rate is retained. Because the rank-preserving synthesis can reuse observed predicted values, any synthetic record whose predicted probability equals that of an observed participant is slightly perturbed on the logit scale, and the code verifies that no synthetic record is identical to an observed one. This is a safeguard against exact copies only; it does not protect against near-duplicates or other disclosure risks.
-Candidate selection calculates the weighted distance across performance metrics: $$\text{Distance} = \sum_{k} \left(\frac{\text{Candidate}_k - \text{Target}_k}{w_k}\right)^2$$ The scaling denominators $w = (0.02, 0.10, 0.10, 0.02)$ reflect substantively comparable and clinically negligible tolerance intervals across metrics operating on different numerical scales: 0.02 represents a 2-percentage-point change in bounded metrics (AUROC and overall event rate), while 0.20 represents a modest variation for regression-based calibration parameters (intercept and slope on the logit scale). By standardising deviations by these clinically meaningful units, no single metric dominates candidate selection simply due to its baseline scale.
+When participant-level validation data cannot be shared, the following section creates a synthetic validation cohort with `synthpop` @nowokSynthpopBespokeCreation2016a. The outcome is generated with logistic regression conditional on the synthesized predicted probability, while the predicted probability is synthesized with a rank-preserving continuous model. Several synthetic candidates are generated and the candidate closest to the observed AUROC, calibration slope and intercept, and event rate is retained. Because the rank-preserving synthesis can reuse observed predicted values, any synthetic record whose predicted probability equals that of an observed participant is slightly perturbed on the logit scale, and the code verifies that no synthetic record is identical to an observed one. This is a safeguard against exact copies only; it does not protect against near-duplicates or other disclosure risks. Candidate selection calculates the weighted distance across performance metrics: $$\text{Distance} = \sum_{k} \left(\frac{\text{Candidate}_k - \text{Target}_k}{w_k}\right)^2$$ The scaling denominators $w = (0.02, 0.10, 0.10, 0.02)$ reflect substantively comparable and clinically negligible tolerance intervals across metrics operating on different numerical scales: 0.02 represents a 2-percentage-point change in bounded metrics (AUROC and overall event rate), while 0.20 represents a modest variation for regression-based calibration parameters (intercept and slope on the logit scale). By standardising deviations by these clinically meaningful units, no single metric dominates candidate selection simply due to its baseline scale.
 
 This synthetic dataset is suitable for demonstrating the analysis and figures in a manuscript. It is not a privacy guarantee, should not be presented as real participant data, and cannot replace independent external validation. A formal disclosure-risk assessment is required before sharing synthetic data for a specific project.
 
@@ -953,6 +968,7 @@ format_results_table(
   )
 ```
 
+````{=html}
 <!-- ## Automated manuscript generation: Methods and Results
 
 To bridge computation and scientific reporting, the pipeline programmatically translates the analytical outputs into draft Methods and Results text. The Methods narrative describes the prespecified validation procedure, while the Results paragraph interpolates computed metrics (sample characteristics, discrimination, calibration, and net benefit) directly from the output objects without manual copy-pasting. Below is the text automatically generated for the illustrative validation:
@@ -1010,6 +1026,7 @@ cat(
 ## Interpretation
 
 Performance should be interpreted with the clinical decision problem, target population, outcome definition, prediction horizon, and intended threshold in view. AUROC alone does not establish clinical usefulness; calibration and decision-curve results should be reported alongside event counts and uncertainty. For external validation, retain the model's original predictions and do not refit the prediction model in the validation cohort. -->
+````
 
 ## Reproducibility
 

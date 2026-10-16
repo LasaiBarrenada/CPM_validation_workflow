@@ -1,270 +1,6 @@
 {
     "sources": [
         {
-            "DOI": "10.1016/j.landig.2025.100916",
-            "ISSN": "2589-7500",
-            "URL": "https://www.thelancet.com/journals/landig/article/PIIS2589-7500(25)00098-6/fulltext",
-            "accessed": {
-                "date-parts": [
-                    [
-                        2026,
-                        6,
-                        11
-                    ]
-                ]
-            },
-            "author": [
-                {
-                    "family": "Van Calster",
-                    "given": "Ben"
-                },
-                {
-                    "family": "Collins",
-                    "given": "Gary S."
-                },
-                {
-                    "family": "Vickers",
-                    "given": "Andrew J."
-                },
-                {
-                    "family": "Wynants",
-                    "given": "Laure"
-                },
-                {
-                    "family": "Kerr",
-                    "given": "Kathleen F."
-                },
-                {
-                    "family": "Barreñada",
-                    "given": "Lasai"
-                },
-                {
-                    "family": "Varoquaux",
-                    "given": "Gael"
-                },
-                {
-                    "family": "Singh",
-                    "given": "Karandeep"
-                },
-                {
-                    "family": "Moons",
-                    "given": "Karel GM"
-                },
-                {
-                    "family": "Hernandez-Boussard",
-                    "given": "Tina"
-                },
-                {
-                    "family": "Timmerman",
-                    "given": "Dirk"
-                },
-                {
-                    "family": "McLernon",
-                    "given": "David J."
-                },
-                {
-                    "dropping-particle": "van",
-                    "family": "Smeden",
-                    "given": "Maarten"
-                },
-                {
-                    "family": "Steyerberg",
-                    "given": "Ewout W."
-                }
-            ],
-            "container-title": "The Lancet Digital Health",
-            "container-title-short": "Lancet Digit. Health",
-            "id": "vancalsterEvaluationPerformanceMeasures2025a",
-            "issue": "12",
-            "issued": {
-                "date-parts": [
-                    [
-                        2025,
-                        12,
-                        1
-                    ]
-                ]
-            },
-            "language": "en-US",
-            "publisher": "Elsevier",
-            "title": "Evaluation of performance measures in predictive artificial intelligence models to support medical decisions: Overview and guidance",
-            "title-short": "Evaluation of performance measures in predictive artificial intelligence models to support medical decisions",
-            "type": "article-journal",
-            "volume": "7"
-        },
-        {
-            "DOI": "10.1136/bmj-2023-078378",
-            "ISSN": "1756-1833",
-            "URL": "https://www.bmj.com/content/385/bmj-2023-078378",
-            "abstract": "$<$p$>$The TRIPOD (Transparent Reporting of a multivariable prediction model for Individual Prognosis Or Diagnosis) statement was published in 2015 to provide the minimum reporting recommendations for studies developing or evaluating the performance of a prediction model. Methodological advances in the field of prediction have since included the widespread use of artificial intelligence (AI) powered by machine learning methods to develop prediction models. An update to the TRIPOD statement is thus needed. TRIPOD+AI provides harmonised guidance for reporting prediction model studies, irrespective of whether regression modelling or machine learning methods have been used. The new checklist supersedes the TRIPOD 2015 checklist, which should no longer be used. This article describes the development of TRIPOD+AI and presents the expanded 27 item checklist with more detailed explanation of each reporting recommendation, and the TRIPOD+AI for Abstracts checklist. TRIPOD+AI aims to promote the complete, accurate, and transparent reporting of studies that develop a prediction model or evaluate its performance. Complete reporting will facilitate study appraisal, model evaluation, and model implementation.$<$/p$>$",
-            "accessed": {
-                "date-parts": [
-                    [
-                        2024,
-                        4,
-                        17
-                    ]
-                ]
-            },
-            "author": [
-                {
-                    "family": "Collins",
-                    "given": "Gary S."
-                },
-                {
-                    "family": "Moons",
-                    "given": "Karel G. M."
-                },
-                {
-                    "family": "Dhiman",
-                    "given": "Paula"
-                },
-                {
-                    "family": "Riley",
-                    "given": "Richard D."
-                },
-                {
-                    "family": "Beam",
-                    "given": "Andrew L."
-                },
-                {
-                    "family": "Calster",
-                    "given": "Ben Van"
-                },
-                {
-                    "family": "Ghassemi",
-                    "given": "Marzyeh"
-                },
-                {
-                    "family": "Liu",
-                    "given": "Xiaoxuan"
-                },
-                {
-                    "family": "Reitsma",
-                    "given": "Johannes B."
-                },
-                {
-                    "dropping-particle": "van",
-                    "family": "Smeden",
-                    "given": "Maarten"
-                },
-                {
-                    "family": "Boulesteix",
-                    "given": "Anne-Laure"
-                },
-                {
-                    "family": "Camaradou",
-                    "given": "Jennifer Catherine"
-                },
-                {
-                    "family": "Celi",
-                    "given": "Leo Anthony"
-                },
-                {
-                    "family": "Denaxas",
-                    "given": "Spiros"
-                },
-                {
-                    "family": "Denniston",
-                    "given": "Alastair K."
-                },
-                {
-                    "family": "Glocker",
-                    "given": "Ben"
-                },
-                {
-                    "family": "Golub",
-                    "given": "Robert M."
-                },
-                {
-                    "family": "Harvey",
-                    "given": "Hugh"
-                },
-                {
-                    "family": "Heinze",
-                    "given": "Georg"
-                },
-                {
-                    "family": "Hoffman",
-                    "given": "Michael M."
-                },
-                {
-                    "family": "Kengne",
-                    "given": "André Pascal"
-                },
-                {
-                    "family": "Lam",
-                    "given": "Emily"
-                },
-                {
-                    "family": "Lee",
-                    "given": "Naomi"
-                },
-                {
-                    "family": "Loder",
-                    "given": "Elizabeth W."
-                },
-                {
-                    "family": "Maier-Hein",
-                    "given": "Lena"
-                },
-                {
-                    "family": "Mateen",
-                    "given": "Bilal A."
-                },
-                {
-                    "family": "McCradden",
-                    "given": "Melissa D."
-                },
-                {
-                    "family": "Oakden-Rayner",
-                    "given": "Lauren"
-                },
-                {
-                    "family": "Ordish",
-                    "given": "Johan"
-                },
-                {
-                    "family": "Parnell",
-                    "given": "Richard"
-                },
-                {
-                    "family": "Rose",
-                    "given": "Sherri"
-                },
-                {
-                    "family": "Singh",
-                    "given": "Karandeep"
-                },
-                {
-                    "family": "Wynants",
-                    "given": "Laure"
-                },
-                {
-                    "family": "Logullo",
-                    "given": "Patricia"
-                }
-            ],
-            "container-title": "BMJ",
-            "id": "collinsTRIPOD+AIStatementUpdated2024",
-            "issued": {
-                "date-parts": [
-                    [
-                        2024,
-                        4,
-                        16
-                    ]
-                ]
-            },
-            "language": "en-US",
-            "page": "e078378",
-            "publisher": "British Medical Journal Publishing Group",
-            "title": "TRIPOD+AI statement: Updated guidance for reporting clinical prediction models that use regression or machine learning methods",
-            "title-short": "TRIPOD+AI statement",
-            "type": "article-journal",
-            "volume": "385"
-        },
-        {
             "ISSN": "0036-8075",
             "author": [
                 {
@@ -1374,6 +1110,1493 @@
             "publisher": "American Association for the Advancement of Science",
             "title": "Estimating the reproducibility of psychological science",
             "type": "article-journal"
+        },
+        {
+            "DOI": "10.1016/j.jclinepi.2025.111902",
+            "ISSN": "0895-4356",
+            "URL": "https://www.sciencedirect.com/science/article/pii/S0895435625002355",
+            "abstract": "Objectives We aimed to assess paths taken by clinical prediction models (CPMs) after development by quantifying external validation, impact assessment, and utilization in clinical practice. Study Design and Setting We followed a random sample of 109 regression-based CPM development articles published between 1995 and 2020 by performing a forward citation search. We estimated 5- and 10-year probabilities of validation and impact assessment after development of CPMs using Kaplan-Meier analysis. In addition, we conducted a survey among the authors of the development articles to determine whether the CPMs had been used in clinical settings. Results Eighteen (17%) CPM development articles reported a CPM that was externally validated after development. Five- and 10-year probabilities of validation were 0.13 (0.06–0.19) and 0.16 (0.08–0.23), respectively. Only 1 article had a CPM with impact assessment during follow-up (10-year probability: 0.01 [0–0.04]). Among the 34 (31%) articles with a survey response, 17 (50%) had CPMs that had been used in clinical practice, in a median of five sites (interquartile range: 1–347). Of these models, only 4 (24%) were externally validated, and none had undergone impact assessment. Conclusion Despite evidence of utilization in clinical settings, few models are externally validated after development, and published impact assessment is scarce. To prevent compromising patient safety, it is crucial to intensify efforts to promote external validation and impact assessment of prediction models.",
+            "accessed": {
+                "date-parts": [
+                    [
+                        2026,
+                        10,
+                        8
+                    ]
+                ]
+            },
+            "author": [
+                {
+                    "family": "Arshi",
+                    "given": "Banafsheh"
+                },
+                {
+                    "family": "Cowley",
+                    "given": "Laura Elizabeth"
+                },
+                {
+                    "family": "Rijnhart",
+                    "given": "Eline"
+                },
+                {
+                    "family": "Reeve",
+                    "given": "Kelly"
+                },
+                {
+                    "family": "Smits",
+                    "given": "Luc J."
+                },
+                {
+                    "family": "Wynants",
+                    "given": "Laure"
+                }
+            ],
+            "container-title": "Journal of Clinical Epidemiology",
+            "container-title-short": "J. Clin. Epidemiol.",
+            "id": "arshiExternalValidationImpact2025a",
+            "issued": {
+                "date-parts": [
+                    [
+                        2025,
+                        10,
+                        1
+                    ]
+                ]
+            },
+            "keyword": "Clinical prediction models,Clinical utilization,External validation,Impact assessment,Implementation,Prediction research",
+            "page": "111902",
+            "title": "External validation, impact assessment and clinical utilization of clinical prediction models: A prospective cohort study",
+            "title-short": "External validation, impact assessment and clinical utilization of clinical prediction models",
+            "type": "article-journal",
+            "volume": "186"
+        },
+        {
+            "DOI": "10.1002/sim.6167",
+            "ISSN": "1097-0258",
+            "URL": "https://www.ncbi.nlm.nih.gov/pubmed/24895046",
+            "author": [
+                {
+                    "family": "Austin",
+                    "given": "Peter C."
+                },
+                {
+                    "family": "Steyerberg",
+                    "given": "Ewout W."
+                }
+            ],
+            "container-title": "Statistics in Medicine",
+            "container-title-short": "Stat. Med.",
+            "id": "austinBootstrapConfidenceIntervals2014",
+            "issue": "15",
+            "issued": {
+                "date-parts": [
+                    [
+                        2014,
+                        7,
+                        10
+                    ]
+                ]
+            },
+            "keyword": "Algorithms,Least-Squares Analysis,Logistic Models",
+            "language": "en-US",
+            "page": "2699-2700",
+            "title": "Bootstrap confidence intervals for loess-based calibration curves",
+            "type": "article-journal",
+            "volume": "33"
+        },
+        {
+            "DOI": "10.1017/rsm.2025.10046",
+            "ISSN": "1759-2879, 1759-2887",
+            "URL": "https://www.cambridge.org/core/journals/research-synthesis-methods/article/clustered-flexible-calibration-plots-for-binary-outcomes-using-random-effects-modeling/FE857DCCAD4A37B60EF819F26B2F9411#metrics",
+            "abstract": "Evaluation of clinical prediction models across multiple clusters, whether centers or datasets, is becoming increasingly common. A comprehensive evaluation includes an assessment of the agreement between the estimated risks and the observed outcomes, also known as calibration. Calibration is of utmost importance for clinical decision making with prediction models, and it often varies between clusters. We present three approaches to take clustering into account when evaluating calibration: (1) clustered group calibration (CG-C), (2) two-stage meta-analysis calibration (2MA-C), and (3) mixed model calibration (MIX-C), which can obtain flexible calibration plots with random effects modeling and provide confidence interval (CI) and prediction interval (PI). As a case example, we externally validate a model to estimate the risk that an ovarian tumor is malignant in multiple centers (N = 2489). We also conduct a simulation study and a synthetic data study generated from a true clustered dataset to evaluate the methods. In the simulation study, MIX-C and 2MA-C (splines) gave estimated curves closest to the true overall curve. In the synthetic data study, MIX-C produced cluster-specific curves closest to the truth. Coverage of the PI across the plot was best for 2MA-C with splines. We recommend using 2MA-C with splines to estimate the overall curve and 95% PI and MIX-C for cluster-specific curves, especially when the sample size per cluster is limited. We provide ready-to-use code to construct summary flexible calibration curves, with CI and PI to assess heterogeneity in calibration across datasets or centers.",
+            "accessed": {
+                "date-parts": [
+                    [
+                        2026,
+                        4,
+                        17
+                    ]
+                ]
+            },
+            "author": [
+                {
+                    "family": "Barreñada",
+                    "given": "Lasai"
+                },
+                {
+                    "family": "Campo",
+                    "given": "Bavo De Cock"
+                },
+                {
+                    "family": "Wynants",
+                    "given": "Laure"
+                },
+                {
+                    "family": "Calster",
+                    "given": "Ben Van"
+                }
+            ],
+            "container-title": "Research Synthesis Methods",
+            "container-title-short": "Res. Synth. Methods",
+            "id": "barrenadaClusteredFlexibleCalibration2026",
+            "issue": "3",
+            "issued": {
+                "date-parts": [
+                    [
+                        2026,
+                        5
+                    ]
+                ]
+            },
+            "keyword": "Binary Outcomes,Calibration,Clustered Data,Meta-analysis,Model validation,prediction models",
+            "language": "en-US",
+            "page": "567-588",
+            "title": "Clustered flexible calibration plots for binary outcomes using random effects modeling",
+            "type": "article-journal",
+            "volume": "17"
+        },
+        {
+            "DOI": "10.1136/bmj-2023-078378",
+            "ISSN": "1756-1833",
+            "URL": "https://www.bmj.com/content/385/bmj-2023-078378",
+            "abstract": "$<$p$>$The TRIPOD (Transparent Reporting of a multivariable prediction model for Individual Prognosis Or Diagnosis) statement was published in 2015 to provide the minimum reporting recommendations for studies developing or evaluating the performance of a prediction model. Methodological advances in the field of prediction have since included the widespread use of artificial intelligence (AI) powered by machine learning methods to develop prediction models. An update to the TRIPOD statement is thus needed. TRIPOD+AI provides harmonised guidance for reporting prediction model studies, irrespective of whether regression modelling or machine learning methods have been used. The new checklist supersedes the TRIPOD 2015 checklist, which should no longer be used. This article describes the development of TRIPOD+AI and presents the expanded 27 item checklist with more detailed explanation of each reporting recommendation, and the TRIPOD+AI for Abstracts checklist. TRIPOD+AI aims to promote the complete, accurate, and transparent reporting of studies that develop a prediction model or evaluate its performance. Complete reporting will facilitate study appraisal, model evaluation, and model implementation.$<$/p$>$",
+            "accessed": {
+                "date-parts": [
+                    [
+                        2024,
+                        4,
+                        17
+                    ]
+                ]
+            },
+            "author": [
+                {
+                    "family": "Collins",
+                    "given": "Gary S."
+                },
+                {
+                    "family": "Moons",
+                    "given": "Karel G. M."
+                },
+                {
+                    "family": "Dhiman",
+                    "given": "Paula"
+                },
+                {
+                    "family": "Riley",
+                    "given": "Richard D."
+                },
+                {
+                    "family": "Beam",
+                    "given": "Andrew L."
+                },
+                {
+                    "family": "Calster",
+                    "given": "Ben Van"
+                },
+                {
+                    "family": "Ghassemi",
+                    "given": "Marzyeh"
+                },
+                {
+                    "family": "Liu",
+                    "given": "Xiaoxuan"
+                },
+                {
+                    "family": "Reitsma",
+                    "given": "Johannes B."
+                },
+                {
+                    "family": "Smeden",
+                    "given": "Maarten",
+                    "non-dropping-particle": "van"
+                },
+                {
+                    "family": "Boulesteix",
+                    "given": "Anne-Laure"
+                },
+                {
+                    "family": "Camaradou",
+                    "given": "Jennifer Catherine"
+                },
+                {
+                    "family": "Celi",
+                    "given": "Leo Anthony"
+                },
+                {
+                    "family": "Denaxas",
+                    "given": "Spiros"
+                },
+                {
+                    "family": "Denniston",
+                    "given": "Alastair K."
+                },
+                {
+                    "family": "Glocker",
+                    "given": "Ben"
+                },
+                {
+                    "family": "Golub",
+                    "given": "Robert M."
+                },
+                {
+                    "family": "Harvey",
+                    "given": "Hugh"
+                },
+                {
+                    "family": "Heinze",
+                    "given": "Georg"
+                },
+                {
+                    "family": "Hoffman",
+                    "given": "Michael M."
+                },
+                {
+                    "family": "Kengne",
+                    "given": "André Pascal"
+                },
+                {
+                    "family": "Lam",
+                    "given": "Emily"
+                },
+                {
+                    "family": "Lee",
+                    "given": "Naomi"
+                },
+                {
+                    "family": "Loder",
+                    "given": "Elizabeth W."
+                },
+                {
+                    "family": "Maier-Hein",
+                    "given": "Lena"
+                },
+                {
+                    "family": "Mateen",
+                    "given": "Bilal A."
+                },
+                {
+                    "family": "McCradden",
+                    "given": "Melissa D."
+                },
+                {
+                    "family": "Oakden-Rayner",
+                    "given": "Lauren"
+                },
+                {
+                    "family": "Ordish",
+                    "given": "Johan"
+                },
+                {
+                    "family": "Parnell",
+                    "given": "Richard"
+                },
+                {
+                    "family": "Rose",
+                    "given": "Sherri"
+                },
+                {
+                    "family": "Singh",
+                    "given": "Karandeep"
+                },
+                {
+                    "family": "Wynants",
+                    "given": "Laure"
+                },
+                {
+                    "family": "Logullo",
+                    "given": "Patricia"
+                }
+            ],
+            "container-title": "BMJ (Clinical research ed.)",
+            "container-title-short": "BMJ",
+            "id": "collinsTRIPOD+AIStatementUpdated2024",
+            "issued": {
+                "date-parts": [
+                    [
+                        2024,
+                        4,
+                        16
+                    ]
+                ]
+            },
+            "language": "en-US",
+            "page": "e078378",
+            "publisher": "British Medical Journal Publishing Group",
+            "title": "TRIPOD+AI statement: Updated guidance for reporting clinical prediction models that use regression or machine learning methods",
+            "title-short": "TRIPOD+AI statement",
+            "type": "article-journal",
+            "volume": "385"
+        },
+        {
+            "DOI": "10.1136/bmj-2022-071018",
+            "ISSN": "1756-1833",
+            "URL": "https://www.bmj.com/content/380/bmj-2022-071018",
+            "abstract": "$<$p$>$The increasing availability of large combined datasets (or big data), such as those from electronic health records and from individual participant data meta-analyses, provides new opportunities and challenges for researchers developing and validating (including updating) prediction models. These datasets typically include individuals from multiple clusters (such as multiple centres, geographical locations, or different studies). Accounting for clustering is important to avoid misleading conclusions and enables researchers to explore heterogeneity in prediction model performance across multiple centres, regions, or countries, to better tailor or match them to these different clusters, and thus to develop prediction models that are more generalisable. However, this requires prediction model researchers to adopt more specific design, analysis, and reporting methods than standard prediction model studies that do not have any inherent substantial clustering. Therefore, prediction model studies based on clustered data need to be reported differently so that readers can appraise the study methods and findings, further increasing the use and implementation of such prediction models developed or validated from clustered datasets.$<$/p$>$",
+            "accessed": {
+                "date-parts": [
+                    [
+                        2026,
+                        10,
+                        13
+                    ]
+                ]
+            },
+            "author": [
+                {
+                    "family": "Debray",
+                    "given": "Thomas P. A."
+                },
+                {
+                    "family": "Collins",
+                    "given": "Gary S."
+                },
+                {
+                    "family": "Riley",
+                    "given": "Richard D."
+                },
+                {
+                    "family": "Snell",
+                    "given": "Kym I. E."
+                },
+                {
+                    "family": "Calster",
+                    "given": "Ben Van"
+                },
+                {
+                    "family": "Reitsma",
+                    "given": "Johannes B."
+                },
+                {
+                    "family": "Moons",
+                    "given": "Karel G. M."
+                }
+            ],
+            "container-title": "BMJ",
+            "id": "debrayTransparentReportingMultivariable2023b",
+            "issued": {
+                "date-parts": [
+                    [
+                        2023,
+                        2,
+                        7
+                    ]
+                ]
+            },
+            "language": "en-US",
+            "page": "e071018",
+            "publisher": "British Medical Journal Publishing Group",
+            "title": "Transparent reporting of multivariable prediction models developed or validated using clustered data: TRIPOD-Cluster checklist",
+            "title-short": "Transparent reporting of multivariable prediction models developed or validated using clustered data",
+            "type": "article-journal",
+            "volume": "380"
+        },
+        {
+            "URL": "https://www.scopus.com/inward/record.uri?eid=2-s2.0-105001263016&partnerID=40&md5=540c7f59f272be9df3ba0e5b3e79b11c",
+            "author": [
+                {
+                    "family": "De Cock Campo",
+                    "given": "B."
+                }
+            ],
+            "id": "decockcampoReliablePredictiveAnalytics2023",
+            "issued": {
+                "date-parts": [
+                    [
+                        2023
+                    ]
+                ]
+            },
+            "language": "undefined",
+            "status": "pre-published",
+            "title": "Towards reliable predictive analytics: a generalized calibration framework",
+            "title-short": "Towards reliable predictive analytics",
+            "type": "webpage"
+        },
+        {
+            "DOI": "10.1186/s41073-026-00223-0",
+            "ISSN": "2058-8615",
+            "PMCID": "PMC13439764",
+            "URL": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13439764/",
+            "abstract": "Background Transparency and openness are core scientific values that enable independent verification of reported research results. The Transparency and Openness Promotion (TOP) Guidelines, first published in 2015 (TOP 2015), provided a flexible framework for journals to design and implement publication standards promoting these values. Over the past decade, widespread use of TOP 2015 contributed to valuable evidence and feedback for refinement. Main Text The TOP Advisory Board undertook a comprehensive update of TOP 2015 that went into effect in 2025 (TOP 2025). The update introduces an explicit conceptual framework clarifying its primary objective: improving the verifiability of empirical research claims. Standards are reorganized into three categories (Research Practices, Verification Practices, and Verification Studies) that resolve conceptual and structural limitations of TOP 2015. Research Practices include seven discrete practices implemented in three ways: Disclosed, Shared and Cited, and Certified. Verification Practices introduce standards for computational reproducibility and results transparency, while Verification Studies enumerate empirical research designs and publication formats that support verification of results. Language now centers on researchers and studies (rather than journals) to facilitate adoption by funders, research organizations, preprint servers, evidence curators, and other interest-holders. These changes promote flexible implementation and contextual tailoring. Conclusions TOP 2025 retains the core strengths of TOP 2015 while addressing feedback from a decade of implementation and advances in open science. Rather than a universal mandate, it provides a shared, adaptable framework to coordinate the design, implementation, and communication of open policies across interest-holders.",
+            "accessed": {
+                "date-parts": [
+                    [
+                        2026,
+                        10,
+                        5
+                    ]
+                ]
+            },
+            "author": [
+                {
+                    "family": "Grant",
+                    "given": "Sean"
+                },
+                {
+                    "family": "Corker",
+                    "given": "Katherine S."
+                },
+                {
+                    "family": "Mellor",
+                    "given": "David"
+                },
+                {
+                    "family": "Stewart",
+                    "given": "Suzanne L. K."
+                },
+                {
+                    "family": "Mayo-Wilson",
+                    "given": "Evan"
+                },
+                {
+                    "family": "Cashin",
+                    "given": "Aidan G."
+                },
+                {
+                    "family": "Lagisz",
+                    "given": "Malgorzata"
+                },
+                {
+                    "family": "Moher",
+                    "given": "David"
+                },
+                {
+                    "family": "Umpierre",
+                    "given": "Daniel"
+                },
+                {
+                    "family": "Barbour",
+                    "given": "Virginia"
+                },
+                {
+                    "family": "Buck",
+                    "given": "Stuart"
+                },
+                {
+                    "family": "Collins",
+                    "given": "Gary S."
+                },
+                {
+                    "family": "Hazlett",
+                    "given": "Haley F."
+                },
+                {
+                    "family": "Hrynaszkiewicz",
+                    "given": "Iain"
+                },
+                {
+                    "family": "Lee",
+                    "given": "Carole J."
+                },
+                {
+                    "family": "Parker",
+                    "given": "Timothy H."
+                },
+                {
+                    "family": "Rethlefsen",
+                    "given": "Melissa L."
+                },
+                {
+                    "family": "Toomey",
+                    "given": "Elaine"
+                },
+                {
+                    "family": "Nosek",
+                    "given": "Brian A."
+                }
+            ],
+            "container-title": "Research Integrity and Peer Review",
+            "container-title-short": "Res. Integr. Peer Rev.",
+            "id": "grantTOP2025Update2026",
+            "issued": {
+                "date-parts": [
+                    [
+                        2026,
+                        8,
+                        5
+                    ]
+                ]
+            },
+            "page": "40",
+            "title": "TOP 2025: An update to the Transparency and Openness Promotion Guidelines",
+            "title-short": "TOP 2025",
+            "type": "article-journal",
+            "volume": "11"
+        },
+        {
+            "DOI": "10.1136/bmj-2024-082505",
+            "ISSN": "1756-1833",
+            "URL": "https://www.bmj.com/content/388/bmj-2024-082505",
+            "abstract": "$<$p$>$The Prediction model Risk Of Bias ASsessment Tool (PROBAST) is used to assess the quality, risk of bias, and applicability of prediction models or algorithms and of prediction model/algorithm studies. Since PROBAST’s introduction in 2019, much progress has been made in the methodology for prediction modelling and in the use of artificial intelligence, including machine learning, techniques. An update to PROBAST-2019 is thus needed. This article describes the development of PROBAST+AI. PROBAST+AI consists of two distinctive parts: model development and model evaluation. For model development, PROBAST+AI users assess quality and applicability using 16 targeted signalling questions. For model evaluation, PROBAST+AI users assess the risk of bias and applicability using 18 targeted signalling questions. Both parts contain four domains: participants and data sources, predictors, outcome, and analysis. Applicability of the prediction model is rated for the participants and data sources, predictors, and outcome domains. PROBAST+AI may replace the original PROBAST tool and allows all key stakeholders (eg, model developers, AI companies, researchers, editors, reviewers, healthcare professionals, guideline developers, and policy organisations) to examine the quality, risk of bias, and applicability of any type of prediction model in the healthcare sector, irrespective of whether regression modelling or AI techniques are used.$<$/p$>$",
+            "accessed": {
+                "date-parts": [
+                    [
+                        2026,
+                        4,
+                        10
+                    ]
+                ]
+            },
+            "author": [
+                {
+                    "family": "Moons",
+                    "given": "Karel G. M."
+                },
+                {
+                    "family": "Damen",
+                    "given": "Johanna A. A."
+                },
+                {
+                    "family": "Kaul",
+                    "given": "Tabea"
+                },
+                {
+                    "family": "Hooft",
+                    "given": "Lotty"
+                },
+                {
+                    "family": "Navarro",
+                    "given": "Constanza Andaur"
+                },
+                {
+                    "family": "Dhiman",
+                    "given": "Paula"
+                },
+                {
+                    "family": "Beam",
+                    "given": "Andrew L."
+                },
+                {
+                    "family": "Calster",
+                    "given": "Ben Van"
+                },
+                {
+                    "family": "Celi",
+                    "given": "Leo Anthony"
+                },
+                {
+                    "family": "Denaxas",
+                    "given": "Spiros"
+                },
+                {
+                    "family": "Denniston",
+                    "given": "Alastair K."
+                },
+                {
+                    "family": "Ghassemi",
+                    "given": "Marzyeh"
+                },
+                {
+                    "family": "Heinze",
+                    "given": "Georg"
+                },
+                {
+                    "family": "Kengne",
+                    "given": "André Pascal"
+                },
+                {
+                    "family": "Maier-Hein",
+                    "given": "Lena"
+                },
+                {
+                    "family": "Liu",
+                    "given": "Xiaoxuan"
+                },
+                {
+                    "family": "Logullo",
+                    "given": "Patricia"
+                },
+                {
+                    "family": "McCradden",
+                    "given": "Melissa D."
+                },
+                {
+                    "family": "Liu",
+                    "given": "Nan"
+                },
+                {
+                    "family": "Oakden-Rayner",
+                    "given": "Lauren"
+                },
+                {
+                    "family": "Singh",
+                    "given": "Karandeep"
+                },
+                {
+                    "family": "Ting",
+                    "given": "Daniel S."
+                },
+                {
+                    "family": "Wynants",
+                    "given": "Laure"
+                },
+                {
+                    "family": "Yang",
+                    "given": "Bada"
+                },
+                {
+                    "family": "Reitsma",
+                    "given": "Johannes B."
+                },
+                {
+                    "family": "Riley",
+                    "given": "Richard D."
+                },
+                {
+                    "family": "Collins",
+                    "given": "Gary S."
+                },
+                {
+                    "dropping-particle": "van",
+                    "family": "Smeden",
+                    "given": "Maarten"
+                }
+            ],
+            "container-title": "BMJ",
+            "id": "moonsPROBAST+AIUpdatedQuality2025",
+            "issued": {
+                "date-parts": [
+                    [
+                        2025,
+                        3,
+                        24
+                    ]
+                ]
+            },
+            "language": "en-US",
+            "page": "e082505",
+            "publisher": "British Medical Journal Publishing Group",
+            "title": "PROBAST+AI: An updated quality, risk of bias, and applicability assessment tool for prediction models using regression or artificial intelligence methods",
+            "title-short": "PROBAST+AI",
+            "type": "article-journal",
+            "volume": "388"
+        },
+        {
+            "DOI": "10.18637/jss.v074.i11",
+            "ISSN": "1548-7660",
+            "URL": "https://doi.org/10.18637/jss.v074.i11",
+            "abstract": "In many contexts, confidentiality constraints severely restrict access to unique and valuable microdata. Synthetic data which mimic the original observed data and preserve the relationships between variables but do not contain any disclosive records are one possible solution to this problem. The synthpop package for R, introduced in this paper, provides routines to generate synthetic versions of original data sets. We describe the methodology and its consequences for the data characteristics. We illustrate the package features using a survey data example.",
+            "accessed": {
+                "date-parts": [
+                    [
+                        2026,
+                        10,
+                        13
+                    ]
+                ]
+            },
+            "author": [
+                {
+                    "family": "Nowok",
+                    "given": "Beata"
+                },
+                {
+                    "family": "Raab",
+                    "given": "Gillian M."
+                },
+                {
+                    "family": "Dibben",
+                    "given": "Chris"
+                }
+            ],
+            "container-title": "Journal of Statistical Software",
+            "container-title-short": "J. Stat. Softw.",
+            "id": "nowokSynthpopBespokeCreation2016a",
+            "issued": {
+                "date-parts": [
+                    [
+                        2016,
+                        10,
+                        28
+                    ]
+                ]
+            },
+            "keyword": "CART,disclosure control,R,synthetic data,UK longitudinal studies",
+            "language": "en-US",
+            "page": "1-26",
+            "title": "Synthpop: Bespoke Creation of Synthetic Data in R",
+            "title-short": "Synthpop",
+            "type": "article-journal",
+            "volume": "74"
+        },
+        {
+            "DOI": "10.1136/bmj-2023-074820",
+            "ISSN": "1756-1833",
+            "URL": "https://www.bmj.com/content/384/bmj-2023-074820",
+            "abstract": "$<$p$>$External validation studies are an important but often neglected part of prediction model research. In this article, the second in a series on model evaluation, Riley and colleagues explain what an external validation study entails and describe the key steps involved, from establishing a high quality dataset to evaluating a model’s predictive performance and clinical usefulness.$<$/p$>$",
+            "accessed": {
+                "date-parts": [
+                    [
+                        2024,
+                        1,
+                        23
+                    ]
+                ]
+            },
+            "author": [
+                {
+                    "family": "Riley",
+                    "given": "Richard D."
+                },
+                {
+                    "family": "Archer",
+                    "given": "Lucinda"
+                },
+                {
+                    "family": "Snell",
+                    "given": "Kym I. E."
+                },
+                {
+                    "family": "Ensor",
+                    "given": "Joie"
+                },
+                {
+                    "family": "Dhiman",
+                    "given": "Paula"
+                },
+                {
+                    "family": "Martin",
+                    "given": "Glen P."
+                },
+                {
+                    "family": "Bonnett",
+                    "given": "Laura J."
+                },
+                {
+                    "family": "Collins",
+                    "given": "Gary S."
+                }
+            ],
+            "container-title": "BMJ",
+            "id": "rileyEvaluationClinicalPrediction2024",
+            "issued": {
+                "date-parts": [
+                    [
+                        2024,
+                        1,
+                        15
+                    ]
+                ]
+            },
+            "language": "en-US",
+            "page": "e074820",
+            "publisher": "British Medical Journal Publishing Group",
+            "title": "Evaluation of clinical prediction models (part 2): How to undertake an external validation study",
+            "title-short": "Evaluation of clinical prediction models (part 2)",
+            "type": "article-journal",
+            "volume": "384"
+        },
+        {
+            "DOI": "10.1136/bmj-2023-074821",
+            "ISSN": "1756-1833",
+            "URL": "https://www.ncbi.nlm.nih.gov/pubmed/38253388",
+            "author": [
+                {
+                    "family": "Riley",
+                    "given": "Richard D."
+                },
+                {
+                    "family": "Snell",
+                    "given": "Kym I. E."
+                },
+                {
+                    "family": "Archer",
+                    "given": "Lucinda"
+                },
+                {
+                    "family": "Ensor",
+                    "given": "Joie"
+                },
+                {
+                    "family": "Debray",
+                    "given": "Thomas P. A."
+                },
+                {
+                    "family": "Calster",
+                    "given": "Ben",
+                    "non-dropping-particle": "van"
+                },
+                {
+                    "family": "Smeden",
+                    "given": "Maarten",
+                    "non-dropping-particle": "van"
+                },
+                {
+                    "family": "Collins",
+                    "given": "Gary S."
+                }
+            ],
+            "container-title": "BMJ (Clinical research ed.)",
+            "container-title-short": "BMJ",
+            "id": "rileyEvaluationClinicalPrediction2024a",
+            "issued": {
+                "date-parts": [
+                    [
+                        2024,
+                        1,
+                        22
+                    ]
+                ]
+            },
+            "keyword": "Humans,Models Statistical,notion,Prognosis,Sample Size",
+            "language": "en-US",
+            "page": "e074821",
+            "title": "Evaluation of clinical prediction models (part 3): Calculating the sample size required for an external validation study",
+            "title-short": "Evaluation of clinical prediction models (part 3)",
+            "type": "article-journal",
+            "volume": "384"
+        },
+        {
+            "DOI": "10.26481/mup.2603",
+            "ISBN": "978-94-038-6570-6",
+            "URL": "https://umlib.nl/mup.2603",
+            "abstract": "Clinical prediction models have the potential to improve health care by supporting earlier diagnosis, guiding treatment decisions, and enabling more personalised care. Yet despite the rapid growth of research in prediction modelling, only a small proportion of models are ultimately used in clinical practice. This book addresses that gap by guiding readers from defining a clinical problem and identifying or developing suitable models to evaluating their real-world impact and implementing prediction model–based innovations in health care. Published by Maastricht University Press as a diamond open-access book, it is freely available online worldwide, with an affordable print-on-demand edition for readers who prefer a physical copy.",
+            "accessed": {
+                "date-parts": [
+                    [
+                        2026,
+                        3,
+                        18
+                    ]
+                ]
+            },
+            "author": [
+                {
+                    "family": "Smits",
+                    "given": "Luc"
+                },
+                {
+                    "family": "Van Kuijk",
+                    "given": "Sander"
+                },
+                {
+                    "family": "Wynants",
+                    "given": "Laure"
+                }
+            ],
+            "id": "smitsImprovingHealthCare2026",
+            "issued": {
+                "date-parts": [
+                    [
+                        2026,
+                        3
+                    ]
+                ]
+            },
+            "language": "en-US",
+            "publisher": "Maastricht University Press",
+            "title": "Improving Health Care with Clinical Prediction Models: From Idea to Impact",
+            "title-short": "Improving Health Care with Clinical Prediction Models",
+            "type": "book"
+        },
+        {
+            "DOI": "10.1016/j.jclinepi.2026.112461",
+            "ISSN": "0895-4356",
+            "URL": "https://www.sciencedirect.com/science/article/pii/S0895435626003379",
+            "abstract": "Objectives Adequate sample size is essential to the development of new prediction models with binary outcomes. We aim to relate recent approaches to traditional rules of thumb (“simple rules”) and assess agreement and differences in judging adequacy of sample size for developed prediction models. Study Design and Setting A well-known simple rule considers the events per variable or, more specifically, events per predictor parameter p (EPP, eg, “EPP $>$ 10” or “EPP $>$ 20”) to limit overfitting to small datasets. Another simple rule is to require a minimum absolute number of events (E) for reliable estimation of the overall event rate (eg, “E $>$ 100”). Recent criteria for regression-based prediction models consider: 1) limited overfitting in predictor effect estimates (“global shrinkage ≥0.9”); 2) small optimism in Nagelkerke’s R2 (“δ(R2) ≤ 0.05”); and 3) precise estimation of the overall event rate (margin of error $<$0.05). We use statistical theory to compare simple rules to these three recent criteria. Furthermore, we compare sample size assessments for 299 published COVID-19 prediction models. Results At a 10% event rate, criterion 1 (limited overfitting) corresponded to the classic EPP$>$10 rule for an area under the receiver operating characteristic curve (c) of 0.767 and EPP$>$20 for c = 0.694. Criterion 2 implied EPP$>$4 (largely irrespective of c), and criterion 3 was equivalent to E $>$ 14 at a 10% event rate. We classified largely the same COVID-19 prediction models as adequate or inadequate for sample size according to recent criteria (maximum of three) and a simple combination rule (“E = 100 plus 10∗p”, or max[“E = 100, 10∗p”]). Conclusion Simple rules have direct relations with recent criteria for sample size calculations to limit overfitting and guarantee reliability of predictions. Recent criteria are essential to inform prediction modeling efforts, while simple rules may often be sufficient to help appraise the quality of already developed regression-based prediction models. Plain Language Summary Adequate sample size is essential for reliable empirical research. We focus on the development of prediction models to provide reliable individualized estimates of the risk of an event. We compared traditional simple rules for deciding if a dataset is large enough to build a binary outcome prediction model (such as “events per predictor $>$10” or “total events $>$100”) with more recent, refined statistical criteria. The newer criteria aim to guarantee (1) that predictions are not too extreme (global shrinkage ≥0.9) (2), that model performance optimism is small (decrease in R2 ≤ 0.05), and (3) that the overall event rate is precisely estimated. Using theory and examples from 299 published COVID-19 models, we found that the simple rules often map closely to the newer criteria. Overall, we conclude that while the new criteria are better for planning prospective studies and developing a prediction model, simple rules remain useful and are usually adequate for judging whether already developed prediction models had enough data.",
+            "accessed": {
+                "date-parts": [
+                    [
+                        2026,
+                        10,
+                        5
+                    ]
+                ]
+            },
+            "author": [
+                {
+                    "family": "Steyerberg",
+                    "given": "Ewout"
+                },
+                {
+                    "family": "Hackmann",
+                    "given": "Toby"
+                },
+                {
+                    "family": "Calster",
+                    "given": "Ben",
+                    "non-dropping-particle": "van"
+                },
+                {
+                    "family": "Smeden",
+                    "given": "Maarten",
+                    "non-dropping-particle": "van"
+                },
+                {
+                    "family": "Wynants",
+                    "given": "Laure"
+                }
+            ],
+            "container-title": "Journal of Clinical Epidemiology",
+            "container-title-short": "J. Clin. Epidemiol.",
+            "id": "steyerbergRecentCriteriaSimple2026",
+            "issued": {
+                "date-parts": [
+                    [
+                        2026,
+                        11,
+                        1
+                    ]
+                ]
+            },
+            "keyword": "Critical appraisal,Optimism,Overfitting,Performance,Prediction model,Review,Sample size calculation,Uncertainty,Validation",
+            "page": "112461",
+            "title": "Recent criteria and simple rules agreed often on required sample size for developed clinical prediction models",
+            "type": "article-journal",
+            "volume": "199"
+        },
+        {
+            "DOI": "10.1186/s12916-019-1466-7",
+            "ISSN": "1741-7015",
+            "PMCID": "PMC6912996",
+            "URL": "https://bmcmedicine.biomedcentral.com/articles/10.1186/s12916-019-1466-7",
+            "abstract": "BACKGROUND: The assessment of calibration performance of risk prediction models based on regression or more flexible machine learning algorithms receives little attention. MAIN TEXT: Herein, we argue that this needs to change immediately because poorly calibrated algorithms can be misleading and potentially harmful for clinical decision-making. We summarize how to avoid poor calibration at algorithm development and how to assess calibration at algorithm validation, emphasizing balance between model complexity and the available sample size. At external validation, calibration curves require sufficiently large samples. Algorithm updating should be considered for appropriate support of clinical practice. CONCLUSION: Efforts are required to avoid poor calibration when developing prediction models, to evaluate calibration when validating models, and to update models when indicated. The ultimate aim is to optimize the utility of predictive analytics for shared decision-making and patient counseling.",
+            "accessed": {
+                "date-parts": [
+                    [
+                        2023,
+                        2,
+                        16
+                    ]
+                ]
+            },
+            "author": [
+                {
+                    "family": "Van Calster",
+                    "given": "Ben"
+                },
+                {
+                    "family": "McLernon",
+                    "given": "David J."
+                },
+                {
+                    "family": "Smeden",
+                    "given": "Maarten",
+                    "non-dropping-particle": "van"
+                },
+                {
+                    "family": "Wynants",
+                    "given": "Laure"
+                },
+                {
+                    "family": "Steyerberg",
+                    "given": "Ewout W."
+                },
+                {
+                    "literal": "Topic Group ‘Evaluating diagnostic tests and prediction models’ of the STRATOS initiative"
+                }
+            ],
+            "container-title": "BMC medicine",
+            "container-title-short": "BMC Med.",
+            "id": "vancalsterCalibrationAchillesHeel2019",
+            "issue": "1",
+            "issued": {
+                "date-parts": [
+                    [
+                        2019,
+                        12,
+                        16
+                    ]
+                ]
+            },
+            "keyword": "Adult,Aged,Algorithms,Calibration,Heterogeneity,Humans,Machine Learning,Male,Middle Aged,Model performance,Overfitting,Predictive analytics,Predictive Value of Tests,Risk prediction models",
+            "language": "en-US",
+            "page": "230",
+            "title": "Calibration: The Achilles heel of predictive analytics",
+            "title-short": "Calibration",
+            "type": "article-journal",
+            "volume": "17"
+        },
+        {
+            "DOI": "10.1016/j.landig.2025.100916",
+            "ISSN": "2589-7500",
+            "URL": "https://www.thelancet.com/journals/landig/article/PIIS2589-7500(25)00098-6/fulltext",
+            "accessed": {
+                "date-parts": [
+                    [
+                        2026,
+                        6,
+                        11
+                    ]
+                ]
+            },
+            "author": [
+                {
+                    "family": "Van Calster",
+                    "given": "Ben"
+                },
+                {
+                    "family": "Collins",
+                    "given": "Gary S."
+                },
+                {
+                    "family": "Vickers",
+                    "given": "Andrew J."
+                },
+                {
+                    "family": "Wynants",
+                    "given": "Laure"
+                },
+                {
+                    "family": "Kerr",
+                    "given": "Kathleen F."
+                },
+                {
+                    "family": "Barreñada",
+                    "given": "Lasai"
+                },
+                {
+                    "family": "Varoquaux",
+                    "given": "Gael"
+                },
+                {
+                    "family": "Singh",
+                    "given": "Karandeep"
+                },
+                {
+                    "family": "Moons",
+                    "given": "Karel GM"
+                },
+                {
+                    "family": "Hernandez-Boussard",
+                    "given": "Tina"
+                },
+                {
+                    "family": "Timmerman",
+                    "given": "Dirk"
+                },
+                {
+                    "family": "McLernon",
+                    "given": "David J."
+                },
+                {
+                    "family": "Smeden",
+                    "given": "Maarten",
+                    "non-dropping-particle": "van"
+                },
+                {
+                    "family": "Steyerberg",
+                    "given": "Ewout W."
+                }
+            ],
+            "container-title": "The Lancet Digital Health",
+            "container-title-short": "Lancet Digit. Health",
+            "id": "vancalsterEvaluationPerformanceMeasures2025a",
+            "issue": "12",
+            "issued": {
+                "date-parts": [
+                    [
+                        2025,
+                        12,
+                        1
+                    ]
+                ]
+            },
+            "language": "en-US",
+            "publisher": "Elsevier",
+            "title": "Evaluation of performance measures in predictive artificial intelligence models to support medical decisions: Overview and guidance",
+            "title-short": "Evaluation of performance measures in predictive artificial intelligence models to support medical decisions",
+            "type": "article-journal",
+            "volume": "7"
+        },
+        {
+            "DOI": "10.1177/0272989X06295361",
+            "ISSN": "0272-989X",
+            "PMCID": "PMC2577036",
+            "URL": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2577036/",
+            "abstract": "Background Diagnostic and prognostic models are typically evaluated with measures of accuracy that do not address clinical consequences. Decision-analytic techniques allow assessment of clinical outcomes, but often require collection of additional information, and may be cumbersome to apply to models that yield a continuous result. We sought a method for evaluating and comparing prediction models that incorporates clinical consequences, requires only the dataset on which the models are tested, and can be applied to models that have either continuous or dichotomous results. Method We describe decision curve analysis, a simple, novel method of evaluating predictive models. We start by assuming that the threshold probability of a disease or event at which a patient would opt for treatment is informative of how the patient weighs the relative harms of a false-positive and a false-negative prediction. This theoretical relationship is then used to derive the net benefit of the model across different threshold probabilities. Plotting net benefit against threshold probability yields the “decision curve”. We apply the method to models for the prediction of seminal vesicle invasion in prostate cancer patients. Decision curve analysis identified the range of threshold probabilities in which a model was of value, the magnitude of benefit, and which of several models was optimal. Conclusion Decision curve analysis is a suitable method for evaluating alternative diagnostic and prognostic strategies that has advantages over other commonly used measures and techniques.",
+            "accessed": {
+                "date-parts": [
+                    [
+                        2026,
+                        10,
+                        13
+                    ]
+                ]
+            },
+            "author": [
+                {
+                    "family": "Vickers",
+                    "given": "Andrew J."
+                },
+                {
+                    "family": "Elkin",
+                    "given": "Elena B."
+                }
+            ],
+            "container-title": "Medical decision making : an international journal of the Society for Medical Decision Making",
+            "container-title-short": "Med. Decis. Mak. Int. J. Soc. Med. Decis. Mak.",
+            "id": "vickersDecisionCurveAnalysis2006a",
+            "issue": "6",
+            "issued": {
+                "date-parts": [
+                    [
+                        2006
+                    ]
+                ]
+            },
+            "keyword": "Decision Support Techniques,Humans,Male,Neoplasm Invasiveness,Neoplasm Recurrence Local,Outcome Assessment Health Care,Probability,Prognosis,Prostatic Neoplasms,Risk Assessment,Seminal Vesicles",
+            "language": "en-US",
+            "page": "565-574",
+            "title": "Decision curve analysis: A novel method for evaluating prediction models",
+            "title-short": "Decision curve analysis",
+            "type": "article-journal",
+            "volume": "26"
+        },
+        {
+            "DOI": "10.1186/s41512-023-00148-y",
+            "ISSN": "2397-7523",
+            "URL": "https://doi.org/10.1186/s41512-023-00148-y",
+            "abstract": "A number of recent papers have proposed methods to calculate confidence intervals and p values for net benefit used in decision curve analysis. These papers are sparse on the rationale for doing so. We aim to assess the relation between sampling variability, inference, and decision-analytic concepts.",
+            "accessed": {
+                "date-parts": [
+                    [
+                        2023,
+                        6,
+                        6
+                    ]
+                ]
+            },
+            "author": [
+                {
+                    "family": "Vickers",
+                    "given": "Andrew J."
+                },
+                {
+                    "family": "Van Claster",
+                    "given": "Ben"
+                },
+                {
+                    "family": "Wynants",
+                    "given": "Laure"
+                },
+                {
+                    "family": "Steyerberg",
+                    "given": "Ewout W."
+                }
+            ],
+            "container-title": "Diagnostic and Prognostic Research",
+            "container-title-short": "Diagn. Progn. Res.",
+            "id": "vickersDecisionCurveAnalysis2023",
+            "issue": "1",
+            "issued": {
+                "date-parts": [
+                    [
+                        2023,
+                        6,
+                        6
+                    ]
+                ]
+            },
+            "keyword": "notion",
+            "language": "en-US",
+            "page": "11",
+            "title": "Decision curve analysis: Confidence intervals and hypothesis testing for net benefit",
+            "title-short": "Decision curve analysis",
+            "type": "article-journal",
+            "volume": "7"
+        },
+        {
+            "DOI": "10.1136/bmj.i6",
+            "ISSN": "1756-1833",
+            "PMCID": "PMC4724785",
+            "URL": "https://www.bmj.com/content/352/bmj.i6",
+            "abstract": "$<$p$>$Many decisions in medicine involve trade-offs, such as between diagnosing patients with disease versus unnecessary additional testing for those who are healthy. Net benefit is an increasingly reported decision analytic measure that puts benefits and harms on the same scale. This is achieved by specifying an exchange rate, a clinical judgment of the relative value of benefits (such as detecting a cancer) and harms (such as unnecessary biopsy) associated with models, markers, and tests. The exchange rate can be derived by asking simple questions, such as the maximum number of patients a doctor would recommend for biopsy to find one cancer. As the answers to these sorts of questions are subjective, it is possible to plot net benefit for a range of reasonable exchange rates in a “decision curve.” For clinical prediction models, the exchange rate is related to the probability threshold to determine whether a patient is classified as being positive or negative for a disease. Net benefit is useful for determining whether basing clinical decisions on a model, marker, or test would do more good than harm. This is in contrast to traditional measures such as sensitivity, specificity, or area under the curve, which are statistical abstractions not directly informative about clinical value. Recent years have seen an increase in practical applications of net benefit analysis to research data. This is a welcome development, since decision analytic techniques are of particular value when the purpose of a model, marker, or test is to help doctors make better clinical decisions.$<$/p$>$",
+            "accessed": {
+                "date-parts": [
+                    [
+                        2026,
+                        10,
+                        13
+                    ]
+                ]
+            },
+            "author": [
+                {
+                    "family": "Vickers",
+                    "given": "Andrew J."
+                },
+                {
+                    "family": "Calster",
+                    "given": "Ben Van"
+                },
+                {
+                    "family": "Steyerberg",
+                    "given": "Ewout W."
+                }
+            ],
+            "container-title": "BMJ",
+            "id": "vickersNetBenefitApproaches2016a",
+            "issued": {
+                "date-parts": [
+                    [
+                        2016,
+                        1,
+                        25
+                    ]
+                ]
+            },
+            "language": "en-US",
+            "page": "i6",
+            "publisher": "British Medical Journal Publishing Group",
+            "title": "Net benefit approaches to the evaluation of prediction models, molecular markers, and diagnostic tests",
+            "type": "article-journal",
+            "volume": "352"
+        },
+        {
+            "DOI": "10.1038/sdata.2016.18",
+            "ISSN": "2052-4463",
+            "URL": "https://www.nature.com/articles/sdata201618",
+            "abstract": "There is an urgent need to improve the infrastructure supporting the reuse of scholarly data. A diverse set of stakeholders—representing academia, industry, funding agencies, and scholarly publishers—have come together to design and jointly endorse a concise and measureable set of principles that we refer to as the FAIR Data Principles. The intent is that these may act as a guideline for those wishing to enhance the reusability of their data holdings. Distinct from peer initiatives that focus on the human scholar, the FAIR Principles put specific emphasis on enhancing the ability of machines to automatically find and use the data, in addition to supporting its reuse by individuals. This Comment is the first formal publication of the FAIR Principles, and includes the rationale behind them, and some exemplar implementations in the community.",
+            "accessed": {
+                "date-parts": [
+                    [
+                        2026,
+                        10,
+                        5
+                    ]
+                ]
+            },
+            "author": [
+                {
+                    "family": "Wilkinson",
+                    "given": "Mark D."
+                },
+                {
+                    "family": "Dumontier",
+                    "given": "Michel"
+                },
+                {
+                    "family": "Aalbersberg",
+                    "given": "IJsbrand Jan"
+                },
+                {
+                    "family": "Appleton",
+                    "given": "Gabrielle"
+                },
+                {
+                    "family": "Axton",
+                    "given": "Myles"
+                },
+                {
+                    "family": "Baak",
+                    "given": "Arie"
+                },
+                {
+                    "family": "Blomberg",
+                    "given": "Niklas"
+                },
+                {
+                    "family": "Boiten",
+                    "given": "Jan-Willem"
+                },
+                {
+                    "family": "Silva Santos",
+                    "given": "Luiz Bonino",
+                    "non-dropping-particle": "da"
+                },
+                {
+                    "family": "Bourne",
+                    "given": "Philip E."
+                },
+                {
+                    "family": "Bouwman",
+                    "given": "Jildau"
+                },
+                {
+                    "family": "Brookes",
+                    "given": "Anthony J."
+                },
+                {
+                    "family": "Clark",
+                    "given": "Tim"
+                },
+                {
+                    "family": "Crosas",
+                    "given": "Mercè"
+                },
+                {
+                    "family": "Dillo",
+                    "given": "Ingrid"
+                },
+                {
+                    "family": "Dumon",
+                    "given": "Olivier"
+                },
+                {
+                    "family": "Edmunds",
+                    "given": "Scott"
+                },
+                {
+                    "family": "Evelo",
+                    "given": "Chris T."
+                },
+                {
+                    "family": "Finkers",
+                    "given": "Richard"
+                },
+                {
+                    "family": "Gonzalez-Beltran",
+                    "given": "Alejandra"
+                },
+                {
+                    "family": "Gray",
+                    "given": "Alasdair J. G."
+                },
+                {
+                    "family": "Groth",
+                    "given": "Paul"
+                },
+                {
+                    "family": "Goble",
+                    "given": "Carole"
+                },
+                {
+                    "family": "Grethe",
+                    "given": "Jeffrey S."
+                },
+                {
+                    "family": "Heringa",
+                    "given": "Jaap"
+                },
+                {
+                    "family": "Hoen",
+                    "given": "Peter A. C.",
+                    "non-dropping-particle": "’t"
+                },
+                {
+                    "family": "Hooft",
+                    "given": "Rob"
+                },
+                {
+                    "family": "Kuhn",
+                    "given": "Tobias"
+                },
+                {
+                    "family": "Kok",
+                    "given": "Ruben"
+                },
+                {
+                    "family": "Kok",
+                    "given": "Joost"
+                },
+                {
+                    "family": "Lusher",
+                    "given": "Scott J."
+                },
+                {
+                    "family": "Martone",
+                    "given": "Maryann E."
+                },
+                {
+                    "family": "Mons",
+                    "given": "Albert"
+                },
+                {
+                    "family": "Packer",
+                    "given": "Abel L."
+                },
+                {
+                    "family": "Persson",
+                    "given": "Bengt"
+                },
+                {
+                    "family": "Rocca-Serra",
+                    "given": "Philippe"
+                },
+                {
+                    "family": "Roos",
+                    "given": "Marco"
+                },
+                {
+                    "family": "Schaik",
+                    "given": "Rene",
+                    "non-dropping-particle": "van"
+                },
+                {
+                    "family": "Sansone",
+                    "given": "Susanna-Assunta"
+                },
+                {
+                    "family": "Schultes",
+                    "given": "Erik"
+                },
+                {
+                    "family": "Sengstag",
+                    "given": "Thierry"
+                },
+                {
+                    "family": "Slater",
+                    "given": "Ted"
+                },
+                {
+                    "family": "Strawn",
+                    "given": "George"
+                },
+                {
+                    "family": "Swertz",
+                    "given": "Morris A."
+                },
+                {
+                    "family": "Thompson",
+                    "given": "Mark"
+                },
+                {
+                    "family": "Lei",
+                    "given": "Johan",
+                    "non-dropping-particle": "van der"
+                },
+                {
+                    "family": "Mulligen",
+                    "given": "Erik",
+                    "non-dropping-particle": "van"
+                },
+                {
+                    "family": "Velterop",
+                    "given": "Jan"
+                },
+                {
+                    "family": "Waagmeester",
+                    "given": "Andra"
+                },
+                {
+                    "family": "Wittenburg",
+                    "given": "Peter"
+                },
+                {
+                    "family": "Wolstencroft",
+                    "given": "Katherine"
+                },
+                {
+                    "family": "Zhao",
+                    "given": "Jun"
+                },
+                {
+                    "family": "Mons",
+                    "given": "Barend"
+                }
+            ],
+            "container-title": "Scientific Data",
+            "container-title-short": "Sci. Data",
+            "id": "wilkinsonFAIRGuidingPrinciples2016",
+            "issue": "1",
+            "issued": {
+                "date-parts": [
+                    [
+                        2016,
+                        3,
+                        15
+                    ]
+                ]
+            },
+            "keyword": "Publication characteristics,Research data",
+            "language": "en-US",
+            "page": "160018",
+            "publisher": "Nature Publishing Group",
+            "title": "The FAIR Guiding Principles for scientific data management and stewardship",
+            "type": "article-journal",
+            "volume": "3"
         }
     ],
     "project_biblios": []

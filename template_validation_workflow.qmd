@@ -24,6 +24,8 @@ To use this template with your own data:
 
 ## Setup and data import
 
+We will use for variable names `outcome` and `predicted_prob`, but common alternatives such as `y` or `event` for the outcome and `p`, `risk`, or `prediction` for the probability are accepted. Keep original source files in `raw_data/` and place the final processed validation CSV in `process_data/`. To use your own data, set `use_synthetic_example <- FALSE` in the example chunk below and set `data_path` in the setup chunk to the processed CSV. Alternatively, set `use_file_chooser <- TRUE` when running the document interactively in RStudio or R. The workflow saves analysis-ready datasets in `process_data/`, result tables in `tables/`, and figures in `figures/`.
+
 ```{r setup}
 #| code-summary: "Load libraries and read validation dataset"
 #| message: false
@@ -177,7 +179,6 @@ digits <- 2
 primary_color <-  "#2A6EBBFF"
 secondary_color <- "#F0AB00FF"
 
-# These colors are extracted from the ggsci package based on the BMJ palette check  https://nanx.me/ggsci/
 
 ```
 
@@ -208,6 +209,7 @@ format_results_table(
     observed_event_rate = "Observed event rate"
   )
 ```
+## Distribution of predictors
 
 ## Distribution of Predicted Risks
 
