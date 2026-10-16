@@ -1,5 +1,0 @@
-"measure","observed","synthetic"
-"auroc",0.854875261809455,0.856785014679752
-"calibration_intercept",-0.207609345362514,-0.219244781587314
-"calibration_slope",0.932494991666377,0.914345356061144
-"event_rate",0.299,0.297
