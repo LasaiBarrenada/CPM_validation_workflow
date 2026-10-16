@@ -13,6 +13,7 @@ The workflow follows methodological guidance from [TRIPOD+AI](https://doi.org/10
 ├── binary_prediction_model_evaluation_R_only.qmd  # Primary executable manuscript document
 ├── template_validation_workflow.qmd               # Clean, standalone template for custom data
 ├── run_all.R                                      # Entry-point script to regenerate all outputs
+├── .gitlab-ci.yml                                 # CI: clean-R render of the article (HTML+PDF) and the template
 ├── 2026XXXX_Repro.bib                             # Bibliography file
 ├── code-comparison.css                            # Styling for HTML report
 ├── STATUS.md                                      # Project status and development log

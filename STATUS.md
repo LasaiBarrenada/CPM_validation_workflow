@@ -15,6 +15,7 @@ Last updated: 2026-10-16
 
 ## Done
 
+- **CI** (2026-10-16): added `.gitlab-ci.yml` (the remote is GitLab). Both jobs run on a clean `rocker/r-ver:4.5.2` image with Quarto and packages restored from `renv.lock`: `render-article` runs `Rscript run_all.R` (HTML + PDF, `--cache-refresh`, with TinyTeX) and checks the outputs; `render-template` builds a small input CSV and renders `template_validation_workflow.qmd`, checking its tables/figures. The pipeline itself has not been run yet (needs a push); the template render was verified locally.
 - **Repository cleanup** (2026-10-16): deleted `old/` (archived legacy scripts/drafts), `.venv/`, `raw_data/archive/`, stray `.vdoc.*` files, the unused `process_data/clean_data.csv` and the template's HTML/cache/`_files` outputs; moved `r.instructions.md` to `.github/instructions/`. Expanded `.gitignore` and untracked (`git rm --cached`) `.Rproj.user/`, caches, `*_files/`, `figures/`, `tables/`, `process_data/`, `raw_data/` and the template HTML. Kept tracked: sources, bib, css, `renv.lock`, `run_all.R`, `manuscript_reproducible/`, and the main article HTML/PDF. Full `--cache-refresh` render verified afterwards. Nothing committed.
 - **README template instructions** (2026-10-16): expanded the "Using the Minimal Validation Template" section (data checks, `data_path`/`use_file_chooser`, analysis settings, rendering, outputs) and fixed a stale `use_synthetic_example` reference in `template_validation_workflow.qmd`. Documentation-only; no re-render needed.
 

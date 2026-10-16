@@ -1,6 +1,6 @@
 ---
 title: "Reproducible workflow for validating a clinical prediction model with binary outcome"
-bibliography: 2026XXXX_Repro.bib
+bibliography: reproducible.bib
 csl: https://www.zotero.org/styles/bmj
 author:
   - name: Lasai Barreñada
@@ -30,6 +30,7 @@ format:
     css: code-comparison.css
     number-sections: true
     format-links: [pdf]
+    embed-resources: true
 
   pdf:
     number-sections: true

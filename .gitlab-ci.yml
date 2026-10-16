@@ -1,0 +1,82 @@
+# CI for the GitLab remote (gitlab.kuleuven.be). Both jobs start from a clean
+# R 4.5.2 image (the version recorded in renv.lock) and restore packages from renv.lock.
+stages:
+  - test
+
+default:
+  image: rocker/r-ver:4.5.2
+
+variables:
+  RENV_PATHS_CACHE: "$CI_PROJECT_DIR/.cache/renv"
+  RENV_CONFIG_REPOS_OVERRIDE: "https://packagemanager.posit.co/cran/__linux__/noble/latest"
+  RENV_CONFIG_PAK_ENABLED: "false"
+  QUARTO_VERSION: "1.9.37"
+  QUARTO_URL: "https://github.com/quarto-dev/quarto-cli/releases/download/v${QUARTO_VERSION}/quarto-${QUARTO_VERSION}-linux-amd64.deb"
+
+cache:
+  key:
+    files:
+      - renv.lock
+  paths:
+    - .cache/renv
+
+.setup: &setup
+  - apt-get update -qq
+  - >
+    apt-get install -y -qq --no-install-recommends curl ca-certificates
+    libcurl4-openssl-dev libssl-dev libxml2-dev libfontconfig1-dev libharfbuzz-dev
+    libfribidi-dev libfreetype6-dev libpng-dev libtiff5-dev libjpeg-dev libicu-dev
+    libgit2-dev libglpk-dev libcairo2-dev zlib1g-dev perl
+  - curl -fsSL -o /tmp/quarto.deb "$QUARTO_URL"
+  - apt-get install -y -qq /tmp/quarto.deb
+  - quarto --version
+  - test "$(quarto --version)" = "$QUARTO_VERSION"
+  - Rscript -e 'cat(R.version.string, "\n")'
+
+render-article:
+  stage: test
+  script:
+    - *setup
+    - quarto install tinytex --no-prompt
+    - Rscript -e 'renv::restore(prompt = FALSE)'
+    # Entry point: renders HTML and PDF with --cache-refresh.
+    - Rscript run_all.R
+    - test -s binary_prediction_model_evaluation_R_only.html
+    - test -s binary_prediction_model_evaluation_R_only.pdf
+    - test -s manuscript_reproducible/data/validation_predictions_used.csv
+  artifacts:
+    when: always
+    expire_in: 1 week
+    paths:
+      - binary_prediction_model_evaluation_R_only.html
+      - binary_prediction_model_evaluation_R_only.pdf
+      - manuscript_reproducible/
+
+render-template:
+  stage: test
+  script:
+    - *setup
+    - Rscript -e 'renv::restore(prompt = FALSE)'
+    # The template must work on its own: build a small input CSV independent of the article.
+    - mkdir -p process_data
+    - |
+      Rscript -e '
+        set.seed(1)
+        n <- 500
+        p <- plogis(rnorm(n, -1, 1))
+        write.csv(data.frame(y = rbinom(n, 1, p), risk = p),
+                  "process_data/intermediate_validation_results.csv", row.names = FALSE)'
+    - quarto render template_validation_workflow.qmd --to html --cache-refresh
+    - test -s template_validation_workflow.html
+    - test -s tables/discrimination_results.csv
+    - test -s tables/calibration_results.csv
+    - test -s tables/decision_curve_results.csv
+    - test -s figures/calibration.png
+    - test -s figures/decision_curve.png
+  artifacts:
+    when: always
+    expire_in: 1 week
+    paths:
+      - template_validation_workflow.html
+      - tables/
+      - figures/
