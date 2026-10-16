@@ -1,17 +1,28 @@
 ---
 title: "Minimal Template for External Validation of a Binary Clinical Prediction Model"
-author: "Author Name"
+author:
+  - name: Lasai Barreñada
+    orcid: 0000-0001-8020-0210
+  - name: Laure Wynants
+    orcid: 0000-0002-3037-122X
+  - name: Ewout W. Steyerberg
+    orcid: 0000-0002-7787-0122
+  - name: Maarten van Smeden
+    orcid: 0000-0002-5529-1541
+  - name: Ben Van Calster
+    orcid: 0000-0003-1613-7450
 date: today
 format:
   html:
     theme: journal
     toc: true
-    code-fold: show
+    code-fold: true
     embed-resources: true
 execute:
   echo: true
-  warning: false
+  warning: true
   cache: true
+  message: false
 ---
 
 ## Introduction
@@ -19,6 +30,7 @@ execute:
 This template provides a minimal, reproducible workflow in R for externally validating a clinical prediction model with a binary outcome. It follows current methodological guidance on performance measures (discrimination, calibration, and clinical utility) with analytical closed-form 95% confidence intervals.
 
 To use this template with your own data:
+
 1. Place your processed CSV file in `process_data/` (or update `data_path` below).
 2. Ensure your CSV contains one row per participant, an observed binary outcome column (`0`/`1`), and a predicted risk column (probabilities between `0` and `1`; extreme values $\le 0$ or $\ge 1$ will be bounded to $[10^{-4}, 1 - 10^{-4}]$).
 3. Render this document using Quarto or execute it interactively in R / RStudio. Package versions are managed with `renv` (`renv::init()` / `renv::snapshot()`); if a `renv.lock` file is present, the setup chunk restores it via `renv::restore(prompt = FALSE)`. To regenerate everything without cached output, render with `quarto render --cache-refresh`.
@@ -26,6 +38,7 @@ To use this template with your own data:
 ## Setup and data import
 
 We will use for variable names `outcome` and `predicted_prob`, but common alternatives such as `y` or `event` for the outcome and `p`, `risk`, or `prediction` for the probability are accepted. Keep original source files in `raw_data/` and place the final processed validation CSV in `process_data/`. To use your own data, set `data_path` in the setup chunk to the processed CSV and set `use_file_chooser <- FALSE`. Alternatively, keep `use_file_chooser <- TRUE` to pick the file in a dialog when running the document interactively in RStudio or R (the dialog is skipped when rendering non-interactively). The workflow saves analysis-ready datasets in `process_data/`, result tables in `tables/`, and figures in `figures/`.
+
 
 ```{r setup}
 #| code-summary: "Load libraries and read validation dataset"
@@ -143,8 +156,8 @@ if (n_excluded > 0) {
   warning(
     "Missing data detected: ", n_excluded, " of ", n_initial,
     " participants (", round(100 * n_excluded / n_initial, 1),
-    "%) had missing outcome or predicted probability and were excluded (complete-case analysis). ",
-    "In accordance with methodological guidelines, consider multiple imputation if missingness is substantial."
+    "%) had missing outcome or predicted probability and were excluded. ",
+    "Probably some error in probability calculation happened so please check the data."
   )
 }
 
