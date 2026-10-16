@@ -20,7 +20,7 @@ format:
     embed-resources: true
 execute:
   echo: true
-  warning: true
+  warning: false
   cache: true
   message: false
 ---
