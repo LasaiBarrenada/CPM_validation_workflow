@@ -11,19 +11,18 @@ The workflow follows methodological guidance from [TRIPOD+AI](https://doi.org/10
 ```text
 .
 ├── binary_prediction_model_evaluation_R_only.qmd  # Primary executable manuscript document
-├── template_validation_workflow.qmd               # Clean, standalone template for custom data
+├── binary_prediction_model_evaluation_R_only.html / .pdf  # Rendered article (tracked)
+├── template_validation_workflow.qmd               # Clean, standalone template for custom data (all choices are YAML params)
 ├── run_all.R                                      # Entry-point script to regenerate all outputs
 ├── .gitlab-ci.yml                                 # CI: clean-R render of the article (HTML+PDF) and the template
-├── 2026XXXX_Repro.bib                             # Bibliography file
+├── reproducible.bib                               # Bibliography used by the article (bibliography metadata)
 ├── code-comparison.css                            # Styling for HTML report
+├── README.md  LICENSE  ReproducibleTemplate.Rproj # Documentation, license, RStudio project
 ├── STATUS.md                                      # Project status and development log
-├── manuscript_reproducible/                       # Shareable bundle (data, figures, tables), rebuilt on every render
+├── manuscript_reproducible/                       # Shareable article bundle (data, figures, tables), rebuilt on every render
 ├── renv.lock / renv/ / .Rprofile                  # Locked package environment
 ├── .github/                                       # Copilot instructions and Quarto authoring skill
-│
-│   Regenerated on render and not tracked by git (see .gitignore):
-├── raw_data/  process_data/  tables/  figures/    # Intermediate data, tables and figures
-└── *_cache/  *_files/  .quarto/                   # Quarto/knitr caches and render intermediates
+
 ```
 
 ---
@@ -85,9 +84,23 @@ If you want to validate your own clinical prediction model on your dataset:
      - **Observed binary outcome** (`0` or `1`): Column name can be `outcome`, `y`, `event`, `target`, `observed`, or `status`.
      - **Predicted probability** (strictly between `0` and `1`): Column name can be `predicted_prob`, `p`, `risk`, `prediction`, `predicted_risk`, `probability`, or `predicted_probability`.
    - Keep unprocessed source files in `raw_data/` and never edit them; do any cleaning in a separate script.
-3. **Configure the input path** in the `setup` chunk of `template_validation_workflow.qmd`:
-   - Set `data_path <- "process_data/your_file.csv"` and `use_file_chooser <- FALSE` for non-interactive rendering.
-   - Or keep `use_file_chooser <- TRUE` to pick the file in a dialog when running interactively in RStudio/R (ignored when rendering from the command line).
+3. **Set the parameters.** All user decisions are Quarto `params:` in the YAML header of `template_validation_workflow.qmd`; edit them there or override them at render time with `-P name:value`:
+
+   | Parameter | Default | Meaning |
+   |---|---|---|
+   | `data_path` | `process_data/intermediate_validation_results.csv` | Validation CSV |
+   | `use_file_chooser` | `false` | `true` opens a file dialog (interactive R/RStudio only; ignored otherwise) |
+   | `digits` | `2` | Decimals in tables |
+   | `threshold_min`, `threshold_max`, `threshold_step` | `0.01`, `0.99`, `0.01` | Decision-curve threshold range (set to clinically reasonable values) |
+   | `generate_synthetic_data` | `false` | `true` creates an illustrative `synthpop` synthetic copy of the chosen file |
+   | `synthetic_replicates` | `100` | Number of synthetic candidates (closest to observed performance is kept) |
+   | `synthetic_seed` | `20261016` | Seed for synthetic-data generation |
+
+   **One-line runner** (needs [Quarto](https://quarto.org/docs/get-started/) installed, and `install.packages("quarto")` in R). It opens a dialog to choose the CSV, runs everything, and prints where the report and results are stored:
+   ```r
+   quarto::quarto_render("template_validation_workflow.qmd", execute_params = list(data_path = file.choose(), use_file_chooser = FALSE, generate_synthetic_data = TRUE)); message("Done. Report: ", normalizePath("template_validation_workflow.html"), "\nResults (data, figures, tables): ", normalizePath("validation_reproducible"))
+   ```
+   Set `generate_synthetic_data = FALSE` to skip the synthetic copy.
 4. **Understand the automatic input checks** (the run stops with an informative error if they fail):
    - Outcome and probability columns are detected through the aliases above; missing, ambiguous or duplicated candidate columns raise an error.
    - Both columns are normalised to `outcome` and `predicted_prob`.
@@ -95,8 +108,7 @@ If you want to validate your own clinical prediction model on your dataset:
    - The outcome must be coded 0/1 and contain both classes.
    - Probabilities outside (0, 1) are bounded to [1e-4, 1 - 1e-4] with a warning.
 5. **Adjust the analysis settings** where needed:
-   - `digits`, `primary_color` and `secondary_color` in the aesthetics chunk.
-   - `thresholds` in the decision-curve chunk: set it to the range of clinically reasonable thresholds for your use case.
+   - `digits` and the decision-curve threshold range are parameters (step 3); `primary_color` and `secondary_color` are in the aesthetics chunk.
    - Calibration plot options in the calibration chunk (`logistic.cal = TRUE` for smaller datasets, `CL.smooth = "lines"`); both LOESS and restricted cubic spline curves are produced.
 6. **Render or run**:
    ```bash
@@ -105,7 +117,7 @@ If you want to validate your own clinical prediction model on your dataset:
    Use `--cache-refresh` to recompute everything without cached results. Outputs are written to `process_data/`, `tables/` and `figures/`, and collected in the shareable folder `validation_reproducible/` (`data/`, `figures/`, `tables/`), which is rebuilt on every run and shown in the section "Where the results are saved" (see [Generated Artifacts](#generated-artifacts)).
 7. **Interpret and report**: the template covers the predicted-risk distribution, discrimination, calibration and decision-curve analysis. It does not replace TRIPOD+AI/PROBAST+AI reporting, and clustered data need specialised methods that are not included.
 
-The template does not include the synthetic-data (`synthpop`) section; that part lives only in the main manuscript document.
+The template includes an optional synthetic-data (`synthpop`) section, enabled with `generate_synthetic_data: true`; it is illustrative only and not a privacy guarantee. The `synthetic_*` files below are only produced when it is enabled (and by the main manuscript).
 
 ---
 

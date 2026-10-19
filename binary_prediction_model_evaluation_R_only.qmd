@@ -14,6 +14,8 @@ author:
   - name: Ben Van Calster
     orcid: 0000-0003-1613-7450
 date: "2026-10-16"
+params:
+  use_file_chooser: false
 lightbox: auto
 abstract: |
   Before a prediction model can be safely used in clinical practice, it requires external validation. However, this is rarely performed, and when it is, it often lacks the required key performance measures. This is especially worrisome given that the procedures for external validation are similar across models and can be easily implemented in a reproducible manner. To mitigate this problem, we present a single document that validates a binary clinical prediction model using a user-specified dataset consisting on a binary outcome and predicted risks. The workflow checks the input data and generates the minimum required visualizations and statistics to assess the model's performance. This includes (1) visualization of the predicted-risk distributions by outcome, (2) discrimination (AUROC),  (3) calibration (flexible calibration plot), and (4) clinical utility (decision-curve analysis). The workflow also provides a reproducibility suite to ensure the validation can be replicated by others. When patient data cannot be shared for privacy reasons, the document illustrates how a synthetic dataset can be generated using the synthpop R package and shared with others. The template should be seen as educational and minimal, and we recommend using it in conjunction with recommended guidelines, such as TRIPOD-AI and PROBAST-AI. 
@@ -252,7 +254,7 @@ format_results_table <- function(
 }
 
 data_path <- file.path(process_data_dir, "intermediate_validation_results.csv")
-use_file_chooser <- FALSE
+use_file_chooser <- isTRUE(params$use_file_chooser)
 if (use_file_chooser && interactive()) {
   data_path <- file.choose()
 }
@@ -740,7 +742,7 @@ best_candidate <- synthetic_candidates[[which.min(
 synthetic_data <- best_candidate$data
 stopifnot(!any(synthetic_data$predicted_prob %in% observed_predictions))
 synthetic_performance <- best_candidate$performance
-write.csv(synthetic_data, file.path(process_data_dir, "synthetic_validation_data.csv"), row.names = FALSE)
+write.csv(mutate(synthetic_data, predicted_prob = round(predicted_prob, 4)), file.path(process_data_dir, "synthetic_validation_data.csv"), row.names = FALSE)
 write.csv(
   data.frame(
     measure = names(target_performance),
@@ -928,11 +930,11 @@ synthetic_dca_plot
 #| tbl-cap: "Summary of the validation cohort"
 #| code-summary: "Show result-export code"
 #| cache: false
-write.csv(validation_data, file.path(process_data_dir, "validation_predictions_used.csv"), row.names = FALSE)
+write.csv(mutate(validation_data, predicted_prob = round(predicted_prob, 4)), file.path(process_data_dir, "validation_predictions_used.csv"), row.names = FALSE)
 write.csv(discrimination_results, file.path(tables_dir, "discrimination_results.csv"), row.names = FALSE)
 write.csv(calibration_results, file.path(tables_dir, "calibration_results.csv"), row.names = FALSE)
 write.csv(decision_curve, file.path(tables_dir, "decision_curve_results.csv"), row.names = FALSE)
-write.csv(synthetic_data, file.path(process_data_dir, "synthetic_validation_data.csv"), row.names = FALSE)
+write.csv(mutate(synthetic_data, predicted_prob = round(predicted_prob, 4)), file.path(process_data_dir, "synthetic_validation_data.csv"), row.names = FALSE)
 write.csv(synthetic_comparison, file.path(tables_dir, "synthetic_performance_comparison.csv"), row.names = FALSE)
 
 cohort_summary <- data.frame(

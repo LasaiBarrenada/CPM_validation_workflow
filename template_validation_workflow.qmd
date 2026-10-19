@@ -12,6 +12,16 @@ author:
   - name: Ben Van Calster
     orcid: 0000-0003-1613-7450
 date: today
+params:
+  data_path: "process_data/intermediate_validation_results.csv"
+  use_file_chooser: false
+  digits: 2
+  threshold_min: 0.01
+  threshold_max: 0.99
+  threshold_step: 0.01
+  generate_synthetic_data: false
+  synthetic_replicates: 100
+  synthetic_seed: 20261016
 format:
   html:
     theme: journal
@@ -25,19 +35,41 @@ execute:
   message: false
 ---
 
+
 ## Introduction
+
 
 This template provides a minimal, reproducible workflow in R for externally validating a clinical prediction model with a binary outcome. It follows current methodological guidance on performance measures (discrimination, calibration, and clinical utility) with analytical closed-form 95% confidence intervals.
 
 To use this template with your own data:
 
-1. Place your processed CSV file in `process_data/` (or update `data_path` below).
+1. Place your processed CSV file in `process_data/` and set the `data_path` parameter (all user decisions are parameters in the YAML header).
 2. Ensure your CSV contains one row per participant, an observed binary outcome column (`0`/`1`), and a predicted risk column (probabilities between `0` and `1`; extreme values $\le 0$ or $\ge 1$ will be bounded to $[10^{-4}, 1 - 10^{-4}]$).
 3. Render this document using Quarto or execute it interactively in R / RStudio. Package versions are managed with `renv` (`renv::init()` / `renv::snapshot()`); if a `renv.lock` file is present, the setup chunk restores it via `renv::restore(prompt = FALSE)`. To regenerate everything without cached output, render with `quarto render --cache-refresh`.
 
+
+
+## One line quick run
+
+[Quarto](https://quarto.org/docs/get-started/) must be installed first (RStudio ships with a copy; otherwise download it from <https://quarto.org/docs/get-started/>), and the `quarto` R package is needed for the call below (`install.packages("quarto")`). Run this in R or RStudio from the project folder. A file dialog asks which validation CSV to use, and the whole report is then generated from that file (set `generate_synthetic_data = FALSE` to skip the synthetic copy):
+
+```r
+quarto::quarto_render("template_validation_workflow.qmd", execute_params = list(data_path = file.choose(), use_file_chooser = FALSE, generate_synthetic_data = TRUE)); message("Done. Report: ", normalizePath("template_validation_workflow.html"), "\nResults (data, figures, tables): ", normalizePath("validation_reproducible"))
+```
+
+Here `use_file_chooser = FALSE` because the file has already been chosen by `file.choose()` and passed as `data_path`. When the render finishes, the runner prints the full paths of the HTML report and of the `validation_reproducible/` results folder (data, figures and tables). All other decisions (`digits`, `threshold_min`, `threshold_max`, `threshold_step`, `synthetic_replicates`, `synthetic_seed`) are parameters in the YAML header and can be added to the same `execute_params` list.
+
+:::{.callout-warning}
+### Warning
+
+We highly recommend running the code chunks interactively in RStudio or R first, to check that the input data are correct and that the workflow runs without errors. The one-line quick start is intended for users who have already verified that the workflow works with their data.
+
+:::
+
+
 ## Setup and data import
 
-We will use for variable names `outcome` and `predicted_prob`, but common alternatives such as `y` or `event` for the outcome and `p`, `risk`, or `prediction` for the probability are accepted. Keep original source files in `raw_data/` and place the final processed validation CSV in `process_data/`. To use your own data, set `data_path` in the setup chunk to the processed CSV and set `use_file_chooser <- FALSE`. Alternatively, keep `use_file_chooser <- TRUE` to pick the file in a dialog when running the document interactively in RStudio or R (the dialog is skipped when rendering non-interactively). The workflow saves analysis-ready datasets in `process_data/`, result tables in `tables/`, and figures in `figures/`.
+We will use for variable names `outcome` and `predicted_prob`, but common alternatives such as `y` or `event` for the outcome and `p`, `risk`, or `prediction` for the probability are accepted. Keep original source files in `raw_data/` and place the final processed validation CSV in `process_data/`. To use your own data, set the `data_path` parameter in the YAML header (or render with `-P data_path:process_data/my.csv`) to the processed CSV and keep `use_file_chooser: false`. Alternatively, set `use_file_chooser: true` there (or render with `-P use_file_chooser:true`) to pick the file in a dialog when running the document interactively in RStudio or R (the dialog is skipped when rendering non-interactively). The workflow saves analysis-ready datasets in `process_data/`, result tables in `tables/`, and figures in `figures/`.
 
 
 ```{r setup}
@@ -101,10 +133,11 @@ format_results_table <- function(
 }
 
 # --- Data Path Configuration ---
-# Set the path to your validation CSV file.
-# Alternatively, set use_file_chooser <- TRUE when running interactively.
-data_path <- file.path(process_data_dir, "intermediate_validation_results.csv")
-use_file_chooser <- FALSE
+# All user decisions are Quarto parameters (see `params:` in the YAML header);
+# override them with e.g. `quarto render -P data_path:process_data/my.csv`.
+# Set `use_file_chooser: true` to pick the file in a dialog when running interactively.
+data_path <- params$data_path
+use_file_chooser <- isTRUE(params$use_file_chooser)
 
 if (use_file_chooser && interactive()) {
   data_path <- file.choose()
@@ -189,7 +222,7 @@ sample_size <- nrow(validation_data)
 ```{r aesthetics}
 #| code-summary: "Set the colors and number of digits"
 #| cache: false
-digits <- 2
+digits <- params$digits
 primary_color <-  "#2A6EBBFF"
 secondary_color <- "#F0AB00FF"
 
@@ -452,14 +485,14 @@ calibration_curve_rcs$ggPlot
 
 ## Clinical Utility (Decision Curve Analysis)
 
-Set `thresholds` below to the range of reasonable decision thresholds in the intended clinical workflow (the default 1% to 99% is only a placeholder); net benefit is not meaningful outside that prespecified range.
+Set the parameters `threshold_min`, `threshold_max` and `threshold_step` to the range of reasonable decision thresholds in the intended clinical workflow (the default 1% to 99% is only a placeholder); net benefit is not meaningful outside that prespecified range.
 ```{r}
 #| label: fig-decision-curve
 #| fig-cap: "Decision curves comparing model net benefit against treat-all and treat-none strategies."
 #| fig-alt: "Net benefit across probability thresholds for the model, treat-all strategy, and treat-none strategy."
 #| code-summary: "Show decision curve analysis"
 
-thresholds <- seq(0.01, 0.99, by = 0.01)
+thresholds <- seq(params$threshold_min, params$threshold_max, by = params$threshold_step)
 
 dca_results <- dcurves::dca(
   outcome ~ predicted_prob,
@@ -495,6 +528,128 @@ ggsave(
 p_decision_curve
 ```
 
+## Synthetic data (optional)
+
+Set the parameter `generate_synthetic_data: true` to create a shareable synthetic version of the validation file selected above (`data_path` or the file chosen in the dialog). The synthetic data are generated with `synthpop`, are illustrative only, are not real participant data and are not a privacy guarantee. The candidate (out of `synthetic_replicates`) closest to the observed AUROC, calibration intercept, calibration slope and event rate is kept. This section is skipped when the parameter is `false`.
+
+```{r}
+#| label: tbl-synthetic-performance
+#| tbl-cap: "Observed and synthetic performance comparison"
+#| code-summary: "Show synthpop data-generation code"
+#| eval: !expr params$generate_synthetic_data
+
+library(synthpop)
+analysis_seeds <- c(synthetic_data = params$synthetic_seed)
+set.seed(analysis_seeds[["synthetic_data"]])
+synthetic_replicates <- params$synthetic_replicates
+
+performance_from_data <- function(data) {
+  calibration_fit <- glm(outcome ~ logit_prediction, data = data, family = binomial())
+  c(
+    auroc = as.numeric(auc(roc(data$outcome, data$predicted_prob, quiet = TRUE))),
+    calibration_intercept = unname(coef(calibration_fit)[1]),
+    calibration_slope = unname(coef(calibration_fit)[2]),
+    event_rate = mean(data$outcome)
+  )
+}
+target_performance <- performance_from_data(validation_data)
+
+synthpop_result <- synthpop::syn(
+  validation_data |>
+    transmute(outcome = factor(outcome, levels = c(0, 1)), predicted_prob),
+  method = c("logreg", "normrank"),
+  visit.sequence = c(2, 1),
+  m = synthetic_replicates,
+  k = sample_size,
+  proper = TRUE,
+  print.flag = FALSE,
+  seed = analysis_seeds[["synthetic_data"]]
+)
+
+# The rank-preserving synthesis reuses observed predicted values; any synthetic record
+# equal to an observed one is jittered on the logit scale (exact copies only, not a
+# protection against near-duplicates or other disclosure risks).
+observed_predictions <- validation_data$predicted_prob
+prepare_synthetic_data <- function(data, jitter_sd = 0.01, max_iterations = 100) {
+  data <- data |>
+    transmute(
+      outcome = as.numeric(as.character(outcome)),
+      predicted_prob = pmin(pmax(as.numeric(predicted_prob), eps_prob), 1 - eps_prob)
+    ) |>
+    mutate(logit_prediction = qlogis(predicted_prob))
+  for (iteration in seq_len(max_iterations)) {
+    matched <- data$predicted_prob %in% observed_predictions
+    if (!any(matched)) {
+      return(data)
+    }
+    data$logit_prediction[matched] <- data$logit_prediction[matched] +
+      rnorm(sum(matched), sd = jitter_sd)
+    data$predicted_prob[matched] <- plogis(data$logit_prediction[matched])
+  }
+  stop("Could not remove all synthetic records identical to observed participants.")
+}
+
+synthetic_candidates <- lapply(seq_len(synthetic_replicates), function(i) {
+  candidate <- prepare_synthetic_data(synthpop_result$syn[[i]])
+  performance <- performance_from_data(candidate)
+  list(
+    data = candidate,
+    performance = performance,
+    distance = sum(((performance - target_performance) / c(0.02, 0.10, 0.10, 0.02))^2)
+  )
+})
+best_candidate <- synthetic_candidates[[which.min(
+  vapply(synthetic_candidates, function(candidate) candidate$distance, numeric(1))
+)]]
+synthetic_data <- best_candidate$data
+stopifnot(!any(synthetic_data$predicted_prob %in% observed_predictions))
+
+write.csv(
+  synthetic_data[, c("outcome", "predicted_prob")] |>
+    mutate(predicted_prob = round(predicted_prob, 4)),
+  file.path(process_data_dir, "synthetic_validation_data.csv"),
+  row.names = FALSE
+)
+synthetic_comparison <- data.frame(
+  measure = names(target_performance),
+  observed = unname(target_performance),
+  synthetic = unname(best_candidate$performance)
+)
+write.csv(synthetic_comparison, file.path(tables_dir, "synthetic_performance_comparison.csv"), row.names = FALSE)
+format_results_table(synthetic_comparison, file_name = "synthetic_performance_comparison.html") |>
+  cols_label(measure = "Measure", observed = "Observed", synthetic = "Synthetic")
+```
+
+```{r}
+#| label: fig-synthetic-distribution
+#| fig-cap: "Observed and synthetic predicted-probability distributions."
+#| fig-alt: "Predicted-probability density curves of the observed validation data and the synthetic data shown together for comparison."
+#| code-summary: "Show observed-versus-synthetic plot code"
+#| eval: !expr params$generate_synthetic_data
+
+synthetic_distribution_plot <- ggplot(
+  bind_rows(
+    validation_data |> transmute(dataset = "Observed", predicted_prob),
+    synthetic_data |> transmute(dataset = "Synthetic", predicted_prob)
+  ),
+  aes(predicted_prob, colour = dataset, fill = dataset)
+) +
+  geom_density(alpha = 0.15) +
+  labs(x = "Predicted probability", y = "Density", colour = NULL, fill = NULL) +
+  theme_classic() +
+  scale_color_manual(values = c(primary_color, secondary_color)) +
+  scale_fill_manual(values = c(primary_color, secondary_color))
+
+ggsave(
+  file.path(figures_dir, "synthetic_distribution.png"),
+  plot = synthetic_distribution_plot,
+  width = 8,
+  height = 5,
+  dpi = 300
+)
+synthetic_distribution_plot
+```
+
 ## Where the results are saved
 
 All results of this validation are collected in the folder `validation_reproducible/` (observed outcomes with predicted risks, and the figures and tables above) so that they can be shared and reviewed independently. The folder is rebuilt on every run, and its structure is shown below. Intermediate files are also written to `process_data/`, `tables/` and `figures/`.
@@ -504,7 +659,7 @@ All results of this validation are collected in the folder `validation_reproduci
 #| code-summary: "Show code that builds and lists the validation_reproducible folder"
 #| output: asis
 
-write.csv(validation_data[, c("outcome", "predicted_prob")], file.path(process_data_dir, "validation_predictions_used.csv"), row.names = FALSE)
+write.csv(validation_data[, c("outcome", "predicted_prob")] |> mutate(predicted_prob = round(predicted_prob, 4)), file.path(process_data_dir, "validation_predictions_used.csv"), row.names = FALSE)
 
 bundle_dir <- "validation_reproducible"
 unlink(bundle_dir, recursive = TRUE)
@@ -516,8 +671,14 @@ table_files <- c(
   "calibration_results.csv", "calibration_results.html",
   "decision_curve_results.csv"
 )
+data_files <- c("validation_predictions_used.csv")
+if (isTRUE(params$generate_synthetic_data)) {
+  data_files <- c(data_files, "synthetic_validation_data.csv")
+  figure_files <- c(figure_files, "synthetic_distribution.png")
+  table_files <- c(table_files, "synthetic_performance_comparison.csv", "synthetic_performance_comparison.html")
+}
 bundle_files <- c(
-  "data/validation_predictions_used.csv" = file.path(process_data_dir, "validation_predictions_used.csv"),
+  setNames(file.path(process_data_dir, data_files), file.path("data", data_files)),
   setNames(file.path(figures_dir, figure_files), file.path("figures", figure_files)),
   setNames(file.path(tables_dir, table_files), file.path("tables", table_files))
 )
