@@ -1,22 +1,22 @@
 # Project status
 
-Last updated: 2026-10-16
+Last updated: 2026-10-19
 
 ## Current state
 
 - Primary document: `binary_prediction_model_evaluation_R_only.qmd` (HTML and PDF render with closed-form calibration CIs). It is now a code-free, standalone read (`echo: false`, no code-fold, no embedded template appendix); code-level instructions live in `template_validation_workflow.qmd`.
-- Fresh `Rscript run_all.R` render verified on 2026-10-16 with the project R 4.5.2 runtime after correcting the abstract YAML indentation.
-- HTML render re-verified on 2026-10-13 (after the aesthetics and no-identical-records changes). A render error `there is no package called 'ggsci'` came from `synthpop` needing `ggsci` at runtime; `ggsci` was installed in the renv library for R 4.5 (the R version Quarto uses). Add `ggsci` to the package list/lockfile (`renv::snapshot()`).
+- Fresh `Rscript run_all.R` render verified on 2026-10-19 with the project R 4.5.2 runtime (`HTML`, `PDF`, and `manuscript_reproducible/` refreshed).
 - Dedicated template: `template_validation_workflow.qmd` (HTML renders cleanly with analytical closed-form CIs).
-- Repository cleaned: All unused legacy scripts, predecessor drafts, superseded bibliographies, and obsolete report artifacts moved to `old/`.
+- Repository cleaned: All unused legacy scripts, predecessor drafts, superseded bibliographies, and obsolete report artifacts deleted/cleaned.
 - Target journal: Journal of Reproducible Statistics (https://jrepstat.fairpressjournals.com/).
-- Entry point: `Rscript run_all.R` (HTML render with `--cache-refresh`).
-- Nothing is committed to git.
+- Entry point: `Rscript run_all.R` (HTML + PDF render with `--cache-refresh`).
 
 ## Done
 
-- **2026-10-19 – Rounded exports:** predicted probabilities are rounded to 4 decimals in the exported `validation_predictions_used.csv` and `synthetic_validation_data.csv` (article and template); analysis still uses unrounded values. Not re-rendered yet.
-- **2026-10-19 – Template parameters:** all user decisions in `template_validation_workflow.qmd` are now Quarto `params:` (`data_path`, `use_file_chooser`, `digits`, thresholds, `generate_synthetic_data`, `synthetic_replicates`, `synthetic_seed`); added an optional synthetic-data section, a one-line runner that prompts for the CSV and prints the output locations, and a Quarto install note. README updated. Template render verified with synthetic data enabled. Open: move the same params into `binary_prediction_model_evaluation_R_only.qmd` (only `use_file_chooser` so far); re-run the full pipeline.
+- **2026-10-19 – Code wrapping at page length:** wrapped all R code blocks and markdown code snippets at page width across `template_validation_workflow.qmd`, `binary_prediction_model_evaluation_R_only.qmd`, and `README.md`; configured `code-overflow: wrap` in YAML for HTML outputs, added CSS wrapping rules (`white-space: pre-wrap; word-break: break-word`) for code and cell outputs in `code-comparison.css`, and added `\RecustomVerbatimEnvironment{verbatim}{Verbatim}{breaklines,breakanywhere}` for PDF verbatim output blocks.
+- **2026-10-19 – Repository audit & sync:** dropped unrounded `logit_prediction` from `validation_predictions_used.csv` and `synthetic_validation_data.csv` exports in `binary_prediction_model_evaluation_R_only.qmd` (matching `template_validation_workflow.qmd`), synced YAML `params:` and missing-data warning checks in `binary_prediction_model_evaluation_R_only.qmd`, uncommented the Appendix (`sessionInfo()`) and PDF download fallback note, fixed citation syntax (`;` separators and `[@...]` brackets) and prose typos, added `gtsummary` to `README.md`, removed `STATUS.md` from `.gitignore`, and re-ran `Rscript run_all.R` to refresh HTML, PDF, and `manuscript_reproducible/`.
+- **2026-10-19 – Rounded exports:** predicted probabilities are rounded to 4 decimals in the exported `validation_predictions_used.csv` and `synthetic_validation_data.csv` (article and template); analysis still uses unrounded values.
+- **2026-10-19 – Template parameters:** all user decisions in `template_validation_workflow.qmd` are now Quarto `params:` (`data_path`, `use_file_chooser`, `digits`, thresholds, `generate_synthetic_data`, `synthetic_replicates`, `synthetic_seed`); added an optional synthetic-data section, a one-line runner that prompts for the CSV and prints the output locations, and a Quarto install note. README updated. Template render verified with synthetic data enabled.
  (2026-10-16): replaced the former GitLab project path with `https://gitlab.kuleuven.be/sdpm/binary_validation_template` in all workspace text matches, including the README, primary manuscript, rendered HTML, and stale RStudio source snapshot. The HTML and PDF outputs were refreshed; the render command's output was interrupted.
 - **Template output folder** (2026-10-16): added the section "Where the results are saved" to `template_validation_workflow.qmd`. It builds `validation_reproducible/` (`data/`, `figures/`, `tables/`) and prints its folder tree, mirroring `manuscript_reproducible/` in the article (without synthetic data). The folder is git-ignored; CI checks it. Template render verified locally.
 - **Template synced with the article** (2026-10-16): `template_validation_workflow.qmd` now matches the article code. It has the predictor table (`tbl-predictors`, skipped if there are no predictor columns), the calibration table without the Brier score, LOESS and restricted-cubic-spline calibration plots (`calibration.png`, `calibration2.png`), and the `dcurves` decision curve (`thresholds` 1-99%, `plot(smooth = TRUE)`). `use_file_chooser` is now `FALSE`. README and CI checks were updated and the template render was verified locally. The pipeline has not been re-run yet.

@@ -96,3 +96,11 @@
     grid-row: auto;
   }
 }
+
+pre,
+pre.sourceCode,
+pre code,
+.cell-output pre code {
+  white-space: pre-wrap;
+  word-break: break-word;
+}

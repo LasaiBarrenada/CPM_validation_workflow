@@ -15,10 +15,18 @@ author:
     orcid: 0000-0003-1613-7450
 date: "2026-10-16"
 params:
+  data_path: "process_data/intermediate_validation_results.csv"
   use_file_chooser: false
+  digits: 2
+  threshold_min: 0.01
+  threshold_max: 0.99
+  threshold_step: 0.01
+  generate_synthetic_data: true
+  synthetic_replicates: 100
+  synthetic_seed: 20261016
 lightbox: auto
 abstract: |
-  Before a prediction model can be safely used in clinical practice, it requires external validation. However, this is rarely performed, and when it is, it often lacks the required key performance measures. This is especially worrisome given that the procedures for external validation are similar across models and can be easily implemented in a reproducible manner. To mitigate this problem, we present a single document that validates a binary clinical prediction model using a user-specified dataset consisting on a binary outcome and predicted risks. The workflow checks the input data and generates the minimum required visualizations and statistics to assess the model's performance. This includes (1) visualization of the predicted-risk distributions by outcome, (2) discrimination (AUROC),  (3) calibration (flexible calibration plot), and (4) clinical utility (decision-curve analysis). The workflow also provides a reproducibility suite to ensure the validation can be replicated by others. When patient data cannot be shared for privacy reasons, the document illustrates how a synthetic dataset can be generated using the synthpop R package and shared with others. The template should be seen as educational and minimal, and we recommend using it in conjunction with recommended guidelines, such as TRIPOD-AI and PROBAST-AI. 
+  Before a prediction model can be safely used in clinical practice, it requires external validation. However, this is rarely performed, and when it is, it often lacks the required key performance measures. This is especially worrisome given that the procedures for external validation are similar across models and can be easily implemented in a reproducible manner. To mitigate this problem, we present a single document that validates a binary clinical prediction model using a user-specified dataset consisting on a binary outcome and predicted risks. The workflow checks the input data and generates the minimum required visualizations and statistics to assess the model's performance. This includes (1) visualization of the predicted-risk distributions by outcome, (2) discrimination (AUROC),  (3) calibration (flexible calibration plot), and (4) clinical utility (decision-curve analysis). The workflow also provides a reproducibility suite to ensure the validation can be replicated by others. When patient data cannot be shared for privacy reasons, the document illustrates how a synthetic dataset can be generated using the synthpop R package and shared with others. The template should be seen as educational and minimal, and we recommend using it in conjunction with recommended guidelines, such as TRIPOD+AI and PROBAST+AI. 
 keywords:
   - clinical prediction models
   - external validation
@@ -32,6 +40,7 @@ format:
     css: code-comparison.css
     number-sections: true
     format-links: [pdf]
+    code-overflow: wrap
     embed-resources: true
 
   pdf:
@@ -42,6 +51,7 @@ format:
       text: |
         \usepackage{fvextra}
         \DefineVerbatimEnvironment{Highlighting}{Verbatim}{breaklines,breakanywhere,commandchars=\\\{\}}
+        \RecustomVerbatimEnvironment{verbatim}{Verbatim}{breaklines,breakanywhere}
 
 execute:
   echo: false
@@ -51,7 +61,7 @@ execute:
 
 ## Introduction
 
-Clinical prediction models are widely used tools in healthcare to estimate the probability of a specific outcome for an individual patient based on their characteristics [@smitsImprovingHealthCare2026; @steyerbergClinicalPredictionModels2019]. These models can inform clinical decision-making, guide treatment strategies, and improve patient outcomes. However, before a prediction model can be safely implemented in clinical practice, it must undergo rigorous external validation to assess its performance in new, independent datasets @rileyEvaluationClinicalPrediction2024a. External validation is essential to ensure that the model's predictions are accurate and reliable across different populations and settings @ramspekExternalValidationPrognostic2020.
+Clinical prediction models are widely used tools in healthcare to estimate the probability of a specific outcome for an individual patient based on their characteristics [@smitsImprovingHealthCare2026; @steyerbergClinicalPredictionModels2019]. These models can inform clinical decision-making, guide treatment strategies, and improve patient outcomes. However, before a prediction model can be safely implemented in clinical practice, it must undergo rigorous external validation to assess its performance in new, independent datasets [@rileyEvaluationClinicalPrediction2024a]. External validation is essential to ensure that the model's predictions are accurate and reliable across different populations and settings [@ramspekExternalValidationPrognostic2020].
 
 Guidelines to conduct and report external validation of clinical prediction models have been published in the literature [@rileyEvaluationClinicalPrediction2024; @collinsTRIPOD+AIStatementUpdated2024; @moonsPROBAST+AIUpdatedQuality2025]. These guidelines emphasize the importance of methodological rigor, transparency, and reproducibility in the validation process. However, despite these recommendations, external validation is often neglected or inadequately reported in published studies. A recent study highlighted that only 13% of published models undergo external validation within five years of publication [@arshiExternalValidationImpact2025a]. This lack of validation can lead to the adoption of models that may not perform well in real-world clinical settings, potentially compromising patient care. Recent reviews have shown that many prediction models approved for clinical use have not been externally validated at all, and when they are, the reporting of key performance measures is often incomplete [@mondalAvailabilityPerformanceEvidence2026; @mehtaEvaluatingTransparencyAI2025; @vanleeuwenArtificialIntelligenceRadiology2021]. This highlights the need for more efficient and reproducible validation workflows that can be easily implemented by researchers and clinicians.
 
@@ -81,13 +91,13 @@ Confirm your dataset contains the same predictors and outcome definitions as the
 
 ### Ensure Sufficient Sample Size
 
-Ensure the sample size is adequate to provide reliable estimates of model performance. Formal sample size calculations for external validation exist [@rileyEvaluationClinicalPrediction2024a] and these criteria should be meet to produce reliable estimates of model performance. If the sample size is insufficient, consider combining multiple datasets or delaying validation until more data are available.
+Ensure the sample size is adequate to provide reliable estimates of model performance. Formal sample size calculations for external validation exist [@rileyEvaluationClinicalPrediction2024a] and these criteria should be met to produce reliable estimates of model performance. If the sample size is insufficient, consider combining multiple datasets or delaying validation until more data are available.
 
 ## Starting the validation {#starting-the-validation}
 
 Let's assume that all the above steps have been completed and you are ready to start the validation process. You will then have your patient data including the predictors used in the model and the outcome in a file. This dataset might be an `.xlsx`, `.csv` or any format that the data collection software provides. This dataset might need preprocessing, e.g. imputing missing values, filtering for inconsistencies etc. This process is very heterogeneous and therefore it is not covered in this template. We strongly encourage never editing the raw file provided by data collectors. Instead, preprocess the raw data with a documented script to obtain the final dataset that will be used to obtain the predictions and validate the model. This is also part of the external validation and should be documented and, if possible, shared.
 
-The presented workflow starts with the most basic dataset for prediction model evaluation, where the input file must contain one row per participant and at least two columns: an observed binary outcome (coded 0/1) and a predicted probability (strictly between 0 and 1). Predicted probabilities that are numerically extreme are bounded slightly away from 0 and 1 so that their logit can be computed. External validation can also include information about subgroups or clusters (e.g. different hospitals in a multicenter study), if clustering is present, it should be accounted for in the analysis @wynantsDoesIgnoringClustering2018. However, it requires specialized methods for discrimination, calibration and decision-curve analysis, which are not covered in this template [@debrayTransparentReportingMultivariable2023b, @debrayFrameworkMetaanalysisPrediction2019, @barrenadaClusteredFlexibleCalibration2026, @wynantsRandomeffectsMetaanalysisClinical2018].
+The presented workflow starts with the most basic dataset for prediction model evaluation, where the input file must contain one row per participant and at least two columns: an observed binary outcome (coded 0/1) and a predicted probability (strictly between 0 and 1). Predicted probabilities that are numerically extreme are bounded slightly away from 0 and 1 so that their logit can be computed. External validation can also include information about subgroups or clusters (e.g. different hospitals in a multicenter study), if clustering is present, it should be accounted for in the analysis [@wynantsDoesIgnoringClustering2018]. However, it requires specialized methods for discrimination, calibration and decision-curve analysis, which are not covered in this template [@debrayTransparentReportingMultivariable2023b; @debrayFrameworkMetaanalysisPrediction2019; @barrenadaClusteredFlexibleCalibration2026; @wynantsRandomeffectsMetaanalysisClinical2018].
 
 ::::: {.callout-tip title="Download clean template"}
 This article describes the validation workflow and its results without showing code. The executable code is provided in a clean, standalone Quarto template, preconfigured for custom data upload and validation, that contains the instructions needed to run the workflow on your own data.
@@ -100,15 +110,20 @@ This article describes the validation workflow and its results without showing c
 #| cache: false
 template_uri <- xfun::base64_uri("template_validation_workflow.qmd")
 cat(sprintf(
-  '<a href="%s" class="btn btn-outline-primary" role="button" download="template_validation_workflow.qmd"><i class="bi bi-download"></i> Download template_validation_workflow.qmd</a>',
+  paste0(
+    '<a href="%s" class="btn btn-outline-primary" role="button" ',
+    'download="template_validation_workflow.qmd">',
+    '<i class="bi bi-download"></i> ',
+    'Download template_validation_workflow.qmd</a>'
+  ),
   template_uri
 ))
 ```
 :::
 
-<!-- ::: {.content-visible when-format="pdf"} -->
-<!-- The standalone template file `template_validation_workflow.qmd` is available from the repository linked in the Disclosures section. -->
-<!-- ::: -->
+::: {.content-visible when-format="pdf"}
+The standalone template file `template_validation_workflow.qmd` is available from the repository linked in the Disclosures section.
+:::
 :::::
 
 ## Illustrative example
@@ -134,7 +149,7 @@ use_synthetic_example <- TRUE
 
 analysis_seeds <- c(
   example_data = 20261008,
-  synthetic_data = 20261016
+  synthetic_data = params$synthetic_seed
 )
 
 if (use_synthetic_example) {
@@ -253,7 +268,7 @@ format_results_table <- function(
   result_table
 }
 
-data_path <- file.path(process_data_dir, "intermediate_validation_results.csv")
+data_path <- params$data_path
 use_file_chooser <- isTRUE(params$use_file_chooser)
 if (use_file_chooser && interactive()) {
   data_path <- file.choose()
@@ -272,7 +287,10 @@ find_column <- function(candidates, label) {
     )
   }
   if (length(matches) > 1) {
-    stop("More than one possible ", label, " column was found: ", paste(names(raw_data)[matches], collapse = ", "))
+    stop(
+      "More than one possible ", label, " column was found: ",
+      paste(names(raw_data)[matches], collapse = ", ")
+    )
   }
   matches
 }
@@ -282,7 +300,10 @@ outcome_column <- find_column(
   "outcome"
 )
 probability_column <- find_column(
-  c("predictedprob", "p", "risk", "prediction", "predictedrisk", "probability", "predictedprobability"),
+  c(
+    "predictedprob", "p", "risk", "prediction",
+    "predictedrisk", "probability", "predictedprobability"
+  ),
   "predicted probability"
 )
 if (outcome_column == probability_column) {
@@ -294,19 +315,33 @@ validation_data <- raw_data |>
   transmute(
     outcome = raw_data[[outcome_column]],
     predicted_prob = raw_data[[probability_column]]
-  ) 
+  ) |>
+  filter(!is.na(outcome), !is.na(predicted_prob))
+n_excluded <- n_initial - nrow(validation_data)
+if (n_excluded > 0) {
+  warning(
+    "Missing data detected: ", n_excluded, " of ", n_initial,
+    " participants (", round(100 * n_excluded / n_initial, 1),
+    "%) had missing outcome or predicted probability and were excluded. ",
+    "Probably some error in probability calculation happened so please check the data."
+  )
+}
 if (!all(validation_data$outcome %in% c(0, 1))) {
   stop("outcome must contain only 0 and 1.")
 }
 
-# Bound extreme predicted probabilities to avoid numerical errors in logit transformation (e.g. tree-based models)
+# Bound extreme predicted probabilities to avoid numerical errors in
+# logit transformation (e.g. tree-based models)
 eps_prob <- 1e-4
 if (any(validation_data$predicted_prob <= 0 | validation_data$predicted_prob >= 1)) {
   warning(
     "Some predicted probabilities were outside (0, 1). Bounding values to [",
     eps_prob, ", ", 1 - eps_prob, "] to enable logit transformation."
   )
-  validation_data$predicted_prob <- pmin(pmax(validation_data$predicted_prob, eps_prob), 1 - eps_prob)
+  validation_data$predicted_prob <- pmin(
+    pmax(validation_data$predicted_prob, eps_prob),
+    1 - eps_prob
+  )
 }
 
 if (length(unique(validation_data$outcome)) < 2) {
@@ -321,7 +356,7 @@ sample_size <- nrow(validation_data)
 ```{r aesthetics}
 #| code-summary: "Set the colors and number of digits"
 #| cache: false
-digits <- 2
+digits <- params$digits
 primary_color <-  "#2A6EBBFF"
 secondary_color <- "#F0AB00FF"
 ```
@@ -389,7 +424,9 @@ risk_density_plot <- ggplot(
     fill = "Observed outcome",
     colour = "Observed outcome"
   ) +
-  theme_classic()+ scale_color_manual(values = c(primary_color, secondary_color)) + scale_fill_manual(values = c(primary_color, secondary_color))
+  theme_classic() +
+  scale_color_manual(values = c(primary_color, secondary_color)) +
+  scale_fill_manual(values = c(primary_color, secondary_color))
 
 risk_violin_plot <- ggplot(
   risk_distribution_data,
@@ -409,7 +446,9 @@ risk_violin_plot <- ggplot(
     y = "Predicted risk",
     fill = "Observed outcome"
   ) +
-  theme_classic() + scale_color_manual(values = c(primary_color, secondary_color)) + scale_fill_manual(values = c(primary_color, secondary_color))
+  theme_classic() +
+  scale_color_manual(values = c(primary_color, secondary_color)) +
+  scale_fill_manual(values = c(primary_color, secondary_color))
 
 ggsave(
   file.path(figures_dir, "risk_distribution.png"),
@@ -438,7 +477,11 @@ Discrimination is assessed with the area under the receiver operating characteri
 #| tbl-cap: "Discrimination performance"
 #| code-summary: "Show discrimination analysis"
 #| cache: false
-roc_obj <- roc(validation_data$outcome, validation_data$predicted_prob, quiet = TRUE)
+roc_obj <- roc(
+  validation_data$outcome,
+  validation_data$predicted_prob,
+  quiet = TRUE
+)
 auroc <- as.numeric(auc(roc_obj))
 auroc_ci <- as.numeric(ci.auc(roc_obj, method = "delong"))
 discrimination_results <- data.frame(
@@ -447,7 +490,11 @@ discrimination_results <- data.frame(
   lower_95 = auroc_ci[1],
   upper_95 = auroc_ci[3]
 )
-write.csv(discrimination_results, file.path(tables_dir, "discrimination_results.csv"), row.names = FALSE)
+write.csv(
+  discrimination_results,
+  file.path(tables_dir, "discrimination_results.csv"),
+  row.names = FALSE
+)
 format_results_table(
   discrimination_results,
   file_name = "discrimination_results.html"
@@ -460,7 +507,7 @@ format_results_table(
   )
 ```
 
-The AUROC here is interpreted as the probability that a randomly selected participant with the outcome has a higher predicted risk than a randomly selected participant without the outcome. An AUROC of 0.5 indicates no discrimination (equivalent to random guessing), while an AUROC of 1.0 indicates perfect discrimination. This example has an AUROC of `r round(auroc, digits)`. The value of the AUROC should be interpreted in the context of the clinical application and rules of thumb for interpreting AUROC values are not universally agreed upon @hondInterpretingAreaReceiver2022. However, a commonly cited guideline is that an AUROC of 0.7–0.8 is considered acceptable, 0.8–0.9 is considered excellent, and above 0.9 is considered outstanding [@hosmerAppliedLogisticRegression2013].
+The AUROC here is interpreted as the probability that a randomly selected participant with the outcome has a higher predicted risk than a randomly selected participant without the outcome. An AUROC of 0.5 indicates no discrimination (equivalent to random guessing), while an AUROC of 1.0 indicates perfect discrimination. This example has an AUROC of `r round(auroc, digits)`. The value of the AUROC should be interpreted in the context of the clinical application and rules of thumb for interpreting AUROC values are not universally agreed upon [@hondInterpretingAreaReceiver2022]. However, a commonly cited guideline is that an AUROC of 0.7–0.8 is considered acceptable, 0.8–0.9 is considered excellent, and above 0.9 is considered outstanding [@hosmerAppliedLogisticRegression2013].
 
 ::: callout-note
 The receiver operating characteristic (ROC) curve is a graphical representation of the model's performance across all possible classification thresholds. It plots the true positive rate (sensitivity) against the false positive rate (1 - specificity). Van Calster et al. [@vancalsterEvaluationPerformanceMeasures2025a] recommend reporting the AUROC and its confidence interval, but not the ROC curve itself, as it is not informative for model evaluation and can be misleading.
@@ -474,7 +521,7 @@ Available calibration software and detailed methodologies are critical for under
 - **Calibration slope:** Estimated as the slope coefficient $\beta_1$ in a logistic regression of the observed outcome on the logit of the predicted risk, with Wald 95% confidence intervals (estimate ± 1.96 × standard error).
 - **Observed-to-Expected (O/E) ratio:** The ratio of observed events $O = \sum y_i$ to expected events $E = \sum p_i$. Under standard Poisson counting assumptions for total events $O$, the standard error on the natural log scale is $\text{SE}(\ln(\text{O/E})) = 1/\sqrt{O}$, yielding a closed-form 95% log-transformed confidence interval $[\text{O/E} \cdot \exp(-1.96/\sqrt{O}),\, \text{O/E} \cdot \exp(1.96/\sqrt{O})]$.
 
-These calibration measures are not essential for model evaluation, but they provide valuable insights into the model's performance. The most comprehensive calibration assessment is a **flexible calibration plot**, which compares observed and predicted risks across the whole range of predicted probabilities using a smooth curve. A well-calibrated model will have points that closely follow the 45-degree line in this plot. Dedicated software for this assessment is available, including methods to account for clustering or to compute calibration curves for survival models in the `CalibrationCurves` R package. The calibration measures and their closed-form 95% confidence intervals are reported in @tbl-calibration and the flexible calibration plot is shown in @fig-calibration which uses a bootstrap based approach for obtaining the confidence intervals @austinBootstrapConfidenceIntervals2014.
+These calibration measures are not essential for model evaluation, but they provide valuable insights into the model's performance. The most comprehensive calibration assessment is a **flexible calibration plot**, which compares observed and predicted risks across the whole range of predicted probabilities using a smooth curve. A well-calibrated model will have points that closely follow the 45-degree line in this plot. Dedicated software for this assessment is available, including methods to account for clustering or to compute calibration curves for survival models in the `CalibrationCurves` R package. The calibration measures and their closed-form 95% confidence intervals are reported in @tbl-calibration and the flexible calibration plot is shown in @fig-calibration which uses a bootstrap based approach for obtaining the confidence intervals [@austinBootstrapConfidenceIntervals2014].
 
 ```{r}
 #| label: tbl-calibration
@@ -516,7 +563,11 @@ calibration_results <- data.frame(
   lower_95 = c(citl_ci[1], slope_ci[1], oe_ci[1]),
   upper_95 = c(citl_ci[2], slope_ci[2], oe_ci[2])
 )
-write.csv(calibration_results, file.path(tables_dir, "calibration_results.csv"), row.names = FALSE)
+write.csv(
+  calibration_results,
+  file.path(tables_dir, "calibration_results.csv"),
+  row.names = FALSE
+)
 format_results_table(
   calibration_results,
   file_name = "calibration_results.html"
@@ -582,7 +633,7 @@ calibration_curve$ggPlot
 calibration_curve_rcs$ggPlot 
 ```
 
-Calibration curves are easy to interpret: the closer the curve is to the diagonal line, the better the calibration. If the curve is above the diagonal, the model underestimates risk; if it is below, the model overestimates risk. In @fig-calibration, the calibration curve is close to the diagonal, but slightly below it, indicating that the model tends to overestimate risk in this validation cohort. This is alligned with the numerical results of calibration intercept and O:E ratio in @tbl-calibration. The confidence interval around the curve provides information about the uncertainty of the calibration estimate at different predicted risk levels.
+Calibration curves are easy to interpret: the closer the curve is to the diagonal line, the better the calibration. If the curve is above the diagonal, the model underestimates risk; if it is below, the model overestimates risk. In @fig-calibration, the calibration curve is close to the diagonal, but slightly below it, indicating that the model tends to overestimate risk in this validation cohort. This is aligned with the numerical results of calibration intercept and O:E ratio in @tbl-calibration. The confidence interval around the curve provides information about the uncertainty of the calibration estimate at different predicted risk levels.
 
 ::: callout-note
 ## Choice of smoother
@@ -592,7 +643,7 @@ The first calibration curve above uses LOESS smoothing and the second uses restr
 
 ### Clinical utility
 
-Decision-curve analysis estimates net benefit across clinically relevant decision thresholds. Decision thresholds are the probability values at which a clinical decision is made. For instance, a decision threshold of 10% means that a patient is treated if the predicted probability of the outcome is 10% or higher. This decision threshold is also realted to the harm of misclassification. The higher the decision threshold, the more conservative the treatment approach. Net benefit quantifies the benefit of the clinical decision based on the predicted probabilities scalled by the harm of misclassification [@vickersDecisionCurveAnalysis2006a,@vickersNetBenefitApproaches2016a]. The default comparison is treating no one and treating everyone. The threshold range should reflect the reasonable decision thresholds in the intended clinical workflow (here we use the whole range for illutrative purposes); net benefit is not meaningful outside that prespecified range. Although confidence intervals can be computed for net benefit, they are of questionable value for decision-making and are not recommended for reporting [@vickersDecisionCurveAnalysis2023]. The decision-curve analysis is shown in @fig-decision-curve.
+Decision-curve analysis estimates net benefit across clinically relevant decision thresholds. Decision thresholds are the probability values at which a clinical decision is made. For instance, a decision threshold of 10% means that a patient is treated if the predicted probability of the outcome is 10% or higher. This decision threshold is also related to the harm of misclassification. The higher the decision threshold, the more conservative the treatment approach. Net benefit quantifies the benefit of the clinical decision based on the predicted probabilities scaled by the harm of misclassification [@vickersDecisionCurveAnalysis2006a; @vickersNetBenefitApproaches2016a]. The default comparison is treating no one and treating everyone. The threshold range should reflect the reasonable decision thresholds in the intended clinical workflow (here we use the whole range for illustrative purposes); net benefit is not meaningful outside that prespecified range. Although confidence intervals can be computed for net benefit, they are of questionable value for decision-making and are not recommended for reporting [@vickersDecisionCurveAnalysis2023]. The decision-curve analysis is shown in @fig-decision-curve.
 
 ```{r}
 #| label: fig-decision-curve
@@ -600,7 +651,11 @@ Decision-curve analysis estimates net benefit across clinically relevant decisio
 #| fig-alt: "Net benefit of the model, treat-all and treat-none strategies across threshold probabilities."
 #| code-summary: "Show decision-curve analysis"
 #| cache: false
-thresholds <- seq(0.01, 0.99, by = 0.01)
+thresholds <- seq(
+  params$threshold_min,
+  params$threshold_max,
+  by = params$threshold_step
+)
 dca_results <- dca(
   outcome ~ predicted_prob,
   data = validation_data,
@@ -617,11 +672,16 @@ decision_curve <- dca_results |>
     treat_none = none,
     treat_all = all
   )
-write.csv(decision_curve, file.path(tables_dir, "decision_curve_results.csv"), row.names = FALSE)
+write.csv(
+  decision_curve,
+  file.path(tables_dir, "decision_curve_results.csv"),
+  row.names = FALSE
+)
 
 p_decision_curve <- plot(dca_results, smooth = TRUE) +
   labs(x = "Threshold probability", y = "Net benefit") +
-  theme_classic() + scale_color_manual(values = c("#F8766D", "#00BA38",primary_color)) 
+  theme_classic() +
+  scale_color_manual(values = c("#F8766D", "#00BA38", primary_color)) 
 
 ggsave(
   file.path(figures_dir, "decision_curve.png"),
@@ -633,7 +693,7 @@ ggsave(
 p_decision_curve 
 ```
 
-When the model's net benefit curve is above the treat-all and treat-none strategies, it indicates that using the model to guide clinical decisions provides a higher net benefit than either of those default strategies. The range of threshold probabilities where the model's net benefit is superior to both default strategies represents the clinically useful range for decision-making. If there is similar model or test, consider plotting the net benefit of that model or test in the same figure for comparison @vickersNetBenefitApproaches2016a.
+When the model's net benefit curve is above the treat-all and treat-none strategies, it indicates that using the model to guide clinical decisions provides a higher net benefit than either of those default strategies. The range of threshold probabilities where the model's net benefit is superior to both default strategies represents the clinically useful range for decision-making. If there is similar model or test, consider plotting the net benefit of that model or test in the same figure for comparison [@vickersNetBenefitApproaches2016a].
 
 ```{=html}
 <!-- ### Exported validation artifacts
@@ -643,7 +703,7 @@ The following files preserve the processed validation predictions, summary estim
 
 ## Synthetic data for sharing
 
-One issue that prevents model validators from sharing their code is knowing that the results will not be reproducible because the data cannot be shared. This is a common problem in clinical research, where patient-level data are often sensitive and cannot be shared due to privacy concerns. To address this issue, we provide a method for generating synthetic data that can be shared without compromising patient privacy. The synthetic data are generated to closely resemble the original validation dataset in terms of key performance metrics, while ensuring that no individual participant's data can be identified. Another way of allowing reproducibility is to provide the scienitfic comunity only with outcomes and predicted probabilities, which are not considered sensitive data. However, make sure that the predicted probabilities are not precise enough to allow re-identification of the participants. When participant-level validation data cannot be shared, the following section creates a synthetic validation cohort using the synthpop approach @nowokSynthpopBespokeCreation2016a. The outcome is generated with logistic regression conditional on the synthesized predicted probability, while the predicted probability is synthesized with a rank-preserving continuous model. Several synthetic candidates are generated and the candidate closest to the observed AUROC, calibration slope and intercept, and event rate is retained. Because the rank-preserving synthesis can reuse observed predicted values, any synthetic record whose predicted probability equals that of an observed participant is slightly perturbed on the logit scale, and it is verified that no synthetic record is identical to an observed one. This is a safeguard against exact copies only; it does not protect against near-duplicates or other disclosure risks. Candidate selection calculates the weighted distance across performance metrics: $$\text{Distance} = \sum_{k} \left(\frac{\text{Candidate}_k - \text{Target}_k}{w_k}\right)^2$$ The scaling denominators $w = (0.02, 0.10, 0.10, 0.02)$ reflect substantively comparable and clinically negligible tolerance intervals across metrics operating on different numerical scales: 0.02 represents a 2-percentage-point change in bounded metrics (AUROC and overall event rate), while 0.10 represents a modest variation for regression-based calibration parameters (intercept and slope on the logit scale). By standardising deviations by these clinically meaningful units, no single metric dominates candidate selection simply due to its baseline scale.
+One issue that prevents model validators from sharing their code is knowing that the results will not be reproducible because the data cannot be shared. This is a common problem in clinical research, where patient-level data are often sensitive and cannot be shared due to privacy concerns. To address this issue, we provide a method for generating synthetic data that can be shared without compromising patient privacy. The synthetic data are generated to closely resemble the original validation dataset in terms of key performance metrics, while ensuring that no individual participant's data can be identified. Another way of allowing reproducibility is to provide the scientific community only with outcomes and predicted probabilities, which are not considered sensitive data. However, make sure that the predicted probabilities are not precise enough to allow re-identification of the participants. When participant-level validation data cannot be shared, the following section creates a synthetic validation cohort using the synthpop approach [@nowokSynthpopBespokeCreation2016a]. The outcome is generated with logistic regression conditional on the synthesized predicted probability, while the predicted probability is synthesized with a rank-preserving continuous model. Several synthetic candidates are generated and the candidate closest to the observed AUROC, calibration slope and intercept, and event rate is retained. Because the rank-preserving synthesis can reuse observed predicted values, any synthetic record whose predicted probability equals that of an observed participant is slightly perturbed on the logit scale, and it is verified that no synthetic record is identical to an observed one. This is a safeguard against exact copies only; it does not protect against near-duplicates or other disclosure risks. Candidate selection calculates the weighted distance across performance metrics: $$\text{Distance} = \sum_{k} \left(\frac{\text{Candidate}_k - \text{Target}_k}{w_k}\right)^2$$ The scaling denominators $w = (0.02, 0.10, 0.10, 0.02)$ reflect substantively comparable and clinically negligible tolerance intervals across metrics operating on different numerical scales: 0.02 represents a 2-percentage-point change in bounded metrics (AUROC and overall event rate), while 0.10 represents a modest variation for regression-based calibration parameters (intercept and slope on the logit scale). By standardising deviations by these clinically meaningful units, no single metric dominates candidate selection simply due to its baseline scale.
 
 This synthetic dataset is suitable for demonstrating the analysis and allowing the scientific community to reproduce the results. It is not a privacy guarantee, should not be presented as real participant data. A formal disclosure-risk assessment is required before sharing synthetic data for a specific project.
 
@@ -654,7 +714,7 @@ This synthetic dataset is suitable for demonstrating the analysis and allowing t
 #| cache: true
 set.seed(analysis_seeds[["synthetic_data"]])
 synthetic_sample_size <- sample_size
-synthetic_replicates <- 100
+synthetic_replicates <- params$synthetic_replicates
 
 performance_from_data <- function(data) {
   candidate_roc <- roc(data$outcome, data$predicted_prob, quiet = TRUE)
@@ -716,7 +776,10 @@ prepare_synthetic_data <- function(data) {
   data |>
     transmute(
       outcome = as.numeric(as.character(outcome)),
-      predicted_prob = pmin(pmax(as.numeric(predicted_prob), .Machine$double.eps), 1 - .Machine$double.eps)
+      predicted_prob = pmin(
+        pmax(as.numeric(predicted_prob), .Machine$double.eps),
+        1 - .Machine$double.eps
+      )
     ) |>
     mutate(logit_prediction = qlogis(predicted_prob)) |>
     remove_observed_matches()
@@ -742,7 +805,12 @@ best_candidate <- synthetic_candidates[[which.min(
 synthetic_data <- best_candidate$data
 stopifnot(!any(synthetic_data$predicted_prob %in% observed_predictions))
 synthetic_performance <- best_candidate$performance
-write.csv(mutate(synthetic_data, predicted_prob = round(predicted_prob, 4)), file.path(process_data_dir, "synthetic_validation_data.csv"), row.names = FALSE)
+write.csv(
+  synthetic_data[, c("outcome", "predicted_prob")] |>
+    mutate(predicted_prob = round(predicted_prob, 4)),
+  file.path(process_data_dir, "synthetic_validation_data.csv"),
+  row.names = FALSE
+)
 write.csv(
   data.frame(
     measure = names(target_performance),
@@ -791,7 +859,9 @@ synthetic_distribution_plot <- ggplot(
     x = "Predicted probability",
     y = "Density"
   ) +
-  theme_classic()+ scale_color_manual(values = c(primary_color, secondary_color)) + scale_fill_manual(values = c(primary_color, secondary_color))
+  theme_classic() +
+  scale_color_manual(values = c(primary_color, secondary_color)) +
+  scale_fill_manual(values = c(primary_color, secondary_color))
 
 ggsave(
   file.path(figures_dir, "synthetic_distribution.png"),
@@ -892,7 +962,11 @@ dca_comparison <- bind_rows(
   mutate(
     strategy = factor(strategy, levels = c("Model", "Treat all", "Treat none")),
     curve = factor(
-      if_else(strategy == "Model", paste0("Model (", tolower(dataset), ")"), as.character(strategy)),
+      if_else(
+        strategy == "Model",
+        paste0("Model (", tolower(dataset), ")"),
+        as.character(strategy)
+      ),
       levels = c("Model (observed)", "Model (synthetic)", "Treat all", "Treat none")
     )
   )
@@ -930,12 +1004,38 @@ synthetic_dca_plot
 #| tbl-cap: "Summary of the validation cohort"
 #| code-summary: "Show result-export code"
 #| cache: false
-write.csv(mutate(validation_data, predicted_prob = round(predicted_prob, 4)), file.path(process_data_dir, "validation_predictions_used.csv"), row.names = FALSE)
-write.csv(discrimination_results, file.path(tables_dir, "discrimination_results.csv"), row.names = FALSE)
-write.csv(calibration_results, file.path(tables_dir, "calibration_results.csv"), row.names = FALSE)
-write.csv(decision_curve, file.path(tables_dir, "decision_curve_results.csv"), row.names = FALSE)
-write.csv(mutate(synthetic_data, predicted_prob = round(predicted_prob, 4)), file.path(process_data_dir, "synthetic_validation_data.csv"), row.names = FALSE)
-write.csv(synthetic_comparison, file.path(tables_dir, "synthetic_performance_comparison.csv"), row.names = FALSE)
+write.csv(
+  validation_data[, c("outcome", "predicted_prob")] |>
+    mutate(predicted_prob = round(predicted_prob, 4)),
+  file.path(process_data_dir, "validation_predictions_used.csv"),
+  row.names = FALSE
+)
+write.csv(
+  discrimination_results,
+  file.path(tables_dir, "discrimination_results.csv"),
+  row.names = FALSE
+)
+write.csv(
+  calibration_results,
+  file.path(tables_dir, "calibration_results.csv"),
+  row.names = FALSE
+)
+write.csv(
+  decision_curve,
+  file.path(tables_dir, "decision_curve_results.csv"),
+  row.names = FALSE
+)
+write.csv(
+  synthetic_data[, c("outcome", "predicted_prob")] |>
+    mutate(predicted_prob = round(predicted_prob, 4)),
+  file.path(process_data_dir, "synthetic_validation_data.csv"),
+  row.names = FALSE
+)
+write.csv(
+  synthetic_comparison,
+  file.path(tables_dir, "synthetic_performance_comparison.csv"),
+  row.names = FALSE
+)
 
 cohort_summary <- data.frame(
   sample_size = sample_size,
@@ -943,7 +1043,11 @@ cohort_summary <- data.frame(
   non_events = sum(validation_data$outcome == 0),
   observed_event_rate = event_rate
 )
-write.csv(cohort_summary, file.path(tables_dir, "cohort_summary.csv"), row.names = FALSE)
+write.csv(
+  cohort_summary,
+  file.path(tables_dir, "cohort_summary.csv"),
+  row.names = FALSE
+)
 format_results_table(
   cohort_summary,
   file_name = "cohort_summary.html",
@@ -1031,32 +1135,38 @@ The code creates a folder (`manuscript_reproducible/`) that collects everything 
 #| cache: false
 bundle_dir <- "manuscript_reproducible"
 unlink(bundle_dir, recursive = TRUE)
+figure_files <- c(
+  "risk_distribution.png", "risk_distribution_violin.png",
+  "calibration.png", "calibration2.png", "decision_curve.png"
+)
+table_files <- c(
+  "cohort_summary.csv", "cohort_summary.html",
+  "discrimination_results.csv", "discrimination_results.html",
+  "calibration_results.csv", "calibration_results.html",
+  "decision_curve_results.csv"
+)
 bundle_files <- c(
-  "data/validation_predictions_used.csv" = file.path(process_data_dir, "validation_predictions_used.csv"),
-  "data/synthetic_validation_data.csv" = file.path(process_data_dir, "synthetic_validation_data.csv"),
-  setNames(
-    file.path(figures_dir, c("risk_distribution.png", "risk_distribution_violin.png",
-                             "calibration.png", "calibration2.png", "decision_curve.png")),
-    file.path("figures", c("risk_distribution.png", "risk_distribution_violin.png",
-                           "calibration.png", "calibration2.png", "decision_curve.png"))
+  "data/validation_predictions_used.csv" = file.path(
+    process_data_dir, "validation_predictions_used.csv"
+  ),
+  "data/synthetic_validation_data.csv" = file.path(
+    process_data_dir, "synthetic_validation_data.csv"
   ),
   setNames(
-    file.path(tables_dir, c(
-      "cohort_summary.csv", "cohort_summary.html",
-      "discrimination_results.csv", "discrimination_results.html",
-      "calibration_results.csv", "calibration_results.html",
-      "decision_curve_results.csv"
-    )),
-    file.path("tables", c(
-      "cohort_summary.csv", "cohort_summary.html",
-      "discrimination_results.csv", "discrimination_results.html",
-      "calibration_results.csv", "calibration_results.html",
-      "decision_curve_results.csv"
-    ))
+    file.path(figures_dir, figure_files),
+    file.path("figures", figure_files)
+  ),
+  setNames(
+    file.path(tables_dir, table_files),
+    file.path("tables", table_files)
   )
 )
 for (target in names(bundle_files)) {
-  dir.create(file.path(bundle_dir, dirname(target)), recursive = TRUE, showWarnings = FALSE)
+  dir.create(
+    file.path(bundle_dir, dirname(target)),
+    recursive = TRUE,
+    showWarnings = FALSE
+  )
   stopifnot(file.copy(bundle_files[[target]], file.path(bundle_dir, target)))
 }
 
@@ -1067,13 +1177,19 @@ tree_lines <- function(path, prefix = "") {
     last <- i == length(entries)
     line <- paste0(prefix, if (last) "└── " else "├── ", basename(entries[i]))
     if (dir.exists(entries[i])) {
-      c(line, tree_lines(entries[i], paste0(prefix, if (last) "    " else "│   ")))
+      next_prefix <- paste0(prefix, if (last) "    " else "│   ")
+      c(line, tree_lines(entries[i], next_prefix))
     } else {
       line
     }
   }))
 }
-cat("```text\n", paste(c(paste0(bundle_dir, "/"), tree_lines(bundle_dir)), collapse = "\n"), "\n```\n", sep = "")
+cat(
+  "```text\n",
+  paste(c(paste0(bundle_dir, "/"), tree_lines(bundle_dir)), collapse = "\n"),
+  "\n```\n",
+  sep = ""
+)
 ```
 
 ```{r}
@@ -1104,7 +1220,7 @@ data.frame(
 ::: {#refs}
 :::
 
-<!-- ## Appendix {.appendix}
+## Appendix {.appendix}
 
 ### Session information
 
@@ -1115,4 +1231,4 @@ data.frame(
 #| cache: false
 sessionInfo()
 ```
-::: -->
+:::

@@ -26,5 +26,4 @@ template_validation_workflow.html
 __pycache__/
 .DS_Store
 Thumbs.db
-STATUS.md
 2026XXXX_Repro.bib

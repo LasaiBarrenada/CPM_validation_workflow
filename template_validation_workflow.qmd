@@ -27,6 +27,7 @@ format:
     theme: journal
     toc: true
     code-fold: true
+    code-overflow: wrap
     embed-resources: true
 execute:
   echo: true
@@ -54,7 +55,17 @@ To use this template with your own data:
 [Quarto](https://quarto.org/docs/get-started/) must be installed first (RStudio ships with a copy; otherwise download it from <https://quarto.org/docs/get-started/>), and the `quarto` R package is needed for the call below (`install.packages("quarto")`). Run this in R or RStudio from the project folder. A file dialog asks which validation CSV to use, and the whole report is then generated from that file (set `generate_synthetic_data = FALSE` to skip the synthetic copy):
 
 ```r
-quarto::quarto_render("template_validation_workflow.qmd", execute_params = list(data_path = file.choose(), use_file_chooser = FALSE, generate_synthetic_data = TRUE)); message("Done. Report: ", normalizePath("template_validation_workflow.html"), "\nResults (data, figures, tables): ", normalizePath("validation_reproducible"))
+quarto::quarto_render(
+  "template_validation_workflow.qmd",
+  execute_params = list(
+    data_path = file.choose(),
+    use_file_chooser = FALSE,
+    generate_synthetic_data = TRUE
+  )
+); message(
+  "Done. Report: ", normalizePath("template_validation_workflow.html"),
+  "\nResults (data, figures, tables): ", normalizePath("validation_reproducible")
+)
 ```
 
 Here `use_file_chooser = FALSE` because the file has already been chosen by `file.choose()` and passed as `data_path`. When the render finishes, the runner prints the full paths of the HTML report and of the `validation_reproducible/` results folder (data, figures and tables). All other decisions (`digits`, `threshold_min`, `threshold_max`, `threshold_step`, `synthetic_replicates`, `synthetic_seed`) are parameters in the YAML header and can be added to the same `execute_params` list.
@@ -135,7 +146,7 @@ format_results_table <- function(
 # --- Data Path Configuration ---
 # All user decisions are Quarto parameters (see `params:` in the YAML header);
 # override them with e.g. `quarto render -P data_path:process_data/my.csv`.
-# Set `use_file_chooser: true` to pick the file in a dialog when running interactively.
+# Set `use_file_chooser: true` to pick the file in a dialog when interactive.
 data_path <- params$data_path
 use_file_chooser <- isTRUE(params$use_file_chooser)
 
@@ -144,7 +155,10 @@ if (use_file_chooser && interactive()) {
 }
 
 if (!file.exists(data_path)) {
-  stop("Validation data file not found at: ", data_path, "\nPlease check the path or place your file in process_data/.")
+  stop(
+    "Validation data file not found at: ", data_path,
+    "\nPlease check the path or place your file in process_data/."
+  )
 }
 
 raw_data <- read.csv(data_path, stringsAsFactors = FALSE, check.names = FALSE)
@@ -160,7 +174,10 @@ find_column <- function(candidates, label) {
     )
   }
   if (length(matches) > 1) {
-    stop("More than one possible ", label, " column was found: ", paste(names(raw_data)[matches], collapse = ", "))
+    stop(
+      "More than one possible ", label, " column was found: ",
+      paste(names(raw_data)[matches], collapse = ", ")
+    )
   }
   matches
 }
@@ -170,7 +187,10 @@ outcome_column <- find_column(
   "outcome"
 )
 probability_column <- find_column(
-  c("predictedprob", "p", "risk", "prediction", "predictedrisk", "probability", "predictedprobability"),
+  c(
+    "predictedprob", "p", "risk", "prediction",
+    "predictedrisk", "probability", "predictedprobability"
+  ),
   "predicted probability"
 )
 if (outcome_column == probability_column) {
@@ -198,14 +218,18 @@ if (!all(validation_data$outcome %in% c(0, 1))) {
   stop("outcome must contain only 0 and 1.")
 }
 
-# Bound extreme predicted probabilities to avoid numerical errors in logit transformation (e.g. tree-based models)
+# Bound extreme predicted probabilities to avoid numerical errors in
+# logit transformation (e.g. tree-based models)
 eps_prob <- 1e-4
 if (any(validation_data$predicted_prob <= 0 | validation_data$predicted_prob >= 1)) {
   warning(
     "Some predicted probabilities were outside (0, 1). Bounding values to [",
     eps_prob, ", ", 1 - eps_prob, "] to enable logit transformation."
   )
-  validation_data$predicted_prob <- pmin(pmax(validation_data$predicted_prob, eps_prob), 1 - eps_prob)
+  validation_data$predicted_prob <- pmin(
+    pmax(validation_data$predicted_prob, eps_prob),
+    1 - eps_prob
+  )
 }
 
 if (length(unique(validation_data$outcome)) < 2) {
@@ -242,7 +266,11 @@ cohort_summary <- data.frame(
   non_events = sum(validation_data$outcome == 0),
   observed_event_rate = event_rate
 )
-write.csv(cohort_summary, file.path(tables_dir, "cohort_summary.csv"), row.names = FALSE)
+write.csv(
+  cohort_summary,
+  file.path(tables_dir, "cohort_summary.csv"),
+  row.names = FALSE
+)
 format_results_table(
   cohort_summary,
   file_name = "cohort_summary.html",
@@ -269,7 +297,8 @@ predictor_data <- raw_data[, -c(outcome_column, probability_column), drop = FALS
 if (ncol(predictor_data) > 0) {
   gtsummary::tbl_summary(
     predictor_data,
-    statistic = gtsummary::all_continuous() ~ c("{median} ({p25}, {p75}) [{min}, {max}]")
+    statistic = gtsummary::all_continuous() ~
+      c("{median} ({p25}, {p75}) [{min}, {max}]")
   )
 } else {
   cat("No predictor columns were provided in the input file.")
@@ -309,7 +338,9 @@ risk_density_plot <- ggplot(
     fill = "Observed outcome",
     colour = "Observed outcome"
   ) +
-  theme_classic() + scale_color_manual(values = c(primary_color, secondary_color)) + scale_fill_manual(values = c(primary_color, secondary_color))
+  theme_classic() +
+  scale_color_manual(values = c(primary_color, secondary_color)) +
+  scale_fill_manual(values = c(primary_color, secondary_color))
 
 risk_violin_plot <- ggplot(
   risk_distribution_data,
@@ -329,7 +360,9 @@ risk_violin_plot <- ggplot(
     y = "Predicted risk",
     fill = "Observed outcome"
   ) +
-  theme_classic() + scale_color_manual(values = c(primary_color, secondary_color)) + scale_fill_manual(values = c(primary_color, secondary_color))
+  theme_classic() +
+  scale_color_manual(values = c(primary_color, secondary_color)) +
+  scale_fill_manual(values = c(primary_color, secondary_color))
 
 ggsave(
   file.path(figures_dir, "risk_distribution.png"),
@@ -356,7 +389,11 @@ print(risk_violin_plot)
 #| tbl-cap: "Discrimination performance"
 #| code-summary: "Show discrimination analysis"
 
-roc_obj <- roc(validation_data$outcome, validation_data$predicted_prob, quiet = TRUE)
+roc_obj <- roc(
+  validation_data$outcome,
+  validation_data$predicted_prob,
+  quiet = TRUE
+)
 auroc <- as.numeric(auc(roc_obj))
 auroc_ci <- as.numeric(ci.auc(roc_obj, method = "delong"))
 
@@ -366,7 +403,11 @@ discrimination_results <- data.frame(
   lower_95 = auroc_ci[1],
   upper_95 = auroc_ci[3]
 )
-write.csv(discrimination_results, file.path(tables_dir, "discrimination_results.csv"), row.names = FALSE)
+write.csv(
+  discrimination_results,
+  file.path(tables_dir, "discrimination_results.csv"),
+  row.names = FALSE
+)
 format_results_table(
   discrimination_results,
   file_name = "discrimination_results.html"
@@ -419,7 +460,11 @@ calibration_results <- data.frame(
   lower_95 = c(citl_ci[1], slope_ci[1], oe_ci[1]),
   upper_95 = c(citl_ci[2], slope_ci[2], oe_ci[2])
 )
-write.csv(calibration_results, file.path(tables_dir, "calibration_results.csv"), row.names = FALSE)
+write.csv(
+  calibration_results,
+  file.path(tables_dir, "calibration_results.csv"),
+  row.names = FALSE
+)
 format_results_table(
   calibration_results,
   file_name = "calibration_results.html"
@@ -492,7 +537,11 @@ Set the parameters `threshold_min`, `threshold_max` and `threshold_step` to the 
 #| fig-alt: "Net benefit across probability thresholds for the model, treat-all strategy, and treat-none strategy."
 #| code-summary: "Show decision curve analysis"
 
-thresholds <- seq(params$threshold_min, params$threshold_max, by = params$threshold_step)
+thresholds <- seq(
+  params$threshold_min,
+  params$threshold_max,
+  by = params$threshold_step
+)
 
 dca_results <- dcurves::dca(
   outcome ~ predicted_prob,
@@ -512,11 +561,16 @@ decision_curve <- dca_results |>
     treat_all = all
   )
 
-write.csv(decision_curve, file.path(tables_dir, "decision_curve_results.csv"), row.names = FALSE)
+write.csv(
+  decision_curve,
+  file.path(tables_dir, "decision_curve_results.csv"),
+  row.names = FALSE
+)
 
 p_decision_curve <- plot(dca_results, smooth = TRUE) +
   labs(x = "Threshold probability", y = "Net benefit") +
-  theme_classic() + scale_color_manual(values = c("#F8766D", "#00BA38", primary_color))
+  theme_classic() +
+  scale_color_manual(values = c("#F8766D", "#00BA38", primary_color))
 
 ggsave(
   file.path(figures_dir, "decision_curve.png"),
@@ -544,9 +598,15 @@ set.seed(analysis_seeds[["synthetic_data"]])
 synthetic_replicates <- params$synthetic_replicates
 
 performance_from_data <- function(data) {
-  calibration_fit <- glm(outcome ~ logit_prediction, data = data, family = binomial())
+  calibration_fit <- glm(
+    outcome ~ logit_prediction,
+    data = data,
+    family = binomial()
+  )
   c(
-    auroc = as.numeric(auc(roc(data$outcome, data$predicted_prob, quiet = TRUE))),
+    auroc = as.numeric(
+      auc(roc(data$outcome, data$predicted_prob, quiet = TRUE))
+    ),
     calibration_intercept = unname(coef(calibration_fit)[1]),
     calibration_slope = unname(coef(calibration_fit)[2]),
     event_rate = mean(data$outcome)
@@ -566,15 +626,18 @@ synthpop_result <- synthpop::syn(
   seed = analysis_seeds[["synthetic_data"]]
 )
 
-# The rank-preserving synthesis reuses observed predicted values; any synthetic record
-# equal to an observed one is jittered on the logit scale (exact copies only, not a
-# protection against near-duplicates or other disclosure risks).
+# The rank-preserving synthesis reuses observed predicted values; any synthetic
+# record equal to an observed one is jittered on the logit scale (exact copies
+# only, not a protection against near-duplicates or other disclosure risks).
 observed_predictions <- validation_data$predicted_prob
 prepare_synthetic_data <- function(data, jitter_sd = 0.01, max_iterations = 100) {
   data <- data |>
     transmute(
       outcome = as.numeric(as.character(outcome)),
-      predicted_prob = pmin(pmax(as.numeric(predicted_prob), eps_prob), 1 - eps_prob)
+      predicted_prob = pmin(
+        pmax(as.numeric(predicted_prob), eps_prob),
+        1 - eps_prob
+      )
     ) |>
     mutate(logit_prediction = qlogis(predicted_prob))
   for (iteration in seq_len(max_iterations)) {
@@ -595,7 +658,9 @@ synthetic_candidates <- lapply(seq_len(synthetic_replicates), function(i) {
   list(
     data = candidate,
     performance = performance,
-    distance = sum(((performance - target_performance) / c(0.02, 0.10, 0.10, 0.02))^2)
+    distance = sum(
+      ((performance - target_performance) / c(0.02, 0.10, 0.10, 0.02))^2
+    )
   )
 })
 best_candidate <- synthetic_candidates[[which.min(
@@ -615,9 +680,20 @@ synthetic_comparison <- data.frame(
   observed = unname(target_performance),
   synthetic = unname(best_candidate$performance)
 )
-write.csv(synthetic_comparison, file.path(tables_dir, "synthetic_performance_comparison.csv"), row.names = FALSE)
-format_results_table(synthetic_comparison, file_name = "synthetic_performance_comparison.html") |>
-  cols_label(measure = "Measure", observed = "Observed", synthetic = "Synthetic")
+write.csv(
+  synthetic_comparison,
+  file.path(tables_dir, "synthetic_performance_comparison.csv"),
+  row.names = FALSE
+)
+format_results_table(
+  synthetic_comparison,
+  file_name = "synthetic_performance_comparison.html"
+) |>
+  cols_label(
+    measure = "Measure",
+    observed = "Observed",
+    synthetic = "Synthetic"
+  )
 ```
 
 ```{r}
@@ -659,12 +735,19 @@ All results of this validation are collected in the folder `validation_reproduci
 #| code-summary: "Show code that builds and lists the validation_reproducible folder"
 #| output: asis
 
-write.csv(validation_data[, c("outcome", "predicted_prob")] |> mutate(predicted_prob = round(predicted_prob, 4)), file.path(process_data_dir, "validation_predictions_used.csv"), row.names = FALSE)
+write.csv(
+  validation_data[, c("outcome", "predicted_prob")] |>
+    mutate(predicted_prob = round(predicted_prob, 4)),
+  file.path(process_data_dir, "validation_predictions_used.csv"),
+  row.names = FALSE
+)
 
 bundle_dir <- "validation_reproducible"
 unlink(bundle_dir, recursive = TRUE)
-figure_files <- c("risk_distribution.png", "risk_distribution_violin.png",
-                  "calibration.png", "calibration2.png", "decision_curve.png")
+figure_files <- c(
+  "risk_distribution.png", "risk_distribution_violin.png",
+  "calibration.png", "calibration2.png", "decision_curve.png"
+)
 table_files <- c(
   "cohort_summary.csv", "cohort_summary.html",
   "discrimination_results.csv", "discrimination_results.html",
@@ -675,15 +758,32 @@ data_files <- c("validation_predictions_used.csv")
 if (isTRUE(params$generate_synthetic_data)) {
   data_files <- c(data_files, "synthetic_validation_data.csv")
   figure_files <- c(figure_files, "synthetic_distribution.png")
-  table_files <- c(table_files, "synthetic_performance_comparison.csv", "synthetic_performance_comparison.html")
+  table_files <- c(
+    table_files,
+    "synthetic_performance_comparison.csv",
+    "synthetic_performance_comparison.html"
+  )
 }
 bundle_files <- c(
-  setNames(file.path(process_data_dir, data_files), file.path("data", data_files)),
-  setNames(file.path(figures_dir, figure_files), file.path("figures", figure_files)),
-  setNames(file.path(tables_dir, table_files), file.path("tables", table_files))
+  setNames(
+    file.path(process_data_dir, data_files),
+    file.path("data", data_files)
+  ),
+  setNames(
+    file.path(figures_dir, figure_files),
+    file.path("figures", figure_files)
+  ),
+  setNames(
+    file.path(tables_dir, table_files),
+    file.path("tables", table_files)
+  )
 )
 for (target in names(bundle_files)) {
-  dir.create(file.path(bundle_dir, dirname(target)), recursive = TRUE, showWarnings = FALSE)
+  dir.create(
+    file.path(bundle_dir, dirname(target)),
+    recursive = TRUE,
+    showWarnings = FALSE
+  )
   stopifnot(file.copy(bundle_files[[target]], file.path(bundle_dir, target)))
 }
 
@@ -694,13 +794,19 @@ tree_lines <- function(path, prefix = "") {
     last <- i == length(entries)
     line <- paste0(prefix, if (last) "└── " else "├── ", basename(entries[i]))
     if (dir.exists(entries[i])) {
-      c(line, tree_lines(entries[i], paste0(prefix, if (last) "    " else "│   ")))
+      next_prefix <- paste0(prefix, if (last) "    " else "│   ")
+      c(line, tree_lines(entries[i], next_prefix))
     } else {
       line
     }
   }))
 }
-cat("```text\n", paste(c(paste0(bundle_dir, "/"), tree_lines(bundle_dir)), collapse = "\n"), "\n```\n", sep = "")
+cat(
+  "```text\n",
+  paste(c(paste0(bundle_dir, "/"), tree_lines(bundle_dir)), collapse = "\n"),
+  "\n```\n",
+  sep = ""
+)
 ```
 
 ## Appendix {.appendix}

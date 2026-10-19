@@ -42,6 +42,7 @@ install.packages(c(
   "dplyr",
   "ggplot2",
   "gt",
+  "gtsummary",
   "dcurves",
   "CalibrationCurves",
   "synthpop",
@@ -98,7 +99,17 @@ If you want to validate your own clinical prediction model on your dataset:
 
    **One-line runner** (needs [Quarto](https://quarto.org/docs/get-started/) installed, and `install.packages("quarto")` in R). It opens a dialog to choose the CSV, runs everything, and prints where the report and results are stored:
    ```r
-   quarto::quarto_render("template_validation_workflow.qmd", execute_params = list(data_path = file.choose(), use_file_chooser = FALSE, generate_synthetic_data = TRUE)); message("Done. Report: ", normalizePath("template_validation_workflow.html"), "\nResults (data, figures, tables): ", normalizePath("validation_reproducible"))
+   quarto::quarto_render(
+     "template_validation_workflow.qmd",
+     execute_params = list(
+       data_path = file.choose(),
+       use_file_chooser = FALSE,
+       generate_synthetic_data = TRUE
+     )
+   ); message(
+     "Done. Report: ", normalizePath("template_validation_workflow.html"),
+     "\nResults (data, figures, tables): ", normalizePath("validation_reproducible")
+   )
    ```
    Set `generate_synthetic_data = FALSE` to skip the synthetic copy.
 4. **Understand the automatic input checks** (the run stops with an informative error if they fail):
