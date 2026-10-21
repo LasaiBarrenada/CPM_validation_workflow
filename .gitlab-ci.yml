@@ -39,6 +39,15 @@ render-article:
   script:
     - *setup
     - quarto install tinytex --no-prompt
+    # Quarto's automatic LaTeX package installation fails to resolve luatexbase.sty
+    # in the clean image, so install it (and its dependencies) up front.
+    - |
+      TLMGR="$(find "$HOME" /opt /usr/local -type f -name tlmgr -path '*bin*' 2>/dev/null | head -n 1)"
+      echo "Using tlmgr: $TLMGR"
+      test -n "$TLMGR"
+      "$TLMGR" update --self || true
+      "$TLMGR" install luatexbase ctablestack fvextra lineno
+      kpsewhich luatexbase.sty || "$(dirname "$TLMGR")/kpsewhich" luatexbase.sty
     - Rscript -e 'renv::restore(prompt = FALSE)'
     # Entry point: renders HTML and PDF with --cache-refresh.
     - Rscript run_all.R
