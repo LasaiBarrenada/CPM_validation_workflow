@@ -26,7 +26,7 @@ params:
   synthetic_seed: 20261016
 lightbox: auto
 abstract: |
-  Before a prediction model can be safely used in clinical practice, it requires external validation. However, this is rarely performed, and when it is, it often lacks the required key performance measures. This is especially worrisome given that the procedures for external validation are similar across models and can be easily implemented in a reproducible manner. To mitigate this problem, we present a single document that validates a binary clinical prediction model using a user-specified dataset consisting on a binary outcome and predicted risks. The workflow checks the input data and generates the minimum required visualizations and statistics to assess the model's performance. This includes (1) visualization of the predicted-risk distributions by outcome, (2) discrimination (AUROC),  (3) calibration (flexible calibration plot), and (4) clinical utility (decision-curve analysis). The workflow also provides a reproducibility suite to ensure the validation can be replicated by others. When patient data cannot be shared for privacy reasons, the document illustrates how a synthetic dataset can be generated using the synthpop R package and shared with others. The template should be seen as educational and minimal, and we recommend using it in conjunction with recommended guidelines, such as TRIPOD+AI and PROBAST+AI. 
+  Before a prediction model can be safely used in clinical practice, it requires external validation. However, this is rarely performed, and when it is, it often lacks the desired key performance measures. This is especially worrisome given that the procedures for external validation are similar across models and can be easily implemented in a reproducible manner. To mitigate this problem, we present a single document that validates a binary clinical prediction model using a user-specified dataset consisting on a binary outcome and predicted risks. The workflow checks the input data and generates the minimum required visualizations and statistics to assess the model's performance. This includes (1) visualization of the predicted-risk distributions by outcome, (2) discrimination (AUROC),  (3) calibration (flexible calibration plot), and (4) clinical utility (decision-curve analysis). The workflow also provides a reproducibility suite to ensure the validation can be replicated by others. When patient data cannot be shared for privacy reasons, the document illustrates how a synthetic dataset can be generated using the synthpop R package and shared with others. The template should be seen as educational and minimal, and we recommend using it in conjunction with recommended guidelines, such as TRIPOD+AI and PROBAST+AI. 
 keywords:
   - clinical prediction models
   - external validation
@@ -391,17 +391,18 @@ Additional performance measures, such as the Brier score, sensitivity and specif
 
 ### Distribution of predicted risks
 
-Before summarising discrimination, we inspect the predicted-risk density curves and side-by-side violin plots for patients with and without the outcome. The distributions are shown in @fig-risk-distribution. They both present the same information, so the user should decide. Good discrimination is reflected by separation between these distributions, although the degree of overlap should be interpreted alongside the AUROC and calibration results.
+Before summarising discrimination, we inspect mirrored count histograms, with outcome 0 above and outcome 1 below the shared horizontal axis, and side-by-side violin plots of predicted risk by outcome. The distributions are shown in @fig-risk-distribution. They both present the same information, so the user should decide. Good discrimination is reflected by separation between these distributions, although the degree of overlap should be interpreted alongside the AUROC and calibration results.
 
 ```{r}
 #| label: fig-risk-distribution
-#| fig-cap: "Predicted-risk density curves and violin plots by observed outcome; points show individual participants."
+#| fig-cap: "Mirrored predicted-risk count histogram, with outcome 0 above and outcome 1 below the shared axis, and violin plots by observed outcome."
+#| fig-alt: "A count histogram on one shared axis, with outcome 0 bars extending upward and outcome 1 bars extending downward; violin plots show individual participant values."
 #| code-summary: "Show predicted-risk distribution code"
 #| cache: false
 #| fig-show: hold
 #| layout-ncol: 2
 #| fig-subcap:
-#|   - "Predicted-risk density by observed outcome"
+#|   - "Mirrored predicted-risk count histogram by observed outcome"
 #|   - "Predicted-risk violin plot with jittered participant values"
 risk_distribution_data <- validation_data |>
   mutate(
@@ -412,15 +413,38 @@ risk_distribution_data <- validation_data |>
     )
   )
 
-risk_density_plot <- ggplot(
-  risk_distribution_data,
-  aes(predicted_prob, fill = outcome_group, colour = outcome_group)
+risk_histogram_data <- risk_distribution_data |>
+  mutate(
+    risk_bin = cut(
+      predicted_prob,
+      breaks = seq(0, 1, by = 0.05),
+      labels = FALSE,
+      include.lowest = TRUE,
+      right = FALSE
+    ),
+    bin_midpoint = (risk_bin - 0.5) * 0.05
+  ) |>
+  count(outcome_group, bin_midpoint, name = "count") |>
+  mutate(count = if_else(outcome_group == "Event", -count, count))
+
+max_positive_count <- max(risk_histogram_data$count)
+max_negative_count <- abs(min(risk_histogram_data$count))
+
+risk_histogram_plot <- ggplot(
+  risk_histogram_data,
+  aes(bin_midpoint, count, fill = outcome_group, colour = outcome_group)
 ) +
-  geom_density(alpha = 0.20, linewidth = 0.8) +
+  geom_col(width = 0.05, alpha = 0.20, linewidth = 0.8) +
+  geom_hline(yintercept = 0, colour = "grey25") +
   scale_x_continuous(limits = c(0, 1), labels = scales::label_percent()) +
+  scale_y_continuous(
+    limits = c(-max_negative_count, max_positive_count),
+    labels = function(x) abs(x),
+    expand = expansion(mult = 0.02)
+  ) +
   labs(
     x = "Predicted risk",
-    y = "Density",
+    y = "Count\n(outcome 0 above, outcome 1 below)",
     fill = "Observed outcome",
     colour = "Observed outcome"
   ) +
@@ -452,7 +476,7 @@ risk_violin_plot <- ggplot(
 
 ggsave(
   file.path(figures_dir, "risk_distribution.png"),
-  plot = risk_density_plot,
+  plot = risk_histogram_plot,
   width = 8,
   height = 5,
   dpi = 300
@@ -464,7 +488,7 @@ ggsave(
   height = 5,
   dpi = 300
 )
-print(risk_density_plot)
+print(risk_histogram_plot)
 print(risk_violin_plot)
 ```
 
@@ -839,15 +863,23 @@ format_results_table(
 
 ```{r}
 #| label: fig-synthetic-distribution
-#| fig-cap: "Observed and synthetic predicted-probability distributions."
-#| fig-alt: "Predicted-probability distributions of the observed validation data and the synthetic data shown together for comparison."
+#| fig-cap: "Observed and synthetic predicted-probability distributions, stratified by outcome."
+#| fig-alt: "Predicted-probability density curves compare observed and synthetic data separately for participants without and with the outcome."
 #| code-summary: "Show observed-versus-synthetic plot code"
 #| cache: false
 plot_data <- bind_rows(
   validation_data |>
-    transmute(dataset = "Observed", predicted_prob),
+    transmute(
+      dataset = "Observed",
+      outcome_group = factor(outcome, levels = c(0, 1), labels = c("No event", "Event")),
+      predicted_prob
+    ),
   synthetic_data |>
-    transmute(dataset = "Synthetic", predicted_prob)
+    transmute(
+      dataset = "Synthetic",
+      outcome_group = factor(outcome, levels = c(0, 1), labels = c("No event", "Event")),
+      predicted_prob
+    )
 )
 
 synthetic_distribution_plot <- ggplot(
@@ -855,6 +887,7 @@ synthetic_distribution_plot <- ggplot(
   aes(predicted_prob, colour = dataset, fill = dataset)
 ) +
   geom_density(alpha = 0.15) +
+  facet_wrap(vars(outcome_group), ncol = 1) +
   labs(
     x = "Predicted probability",
     y = "Density"

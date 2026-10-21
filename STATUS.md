@@ -20,6 +20,9 @@ Last updated: 2026-10-21
 
 ## Done
 
+- **2026-10-21 – Mirrored outcome count histograms:** replaced the density plots with count histograms on one shared axis, with outcome 0 extending upward and outcome 1 downward, retaining existing colors in the primary analysis and both R/Python template tabs. Updated figure captions and alternative text; the primary article and dual-language template rendered successfully.
+- **2026-10-21 – Tighten mirrored histogram axis:** scaled the shared count axis to each outcome's own maximum, eliminating the excess space beneath the smaller outcome-1 histogram in both the R and Python template plots.
+- **2026-10-21 – Stratify synthetic comparison by outcome:** updated the observed-versus-synthetic predicted-risk plot to compare the two datasets separately for outcome 0 and outcome 1.
 - **2026-10-21 – Clean Python plotting outputs in template:** encapsulated plotting routines in `fig-risk-distribution-py` and `fig-decision-curve-py` into functions, added `fig-show: hold` and `fig-subcap` matching the R chunks, and suppressed path returns in `validation-folder-tree-py`. Audited rendered HTML to verify that all extraneous matplotlib text blocks (`<matplotlib.lines...>`, `Text(...)`, `[None, None, None]`) are eliminated and Python tabs output only clean figures and tables, identical to the R tabset.
 - **2026-10-21 – Clean formatting & newline restoration in template:** eliminated the newline doubling (which had inflated the file to 2,746 lines with empty lines between every line of code) across `template_validation_workflow.qmd`. Restored standard compact line spacing and clean Unix newlines (1,611 lines total), robustified folder-tree copying on Windows (`dirs_exist_ok=True`), and verified complete end-to-end rendering of `template_validation_workflow.html` and `binary_prediction_model_evaluation_R_only.html` (and PDF) with 0 errors and 0 warnings.
 - **2026-10-21 – GitLab CI & Python environment fixes:** resolved CI failure in job `render-template` ("Python shared library not found, Python bindings not loaded") by installing `python3-dev libpython3-dev` in `.gitlab-ci.yml`, exporting `RETICULATE_PYTHON="$CI_PROJECT_DIR/.venv/bin/python"`, and verifying with `reticulate::py_config()`. Replaced rigid pins with portable bounds in `requirements.txt` (`>=`) for compatibility with Python 3.12 in Debian/Ubuntu Noble containers, cleaned up chunk headers in `template_validation_workflow.qmd`, and robustified folder copying in `validation-folder-tree-py` to prevent `FileExistsError`.
@@ -178,4 +181,3 @@ Last updated: 2026-10-21
 - Run `renv::snapshot()` if a frozen `renv.lock` is to be checked into source control.
 
 - Verify the `barrenadaClusteredFlexibleCalibration2026` citation matches the intended sentence.
-

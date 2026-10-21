@@ -294,7 +294,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import statsmodels.api as sm
-from matplotlib.ticker import PercentFormatter
+from matplotlib.ticker import FuncFormatter, PercentFormatter
 from scipy import stats
 from scipy.special import expit, logit
 
@@ -645,12 +645,12 @@ else:
 
 ```{r}
 #| label: fig-risk-distribution
-#| fig-cap: "Predicted-risk density curves and violin plots by observed outcome; points show individual participants."
-#| fig-alt: "Predicted-risk distributions comparing participants with and without the observed outcome."
+#| fig-cap: "Mirrored predicted-risk count histogram on a shared axis scaled to each outcome's maximum count, with outcome 0 above and outcome 1 below."
+#| fig-alt: "A count histogram on one shared axis, with outcome 0 bars extending upward and outcome 1 bars extending downward; violin plots show individual participant values."
 #| fig-show: hold
 #| layout-ncol: 2
 #| fig-subcap:
-#|   - "Predicted-risk density by observed outcome"
+#|   - "Mirrored predicted-risk count histogram by observed outcome"
 #|   - "Predicted-risk violin plot with jittered participant values"
 
 risk_distribution_data <- validation_data |>
@@ -662,15 +662,38 @@ risk_distribution_data <- validation_data |>
     )
   )
 
-risk_density_plot <- ggplot(
-  risk_distribution_data,
-  aes(predicted_prob, fill = outcome_group, colour = outcome_group)
+risk_histogram_data <- risk_distribution_data |>
+  mutate(
+    risk_bin = cut(
+      predicted_prob,
+      breaks = seq(0, 1, by = 0.05),
+      labels = FALSE,
+      include.lowest = TRUE,
+      right = FALSE
+    ),
+    bin_midpoint = (risk_bin - 0.5) * 0.05
+  ) |>
+  count(outcome_group, bin_midpoint, name = "count") |>
+  mutate(count = if_else(outcome_group == "Event", -count, count))
+
+max_positive_count <- max(risk_histogram_data$count)
+max_negative_count <- abs(min(risk_histogram_data$count))
+
+risk_histogram_plot <- ggplot(
+  risk_histogram_data,
+  aes(bin_midpoint, count, fill = outcome_group, colour = outcome_group)
 ) +
-  geom_density(alpha = 0.20, linewidth = 0.8) +
+  geom_col(width = 0.05, alpha = 0.20, linewidth = 0.8) +
+  geom_hline(yintercept = 0, colour = "grey25") +
   scale_x_continuous(limits = c(0, 1), labels = scales::label_percent()) +
+  scale_y_continuous(
+    limits = c(-max_negative_count, max_positive_count),
+    labels = function(x) abs(x),
+    expand = expansion(mult = 0.02)
+  ) +
   labs(
     x = "Predicted risk",
-    y = "Density",
+    y = "Count\n(outcome 0 above, outcome 1 below)",
     fill = "Observed outcome",
     colour = "Observed outcome"
   ) +
@@ -702,7 +725,7 @@ risk_violin_plot <- ggplot(
 
 ggsave(
   file.path(figures_dir, "risk_distribution.png"),
-  plot = risk_density_plot,
+  plot = risk_histogram_plot,
   width = 8,
   height = 5,
   dpi = 300
@@ -714,7 +737,7 @@ ggsave(
   height = 5,
   dpi = 300
 )
-print(risk_density_plot)
+print(risk_histogram_plot)
 print(risk_violin_plot)
 ```
 
@@ -722,13 +745,13 @@ print(risk_violin_plot)
 
 ```{python}
 #| label: fig-risk-distribution-py
-#| fig-cap: "Predicted-risk density curves and violin plots by observed outcome; points show individual participants."
-#| fig-alt: "Predicted-risk distributions comparing participants with and without the observed outcome."
+#| fig-cap: "Mirrored predicted-risk count histogram on a shared axis scaled to each outcome's maximum count, with outcome 0 above and outcome 1 below."
+#| fig-alt: "A count histogram on one shared axis, with outcome 0 bars extending upward and outcome 1 bars extending downward; violin plots show individual participant values."
 #| code-summary: "Show predicted-risk distribution code"
 #| fig-show: hold
 #| layout-ncol: 2
 #| fig-subcap:
-#|   - "Predicted-risk density by observed outcome"
+#|   - "Mirrored predicted-risk count histogram by observed outcome"
 #|   - "Predicted-risk violin plot with jittered participant values"
 #| eval: !expr params$run_python
 #| cache: false
@@ -738,19 +761,38 @@ risk_by_group = [
     validation_data.loc[validation_data["outcome"] == value, "predicted_prob"]
     for value, _, _ in outcome_groups
 ]
-risk_grid = np.linspace(0, 1, 500)
+bin_edges = np.arange(0, 1.05, 0.05)
 
 
-def plot_risk_density():
-    fig_density, ax = plt.subplots(figsize=(8, 5))
-    for risks, (_, label, color) in zip(risk_by_group, outcome_groups):
-        density = stats.gaussian_kde(risks)(risk_grid)
-        ax.plot(risk_grid, density, color=color, linewidth=1.5, label=label)
-        ax.fill_between(risk_grid, density, color=color, alpha=0.2)
+def plot_risk_histogram():
+    fig_histogram, ax = plt.subplots(figsize=(8, 5))
+    for risks, (value, label, color) in zip(risk_by_group, outcome_groups):
+        ax.hist(
+            risks,
+            bins=bin_edges,
+            weights=np.full(len(risks), 1 if value == 0 else -1),
+            color=color,
+            alpha=0.2,
+            edgecolor=color,
+            linewidth=0.8,
+            label=label,
+        )
+    counts_by_group = [
+        np.histogram(risks, bins=bin_edges)[0] for risks in risk_by_group
+    ]
+    max_positive_count = counts_by_group[0].max()
+    max_negative_count = counts_by_group[1].max()
+    ax.axhline(0, color="#404040", linewidth=0.8)
     ax.xaxis.set_major_formatter(PercentFormatter(1))
-    ax.set(xlim=(0, 1), xlabel="Predicted risk", ylabel="Density")
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{abs(value):g}"))
+    ax.set(
+        xlim=(0, 1),
+        ylim=(-max_negative_count * 1.02, max_positive_count * 1.02),
+        xlabel="Predicted risk",
+        ylabel="Count\n(outcome 0 above, outcome 1 below)",
+    )
     ax.legend(title="Observed outcome", frameon=False)
-    fig_density.savefig(figures_dir / "risk_distribution.png", dpi=300)
+    fig_histogram.savefig(figures_dir / "risk_distribution.png", dpi=300)
     plt.show()
 
 
@@ -780,7 +822,7 @@ def plot_risk_violin():
     plt.show()
 
 
-plot_risk_density()
+plot_risk_histogram()
 plot_risk_violin()
 ```
 
@@ -1442,19 +1484,30 @@ format_results_table(
 
 ```{r}
 #| label: fig-synthetic-distribution
-#| fig-cap: "Observed and synthetic predicted-probability distributions."
-#| fig-alt: "Predicted-probability density curves of the observed validation data and the synthetic data shown together for comparison."
+#| fig-cap: "Observed and synthetic predicted-probability distributions, stratified by outcome."
+#| fig-alt: "Predicted-probability density curves compare observed and synthetic data separately for participants without and with the outcome."
 #| code-summary: "Show observed-versus-synthetic plot code"
 #| eval: !expr params$generate_synthetic_data
 
 synthetic_distribution_plot <- ggplot(
   bind_rows(
-    validation_data |> transmute(dataset = "Observed", predicted_prob),
-    synthetic_data |> transmute(dataset = "Synthetic", predicted_prob)
+    validation_data |>
+      transmute(
+        dataset = "Observed",
+        outcome_group = factor(outcome, levels = c(0, 1), labels = c("No event", "Event")),
+        predicted_prob
+      ),
+    synthetic_data |>
+      transmute(
+        dataset = "Synthetic",
+        outcome_group = factor(outcome, levels = c(0, 1), labels = c("No event", "Event")),
+        predicted_prob
+      )
   ),
   aes(predicted_prob, colour = dataset, fill = dataset)
 ) +
   geom_density(alpha = 0.15) +
+  facet_wrap(vars(outcome_group), ncol = 1) +
   labs(x = "Predicted probability", y = "Density", colour = NULL, fill = NULL) +
   theme_classic() +
   scale_color_manual(values = c(primary_color, secondary_color)) +
