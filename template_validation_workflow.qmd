@@ -721,11 +721,15 @@ print(risk_violin_plot)
 ### Python
 
 ```{python}
-#| label: risk-distribution-py
-#| fig-cap: "Predicted-risk density curves (left) and violin plots (right) by observed outcome; points show individual participants."
+#| label: fig-risk-distribution-py
+#| fig-cap: "Predicted-risk density curves and violin plots by observed outcome; points show individual participants."
 #| fig-alt: "Predicted-risk distributions comparing participants with and without the observed outcome."
 #| code-summary: "Show predicted-risk distribution code"
+#| fig-show: hold
 #| layout-ncol: 2
+#| fig-subcap:
+#|   - "Predicted-risk density by observed outcome"
+#|   - "Predicted-risk violin plot with jittered participant values"
 #| eval: !expr params$run_python
 #| cache: false
 
@@ -734,44 +738,50 @@ risk_by_group = [
     validation_data.loc[validation_data["outcome"] == value, "predicted_prob"]
     for value, _, _ in outcome_groups
 ]
-
-# Density curves by observed outcome
 risk_grid = np.linspace(0, 1, 500)
-fig_density, ax = plt.subplots(figsize=(8, 5))
-for risks, (_, label, color) in zip(risk_by_group, outcome_groups):
-    density = stats.gaussian_kde(risks)(risk_grid)
-    ax.plot(risk_grid, density, color=color, linewidth=1.5, label=label)
-    ax.fill_between(risk_grid, density, color=color, alpha=0.2)
-ax.xaxis.set_major_formatter(PercentFormatter(1))
-ax.set(xlim=(0, 1), xlabel="Predicted risk", ylabel="Density")
-ax.legend(title="Observed outcome", frameon=False)
-fig_density.savefig(figures_dir / "risk_distribution.png", dpi=300)
-plt.show()
 
-# Violin plots with jittered participant values
-rng = np.random.default_rng(1)
-fig_violin, ax = plt.subplots(figsize=(8, 5))
-violins = ax.violinplot(risk_by_group, positions=[1, 2], showextrema=False)
-for body, (_, _, color) in zip(violins["bodies"], outcome_groups):
-    body.set(facecolor=color, edgecolor="#404040", alpha=0.65)
-for position, risks in zip([1, 2], risk_by_group):
-    ax.scatter(
-        position + rng.uniform(-0.12, 0.12, len(risks)),
-        risks,
-        s=4,
-        color="black",
-        alpha=0.3,
+
+def plot_risk_density():
+    fig_density, ax = plt.subplots(figsize=(8, 5))
+    for risks, (_, label, color) in zip(risk_by_group, outcome_groups):
+        density = stats.gaussian_kde(risks)(risk_grid)
+        ax.plot(risk_grid, density, color=color, linewidth=1.5, label=label)
+        ax.fill_between(risk_grid, density, color=color, alpha=0.2)
+    ax.xaxis.set_major_formatter(PercentFormatter(1))
+    ax.set(xlim=(0, 1), xlabel="Predicted risk", ylabel="Density")
+    ax.legend(title="Observed outcome", frameon=False)
+    fig_density.savefig(figures_dir / "risk_distribution.png", dpi=300)
+    plt.show()
+
+
+def plot_risk_violin():
+    rng = np.random.default_rng(1)
+    fig_violin, ax = plt.subplots(figsize=(8, 5))
+    violins = ax.violinplot(risk_by_group, positions=[1, 2], showextrema=False)
+    for body, (_, _, color) in zip(violins["bodies"], outcome_groups):
+        body.set(facecolor=color, edgecolor="#404040", alpha=0.65)
+    for position, risks in zip([1, 2], risk_by_group):
+        ax.scatter(
+            position + rng.uniform(-0.12, 0.12, len(risks)),
+            risks,
+            s=4,
+            color="black",
+            alpha=0.3,
+        )
+    ax.yaxis.set_major_formatter(PercentFormatter(1))
+    ax.set(
+        xticks=[1, 2],
+        xticklabels=[label for _, label, _ in outcome_groups],
+        ylim=(0, 1),
+        xlabel="Observed outcome",
+        ylabel="Predicted risk",
     )
-ax.yaxis.set_major_formatter(PercentFormatter(1))
-ax.set(
-    xticks=[1, 2],
-    xticklabels=[label for _, label, _ in outcome_groups],
-    ylim=(0, 1),
-    xlabel="Observed outcome",
-    ylabel="Predicted risk",
-)
-fig_violin.savefig(figures_dir / "risk_distribution_violin.png", dpi=300)
-plt.show()
+    fig_violin.savefig(figures_dir / "risk_distribution_violin.png", dpi=300)
+    plt.show()
+
+
+plot_risk_density()
+plot_risk_violin()
 ```
 
 :::
@@ -1058,10 +1068,14 @@ format_results_table(
 ```
 
 ```{python}
-#| label: calibration-plot-py
-#| fig-cap: "Calibration plots comparing observed and predicted risk: LOESS smoothing (left) and restricted cubic spline smoothing (right)."
+#| label: fig-calibration-py
+#| fig-cap: "Calibration plot comparing observed and predicted risk."
 #| fig-alt: "Flexible calibration curve of observed proportion against predicted risk with a diagonal line for perfect calibration."
 #| code-summary: "Show calibration plot code"
+#| fig-show: hold
+#| fig-subcap:
+#|   - "LOESS smoothing"
+#|   - "Restricted cubic spline smoothing"
 #| layout-ncol: 2
 #| eval: !expr params$run_python
 #| cache: false
@@ -1238,7 +1252,7 @@ p_decision_curve
 ### Python
 
 ```{python}
-#| label: decision-curve-py
+#| label: fig-decision-curve-py
 #| fig-cap: "Decision curves comparing model net benefit against treat-all and treat-none strategies."
 #| fig-alt: "Net benefit across probability thresholds for the model, treat-all strategy, and treat-none strategy."
 #| code-summary: "Show decision curve analysis"
@@ -1254,6 +1268,7 @@ thresholds = np.round(
     10,
 )
 
+
 def net_benefit(outcome, prediction, thresholds):
     # Net benefit = TP / n - FP / n * pt / (1 - pt), treating if risk >= pt
     treated = prediction[:, None] >= thresholds[None, :]
@@ -1264,6 +1279,7 @@ def net_benefit(outcome, prediction, thresholds):
         true_positives / n
         - false_positives / n * thresholds / (1 - thresholds)
     )
+
 
 decision_curve = pd.DataFrame(
     {
@@ -1281,22 +1297,27 @@ decision_curve = pd.DataFrame(
 )
 decision_curve.to_csv(tables_dir / "decision_curve_results.csv", index=False)
 
-fig_decision_curve, ax = plt.subplots(figsize=(8, 5))
-for column, label, color in [
-    ("treat_all", "Treat All", "#F8766D"),
-    ("treat_none", "Treat None", "#00BA38"),
-    ("model", "Model", primary_color),
-]:
-    ax.plot(thresholds, decision_curve[column], color=color, label=label)
-max_net_benefit = decision_curve[["model", "treat_all"]].to_numpy().max()
-ax.set(
-    ylim=(-0.05 * max_net_benefit, max_net_benefit),
-    xlabel="Threshold probability",
-    ylabel="Net benefit",
-)
-ax.legend(frameon=False)
-fig_decision_curve.savefig(figures_dir / "decision_curve.png", dpi=300)
-plt.show()
+
+def plot_decision_curve():
+    fig_decision_curve, ax = plt.subplots(figsize=(8, 5))
+    for column, label, color in [
+        ("treat_all", "Treat All", "#F8766D"),
+        ("treat_none", "Treat None", "#00BA38"),
+        ("model", "Model", primary_color),
+    ]:
+        ax.plot(thresholds, decision_curve[column], color=color, label=label)
+    max_net_benefit = decision_curve[["model", "treat_all"]].to_numpy().max()
+    ax.set(
+        ylim=(-0.05 * max_net_benefit, max_net_benefit),
+        xlabel="Threshold probability",
+        ylabel="Net benefit",
+    )
+    ax.legend(frameon=False)
+    fig_decision_curve.savefig(figures_dir / "decision_curve.png", dpi=300)
+    plt.show()
+
+
+plot_decision_curve()
 ```
 
 :::
@@ -1561,7 +1582,7 @@ for folder, source in [
     ("figures", figures_dir),
     ("tables", tables_dir),
 ]:
-    shutil.copytree(source, bundle_dir / folder, dirs_exist_ok=True)
+    _ = shutil.copytree(source, bundle_dir / folder, dirs_exist_ok=True)
 
 def tree_lines(path, prefix=""):
     entries = sorted(
