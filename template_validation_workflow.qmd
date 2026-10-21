@@ -22,6 +22,7 @@ params:
   generate_synthetic_data: false
   synthetic_replicates: 100
   synthetic_seed: 20261016
+  run_python: true
 format:
   html:
     theme: journal
@@ -40,19 +41,28 @@ execute:
 ## Introduction
 
 
-This template provides a minimal, reproducible workflow in R for externally validating a clinical prediction model with a binary outcome. It follows current methodological guidance on performance measures (discrimination, calibration, and clinical utility) with analytical closed-form 95% confidence intervals.
+This template provides a minimal, reproducible workflow in R and Python for externally validating a clinical prediction model with a binary outcome. It follows current methodological guidance on performance measures (discrimination, calibration, and clinical utility) with analytical closed-form 95% confidence intervals.
+
+Every analysis step is shown in two tabs, **R** and **Python**; choosing a language in one tab switches all tabs in the document. Both versions read the same file, compute the same performance measures and are run when the document is rendered. R writes its outputs to `figures/`, `tables/`, `process_data/` and `validation_reproducible/`; Python writes them to the `python/` subfolders of `figures/`, `tables/` and `process_data/`, and to `validation_reproducible_python/`.
+
+The Python code needs Python 3 with the packages listed in `requirements.txt`, installed in a virtual environment called `.venv/` in the project folder (`python -m venv .venv`, then `.venv/Scripts/pip install -r requirements.txt` on Windows or `.venv/bin/pip install -r requirements.txt` on macOS/Linux). Quarto runs the Python chunks through the R package `reticulate`, which finds `.venv/` automatically. Set the parameter `run_python: false` to skip the Python code.
 
 To use this template with your own data:
 
 1. Place your processed CSV file in `process_data/` and set the `data_path` parameter (all user decisions are parameters in the YAML header).
 2. Ensure your CSV contains one row per participant, an observed binary outcome column (`0`/`1`), and a predicted risk column (probabilities between `0` and `1`; extreme values $\le 0$ or $\ge 1$ will be bounded to $[10^{-4}, 1 - 10^{-4}]$).
-3. Render this document using Quarto or execute it interactively in R / RStudio. Package versions are managed with `renv` (`renv::init()` / `renv::snapshot()`); if a `renv.lock` file is present, the setup chunk restores it via `renv::restore(prompt = FALSE)`. To regenerate everything without cached output, render with `quarto render --cache-refresh`.
+3. Render this document using Quarto or execute it interactively in R / RStudio (the Python chunks can also be run in order in any Python session; they then use the default parameters written in the Python setup chunk). Package versions are managed with `renv` (`renv::init()` / `renv::snapshot()`); if a `renv.lock` file is present, the setup chunk restores it via `renv::restore(prompt = FALSE)`. To regenerate everything without cached output, render with `quarto render --cache-refresh`.
 
 
 
 ## One line quick run
 
 [Quarto](https://quarto.org/docs/get-started/) must be installed first (RStudio ships with a copy; otherwise download it from <https://quarto.org/docs/get-started/>), and the `quarto` R package is needed for the call below (`install.packages("quarto")`). Run this in R or RStudio from the project folder. A file dialog asks which validation CSV to use, and the whole report is then generated from that file (set `generate_synthetic_data = FALSE` to skip the synthetic copy):
+
+
+::: {.panel-tabset group="language"}
+
+### R
 
 ```r
 quarto::quarto_render(
@@ -68,12 +78,39 @@ quarto::quarto_render(
 )
 ```
 
+### Python
+
+```python
+import subprocess
+from pathlib import Path
+from tkinter import Tk, filedialog
+
+Tk().withdraw()
+data_path = filedialog.askopenfilename(title="Choose the validation CSV")
+subprocess.run(
+    [
+        "quarto", "render", "template_validation_workflow.qmd",
+        "-P", f"data_path:{data_path}",
+        "-P", "use_file_chooser:false",
+        "-P", "generate_synthetic_data:true",
+    ],
+    check=True,
+)
+print("Done. Report:", Path("template_validation_workflow.html").resolve())
+print("Results (R):", Path("validation_reproducible").resolve())
+print("Results (Python):", Path("validation_reproducible_python").resolve())
+```
+
+The Python runner opens the same file dialog (with `tkinter`) and calls the Quarto command line. R must still be installed, because Quarto runs this document with `knitr`, which executes both the R and the Python chunks.
+
+:::
+
 Here `use_file_chooser = FALSE` because the file has already been chosen by `file.choose()` and passed as `data_path`. When the render finishes, the runner prints the full paths of the HTML report and of the `validation_reproducible/` results folder (data, figures and tables). All other decisions (`digits`, `threshold_min`, `threshold_max`, `threshold_step`, `synthetic_replicates`, `synthetic_seed`) are parameters in the YAML header and can be added to the same `execute_params` list.
 
 :::{.callout-warning}
 ### Warning
 
-We highly recommend running the code chunks interactively in RStudio or R first, to check that the input data are correct and that the workflow runs without errors. The one-line quick start is intended for users who have already verified that the workflow works with their data.
+We highly recommend running the code chunks interactively in RStudio, R or Python first, to check that the input data are correct and that the workflow runs without errors. The one-line quick start is intended for users who have already verified that the workflow works with their data.
 
 :::
 
@@ -82,6 +119,11 @@ We highly recommend running the code chunks interactively in RStudio or R first,
 
 We will use for variable names `outcome` and `predicted_prob`, but common alternatives such as `y` or `event` for the outcome and `p`, `risk`, or `prediction` for the probability are accepted. Keep original source files in `raw_data/` and place the final processed validation CSV in `process_data/`. To use your own data, set the `data_path` parameter in the YAML header (or render with `-P data_path:process_data/my.csv`) to the processed CSV and keep `use_file_chooser: false`. Alternatively, set `use_file_chooser: true` there (or render with `-P use_file_chooser:true`) to pick the file in a dialog when running the document interactively in RStudio or R (the dialog is skipped when rendering non-interactively). The workflow saves analysis-ready datasets in `process_data/`, result tables in `tables/`, and figures in `figures/`.
 
+
+
+::: {.panel-tabset group="language"}
+
+### R
 
 ```{r setup}
 #| code-summary: "Load libraries and read validation dataset"
@@ -241,7 +283,197 @@ event_rate <- mean(validation_data$outcome)
 sample_size <- nrow(validation_data)
 ```
 
+### Python
+
+```{python}
+#| label: setup-py
+#| code-summary: "Load libraries and read validation dataset"
+#| eval: !expr params$run_python
+#| cache: false
+
+import re
+import shutil
+import sys
+import warnings
+from importlib.metadata import version
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import statsmodels.api as sm
+from matplotlib.ticker import PercentFormatter
+from scipy import stats
+from scipy.special import expit, logit
+
+# Create working directories (Python results go to `python/` subfolders)
+figures_dir = Path("figures") / "python"
+tables_dir = Path("tables") / "python"
+process_data_dir = Path("process_data") / "python"
+for directory in (figures_dir, tables_dir, process_data_dir):
+    directory.mkdir(parents=True, exist_ok=True)
+
+
+# Helper function to format result tables as HTML (saved and printed)
+def format_results_table(
+    data,
+    file_name,
+    decimals=None,
+    count_columns=(),
+    percent_columns=(),
+    labels=None,
+    caption=None,
+):
+    decimals = digits if decimals is None else decimals
+    labels = labels or {}
+    formatters = {}
+    for column in data.columns:
+        if column in count_columns:
+            formatter = "{:,.0f}".format
+        elif column in percent_columns:
+            formatter = "{:.1%}".format
+        elif pd.api.types.is_numeric_dtype(data[column]):
+            formatter = f"{{:.{decimals}f}}".format
+        else:
+            continue
+        formatters[labels.get(column, column)] = formatter
+    html = data.rename(columns=labels).to_html(
+        index=False,
+        formatters=formatters,
+        classes="table table-striped table-sm",
+        border=0,
+    )
+    if caption:
+        html = html.replace(">\n", f">\n  <caption>{caption}</caption>\n", 1)
+    (tables_dir / file_name).write_text(html, encoding="utf-8")
+    print(html)
+
+
+# --- Data Path Configuration ---
+# When rendered with Quarto, the parameters in the YAML header are read
+# through `r.params` (reticulate's bridge to R). When this code is run as a
+# plain Python script, the defaults below are used instead.
+try:
+    params = dict(r.params)
+except NameError:
+    params = {
+        "data_path": "process_data/intermediate_validation_results.csv",
+        "use_file_chooser": False,
+        "digits": 2,
+        "threshold_min": 0.01,
+        "threshold_max": 0.99,
+        "threshold_step": 0.01,
+    }
+data_path = params["data_path"]
+
+if params["use_file_chooser"] and hasattr(sys, "ps1"):
+    from tkinter import Tk, filedialog
+
+    Tk().withdraw()
+    data_path = filedialog.askopenfilename(title="Choose the validation CSV")
+
+if not Path(data_path).exists():
+    raise FileNotFoundError(
+        f"Validation data file not found at: {data_path}"
+        "\nPlease check the path or place your file in process_data/."
+    )
+
+raw_data = pd.read_csv(data_path)
+normalised_names = [
+    re.sub("[^a-z0-9]", "", str(name).lower()) for name in raw_data.columns
+]
+
+
+def find_column(candidates, label):
+    matches = [
+        i for i, name in enumerate(normalised_names) if name in candidates
+    ]
+    if len(matches) == 0:
+        raise ValueError(
+            f"Could not identify the {label}. Accepted names are: "
+            f"{', '.join(candidates)}. Available columns are: "
+            f"{', '.join(map(str, raw_data.columns))}"
+        )
+    if len(matches) > 1:
+        raise ValueError(
+            f"More than one possible {label} column was found: "
+            f"{', '.join(str(raw_data.columns[i]) for i in matches)}"
+        )
+    return raw_data.columns[matches[0]]
+
+
+outcome_column = find_column(
+    ["outcome", "y", "event", "target", "observed", "status"],
+    "outcome",
+)
+probability_column = find_column(
+    [
+        "predictedprob", "p", "risk", "prediction",
+        "predictedrisk", "probability", "predictedprobability",
+    ],
+    "predicted probability",
+)
+if outcome_column == probability_column:
+    raise ValueError(
+        "The outcome and predicted probability must be different columns."
+    )
+
+n_initial = len(raw_data)
+validation_data = (
+    pd.DataFrame(
+        {
+            "outcome": raw_data[outcome_column],
+            "predicted_prob": raw_data[probability_column],
+        }
+    )
+    .dropna()
+    .reset_index(drop=True)
+)
+n_excluded = n_initial - len(validation_data)
+if n_excluded > 0:
+    warnings.warn(
+        f"Missing data detected: {n_excluded} of {n_initial} participants "
+        f"({100 * n_excluded / n_initial:.1f}%) had missing outcome or "
+        "predicted probability and were excluded. Probably some error in "
+        "probability calculation happened so please check the data."
+    )
+
+if not validation_data["outcome"].isin([0, 1]).all():
+    raise ValueError("outcome must contain only 0 and 1.")
+validation_data["outcome"] = validation_data["outcome"].astype(int)
+validation_data["predicted_prob"] = validation_data["predicted_prob"].astype(
+    float
+)
+
+# Bound extreme predicted probabilities to avoid numerical errors in
+# logit transformation (e.g. tree-based models)
+eps_prob = 1e-4
+predicted = validation_data["predicted_prob"]
+if ((predicted <= 0) | (predicted >= 1)).any():
+    warnings.warn(
+        "Some predicted probabilities were outside (0, 1). Bounding values "
+        f"to [{eps_prob}, {1 - eps_prob}] to enable logit transformation."
+    )
+    validation_data["predicted_prob"] = predicted.clip(eps_prob, 1 - eps_prob)
+
+if validation_data["outcome"].nunique() < 2:
+    raise ValueError(
+        "Both outcome classes (0 and 1) are required for validation."
+    )
+
+validation_data["logit_prediction"] = logit(validation_data["predicted_prob"])
+event_rate = validation_data["outcome"].mean()
+sample_size = len(validation_data)
+```
+
+:::
+
 ## Aesthetics and number formatting
+
+
+::: {.panel-tabset group="language"}
+
+### R
 
 ```{r aesthetics}
 #| code-summary: "Set the colors and number of digits"
@@ -253,7 +485,28 @@ secondary_color <- "#F0AB00FF"
 
 ```
 
+### Python
+
+```{python}
+#| label: aesthetics-py
+#| code-summary: "Set the colors and number of digits"
+#| eval: !expr params$run_python
+#| cache: false
+
+digits = int(params["digits"])
+primary_color = "#2A6EBBFF"
+secondary_color = "#F0AB00FF"
+plt.rcParams.update({"axes.spines.top": False, "axes.spines.right": False})
+```
+
+:::
+
 ## Validation Cohort Summary
+
+
+::: {.panel-tabset group="language"}
+
+### R
 
 ```{r}
 #| label: tbl-cohort-summary
@@ -284,9 +537,49 @@ format_results_table(
     observed_event_rate = "Observed event rate"
   )
 ```
+
+### Python
+
+```{python}
+#| label: cohort-summary-py
+#| code-summary: "Show cohort summary"
+#| output: asis
+#| eval: !expr params$run_python
+#| cache: false
+
+cohort_summary = pd.DataFrame(
+    {
+        "sample_size": [sample_size],
+        "events": [int((validation_data["outcome"] == 1).sum())],
+        "non_events": [int((validation_data["outcome"] == 0).sum())],
+        "observed_event_rate": [event_rate],
+    }
+)
+cohort_summary.to_csv(tables_dir / "cohort_summary.csv", index=False)
+format_results_table(
+    cohort_summary,
+    file_name="cohort_summary.html",
+    count_columns=["sample_size", "events", "non_events"],
+    percent_columns=["observed_event_rate"],
+    labels={
+        "sample_size": "Sample size",
+        "events": "Events",
+        "non_events": "Non-events",
+        "observed_event_rate": "Observed event rate",
+    },
+    caption="Summary of the validation cohort",
+)
+```
+
+:::
 ## Distribution of predictors
 
 Check the distribution of the predictors in the validation dataset and compare it with the model development dataset. Any columns other than the outcome and predicted probability are treated as predictors; if there are none, this section is skipped.
+
+
+::: {.panel-tabset group="language"}
+
+### R
 
 ```{r}
 #| label: tbl-predictors
@@ -305,7 +598,68 @@ if (ncol(predictor_data) > 0) {
 }
 ```
 
+### Python
+
+```{python}
+#| label: predictors-py
+#| code-summary: "Show distribution of the predictors"
+#| output: asis
+#| eval: !expr params$run_python
+#| cache: false
+
+predictor_data = raw_data.drop(columns=[outcome_column, probability_column])
+indent = "\u00a0" * 4
+
+
+def summarise_predictor(name, values):
+    # Continuous (10 or more distinct values): median (Q1, Q3) [min, max];
+    # otherwise n (%) per category. Missing values are counted as "Unknown".
+    observed = values.dropna()
+    if pd.api.types.is_numeric_dtype(values) and observed.nunique() >= 10:
+        q1, median, q3 = observed.quantile([0.25, 0.5, 0.75])
+        rows = [
+            (
+                name,
+                f"{median:.{digits}f} ({q1:.{digits}f}, {q3:.{digits}f}) "
+                f"[{observed.min():.{digits}f}, {observed.max():.{digits}f}]",
+            )
+        ]
+    else:
+        rows = [(name, "")]
+        for level, count in observed.value_counts().sort_index().items():
+            share = 100 * count / len(observed)
+            rows.append((f"{indent}{level}", f"{count} ({share:.0f}%)"))
+    if values.isna().any():
+        rows.append((f"{indent}Unknown", str(values.isna().sum())))
+    return rows
+
+
+if predictor_data.shape[1] > 0:
+    predictor_summary = pd.DataFrame(
+        [
+            row
+            for name in predictor_data.columns
+            for row in summarise_predictor(name, predictor_data[name])
+        ],
+        columns=["Characteristic", f"N = {len(predictor_data)}"],
+    )
+    format_results_table(
+        predictor_summary,
+        file_name="predictor_summary.html",
+        caption="Distribution of the predictors in the validation dataset",
+    )
+else:
+    print("No predictor columns were provided in the input file.")
+```
+
+:::
+
 ## Distribution of Predicted Risks
+
+
+::: {.panel-tabset group="language"}
+
+### R
 
 ```{r}
 #| label: fig-risk-distribution
@@ -382,7 +736,72 @@ print(risk_density_plot)
 print(risk_violin_plot)
 ```
 
+### Python
+
+```{python}
+#| label: risk-distribution-py
+#| fig-cap: "Predicted-risk density curves (left) and violin plots (right) by observed outcome; points show individual participants."
+#| fig-alt: "Predicted-risk distributions comparing participants with and without the observed outcome."
+#| code-summary: "Show predicted-risk distribution code"
+#| layout-ncol: 2
+#| eval: !expr params$run_python
+#| cache: false
+
+outcome_groups = [(0, "No event", primary_color), (1, "Event", secondary_color)]
+risk_by_group = [
+    validation_data.loc[validation_data["outcome"] == value, "predicted_prob"]
+    for value, _, _ in outcome_groups
+]
+
+# Density curves by observed outcome
+risk_grid = np.linspace(0, 1, 500)
+fig_density, ax = plt.subplots(figsize=(8, 5))
+for risks, (_, label, color) in zip(risk_by_group, outcome_groups):
+    density = stats.gaussian_kde(risks)(risk_grid)
+    ax.plot(risk_grid, density, color=color, linewidth=1.5, label=label)
+    ax.fill_between(risk_grid, density, color=color, alpha=0.2)
+ax.xaxis.set_major_formatter(PercentFormatter(1))
+ax.set(xlim=(0, 1), xlabel="Predicted risk", ylabel="Density")
+ax.legend(title="Observed outcome", frameon=False)
+fig_density.savefig(figures_dir / "risk_distribution.png", dpi=300)
+plt.show()
+
+# Violin plots with jittered participant values
+rng = np.random.default_rng(1)
+fig_violin, ax = plt.subplots(figsize=(8, 5))
+violins = ax.violinplot(risk_by_group, positions=[1, 2], showextrema=False)
+for body, (_, _, color) in zip(violins["bodies"], outcome_groups):
+    body.set(facecolor=color, edgecolor="#404040", alpha=0.65)
+for position, risks in zip([1, 2], risk_by_group):
+    ax.scatter(
+        position + rng.uniform(-0.12, 0.12, len(risks)),
+        risks,
+        s=4,
+        color="black",
+        alpha=0.3,
+    )
+ax.yaxis.set_major_formatter(PercentFormatter(1))
+ax.set(
+    xticks=[1, 2],
+    xticklabels=[label for _, label, _ in outcome_groups],
+    ylim=(0, 1),
+    xlabel="Observed outcome",
+    ylabel="Predicted risk",
+)
+fig_violin.savefig(figures_dir / "risk_distribution_violin.png", dpi=300)
+plt.show()
+```
+
+:::
+
 ## Discrimination
+
+The AUROC 95% CI uses DeLong's method (`pROC::ci.auc()` in R; written out with `scipy` ranks in Python).
+
+
+::: {.panel-tabset group="language"}
+
+### R
 
 ```{r}
 #| label: tbl-discrimination
@@ -420,9 +839,77 @@ format_results_table(
   )
 ```
 
+### Python
+
+```{python}
+#| label: discrimination-py
+#| code-summary: "Show discrimination analysis"
+#| output: asis
+#| eval: !expr params$run_python
+#| cache: false
+
+def auroc_delong(outcome, prediction):
+    # AUROC with DeLong 95% CI (as pROC::ci.auc(method = "delong"))
+    outcome = np.asarray(outcome)
+    prediction = np.asarray(prediction)
+    events = prediction[outcome == 1]
+    non_events = prediction[outcome == 0]
+    n_events, n_non_events = len(events), len(non_events)
+    ranks = stats.rankdata(np.concatenate([events, non_events]))
+    # Placement values: share of the other group ranked below (ties = 1/2)
+    v_events = (ranks[:n_events] - stats.rankdata(events)) / n_non_events
+    v_non_events = (
+        1 - (ranks[n_events:] - stats.rankdata(non_events)) / n_events
+    )
+    auc = v_events.mean()
+    se = np.sqrt(
+        v_events.var(ddof=1) / n_events
+        + v_non_events.var(ddof=1) / n_non_events
+    )
+    z = stats.norm.ppf(0.975)
+    return auc, max(auc - z * se, 0), min(auc + z * se, 1)
+
+
+auroc, auroc_lower, auroc_upper = auroc_delong(
+    validation_data["outcome"], validation_data["predicted_prob"]
+)
+ci_labels = {
+    "measure": "Measure",
+    "estimate": "Estimate",
+    "lower_95": "Lower 95% CI",
+    "upper_95": "Upper 95% CI",
+}
+discrimination_results = pd.DataFrame(
+    {
+        "measure": ["AUROC"],
+        "estimate": [auroc],
+        "lower_95": [auroc_lower],
+        "upper_95": [auroc_upper],
+    }
+)
+discrimination_results.to_csv(
+    tables_dir / "discrimination_results.csv", index=False
+)
+format_results_table(
+    discrimination_results,
+    file_name="discrimination_results.html",
+    labels=ci_labels,
+    caption="Discrimination performance",
+)
+```
+
+:::
+
 ## Calibration
 
 Calibration-in-the-large (CITL) is the intercept of `glm(outcome ~ 1, offset = logit_prediction, family = binomial())`, and the calibration slope is the coefficient of `logit_prediction` in `glm(outcome ~ logit_prediction, family = binomial())`; Wald 95% CIs use `estimate ± 1.96 * SE`. The O/E ratio uses a Poisson log-scale CI. The flexible calibration plot uses `CalibrationCurves::valProbggplot()` and is shown with LOESS smoothing and with restricted cubic splines (recommended for larger datasets); set `logistic.cal = TRUE` for a logistic calibration curve (smaller datasets) and `CL.smooth = "lines"` to show confidence intervals as lines instead of a shaded area.
+
+In the Python tab, the same logistic models are fitted with `statsmodels` (`sm.GLM` with a binomial family). The calibration curves are written out directly: LOESS as local quadratic regression with tricube weights and span 0.75 (as R's `loess()`), and a logistic regression on a restricted cubic spline of the predicted risk with 5 knots (Harrell's parameterisation, as `rms::rcs()`). Both are shown with pointwise 95% confidence bands.
+
+::: {.panel-tabset group="language"}
+
+### R
+
 ```{r}
 #| label: tbl-calibration
 #| tbl-cap: "Calibration performance measures with closed-form 95% confidence intervals"
@@ -528,9 +1015,199 @@ calibration_curve$ggPlot
 calibration_curve_rcs$ggPlot
 ```
 
+### Python
+
+```{python}
+#| label: calibration-py
+#| code-summary: "Show calibration analysis"
+#| output: asis
+#| eval: !expr params$run_python
+#| cache: false
+
+observed = validation_data["outcome"].to_numpy()
+predicted = validation_data["predicted_prob"].to_numpy()
+logit_predicted = validation_data["logit_prediction"].to_numpy()
+binomial = sm.families.Binomial()
+
+# 1. Calibration-in-the-large (CITL) using offset
+citl_model = sm.GLM(
+    observed,
+    np.ones((len(observed), 1)),
+    family=binomial,
+    offset=logit_predicted,
+).fit()
+citl_est = citl_model.params[0]
+citl_ci = citl_model.conf_int()[0]
+
+# 2. Calibration slope from logistic recalibration framework
+calibration_model = sm.GLM(
+    observed, sm.add_constant(logit_predicted), family=binomial
+).fit()
+slope_est = calibration_model.params[1]
+slope_ci = calibration_model.conf_int()[1]
+
+# 3. Observed-to-expected (O/E) ratio with Poisson log-scale CI
+observed_events = observed.sum()
+expected_events = predicted.sum()
+oe_ratio = observed_events / expected_events
+se_ln_oe = 1 / np.sqrt(observed_events)
+oe_ci = np.exp(np.log(oe_ratio) + np.array([-1.96, 1.96]) * se_ln_oe)
+
+calibration_results = pd.DataFrame(
+    {
+        "measure": [
+            "Calibration-in-the-large", "Calibration slope", "O/E ratio"
+        ],
+        "estimate": [citl_est, slope_est, oe_ratio],
+        "lower_95": [citl_ci[0], slope_ci[0], oe_ci[0]],
+        "upper_95": [citl_ci[1], slope_ci[1], oe_ci[1]],
+    }
+)
+calibration_results.to_csv(
+    tables_dir / "calibration_results.csv", index=False
+)
+format_results_table(
+    calibration_results,
+    file_name="calibration_results.html",
+    labels=ci_labels,
+    caption=(
+        "Calibration performance measures with closed-form 95% "
+        "confidence intervals"
+    ),
+)
+```
+
+```{python}
+#| label: calibration-plot-py
+#| fig-cap: "Calibration plots comparing observed and predicted risk: LOESS smoothing (left) and restricted cubic spline smoothing (right)."
+#| fig-alt: "Flexible calibration curve of observed proportion against predicted risk with a diagonal line for perfect calibration."
+#| code-summary: "Show calibration plot code"
+#| layout-ncol: 2
+#| eval: !expr params$run_python
+#| cache: false
+
+def loess_calibration(x, y, x_new, span=0.75):
+    # Local quadratic regression with tricube weights (as R's
+    # loess(degree = 2)), with pointwise standard errors.
+    n = len(x)
+    q = int(np.floor(span * n))
+
+    def smoother_weights(x0):
+        distance = np.abs(x - x0)
+        h = max(np.partition(distance, q - 1)[q - 1], 1e-10)
+        weights = np.clip(1 - (distance / h) ** 3, 0, None) ** 3
+        design = np.column_stack([np.ones(n), x - x0, (x - x0) ** 2])
+        weighted = design * weights[:, None]
+        return (np.linalg.pinv(design.T @ weighted) @ weighted.T)[0]
+
+    # Residual standard error, as in R: RSS / trace((I - L)'(I - L))
+    fitted = np.empty(n)
+    trace, trace_squared = 0.0, 0.0
+    for i in range(n):
+        row = smoother_weights(x[i])
+        fitted[i] = row @ y
+        trace += row[i]
+        trace_squared += row @ row
+    residual_df = n - 2 * trace + trace_squared
+    sigma = np.sqrt(np.sum((y - fitted) ** 2) / residual_df)
+    rows = np.array([smoother_weights(x0) for x0 in x_new])
+    return rows @ y, sigma * np.sqrt(np.sum(rows**2, axis=1))
+
+
+def rcs_basis(x, knots):
+    # Restricted cubic spline basis (Harrell's parameterisation, as rms::rcs)
+    k = len(knots)
+    last, before_last = knots[k - 1], knots[k - 2]
+    columns = [x]
+    for knot in knots[: k - 2]:
+        columns.append(
+            (
+                np.clip(x - knot, 0, None) ** 3
+                - np.clip(x - before_last, 0, None) ** 3
+                * (last - knot) / (last - before_last)
+                + np.clip(x - last, 0, None) ** 3
+                * (before_last - knot) / (last - before_last)
+            )
+            / (last - knots[0]) ** 2
+        )
+    return np.column_stack(columns)
+
+
+def rcs_calibration(x, y, x_new):
+    # Logistic regression on a 5-knot restricted cubic spline of the risk
+    knots = np.quantile(x, [0.05, 0.275, 0.5, 0.725, 0.95])
+    fit = sm.GLM(
+        y, sm.add_constant(rcs_basis(x, knots)), family=binomial
+    ).fit()
+    design_new = sm.add_constant(rcs_basis(x_new, knots), has_constant="add")
+    linear_predictor = design_new @ fit.params
+    se = np.sqrt(
+        np.einsum("ij,jk,ik->i", design_new, fit.cov_params(), design_new)
+    )
+    return linear_predictor, se
+
+
+def plot_calibration(curve, lower, upper, file_name):
+    fig, ax = plt.subplots(figsize=(8, 5))
+    ax.plot(
+        [0, 1], [0, 1], color="grey", linestyle="--", linewidth=1,
+        label="Ideal",
+    )
+    ax.fill_between(
+        calibration_grid, lower, upper, color=primary_color, alpha=0.2,
+        linewidth=0,
+    )
+    ax.plot(
+        calibration_grid, curve, color=primary_color, linewidth=1.5,
+        label="Flexible calibration",
+    )
+    # Rug of the individual predicted risks
+    ax.plot(
+        predicted, np.zeros_like(predicted), "|", color="black", alpha=0.2,
+        markersize=10, clip_on=False,
+    )
+    ax.set(
+        xlim=(0, 1), ylim=(0, 1),
+        xlabel="Predicted risk", ylabel="Observed proportion",
+    )
+    ax.legend(frameon=False, loc="upper left")
+    fig.savefig(figures_dir / file_name, dpi=300)
+    plt.show()
+
+
+calibration_grid = np.linspace(predicted.min(), predicted.max(), 200)
+
+loess_curve, loess_se = loess_calibration(
+    predicted, observed, calibration_grid
+)
+plot_calibration(
+    np.clip(loess_curve, 0, 1),
+    np.clip(loess_curve - 1.96 * loess_se, 0, 1),
+    np.clip(loess_curve + 1.96 * loess_se, 0, 1),
+    "calibration.png",
+)
+
+rcs_linear_predictor, rcs_se = rcs_calibration(
+    predicted, observed, calibration_grid
+)
+plot_calibration(
+    expit(rcs_linear_predictor),
+    expit(rcs_linear_predictor - 1.96 * rcs_se),
+    expit(rcs_linear_predictor + 1.96 * rcs_se),
+    "calibration2.png",
+)
+```
+
+:::
+
 ## Clinical Utility (Decision Curve Analysis)
 
-Set the parameters `threshold_min`, `threshold_max` and `threshold_step` to the range of reasonable decision thresholds in the intended clinical workflow (the default 1% to 99% is only a placeholder); net benefit is not meaningful outside that prespecified range.
+Set the parameters `threshold_min`, `threshold_max` and `threshold_step` to the range of reasonable decision thresholds in the intended clinical workflow (the default 1% to 99% is only a placeholder); net benefit is not meaningful outside that prespecified range. The Python tab computes net benefit directly (treat when the predicted risk is at least the threshold) and plots the unsmoothed curves.
+
+::: {.panel-tabset group="language"}
+
+### R
+
 ```{r}
 #| label: fig-decision-curve
 #| fig-cap: "Decision curves comparing model net benefit against treat-all and treat-none strategies."
@@ -582,9 +1259,82 @@ ggsave(
 p_decision_curve
 ```
 
+### Python
+
+```{python}
+#| label: decision-curve-py
+#| fig-cap: "Decision curves comparing model net benefit against treat-all and treat-none strategies."
+#| fig-alt: "Net benefit across probability thresholds for the model, treat-all strategy, and treat-none strategy."
+#| code-summary: "Show decision curve analysis"
+#| eval: !expr params$run_python
+#| cache: false
+
+thresholds = np.round(
+    np.arange(
+        params["threshold_min"],
+        params["threshold_max"] + params["threshold_step"] / 2,
+        params["threshold_step"],
+    ),
+    10,
+)
+
+
+def net_benefit(outcome, prediction, thresholds):
+    # Net benefit = TP / n - FP / n * pt / (1 - pt), treating if risk >= pt
+    treated = prediction[:, None] >= thresholds[None, :]
+    true_positives = (treated & (outcome[:, None] == 1)).sum(axis=0)
+    false_positives = (treated & (outcome[:, None] == 0)).sum(axis=0)
+    n = len(outcome)
+    return (
+        true_positives / n
+        - false_positives / n * thresholds / (1 - thresholds)
+    )
+
+
+decision_curve = pd.DataFrame(
+    {
+        "threshold": thresholds,
+        "model": net_benefit(
+            validation_data["outcome"].to_numpy(),
+            validation_data["predicted_prob"].to_numpy(),
+            thresholds,
+        ),
+        "treat_none": 0.0,
+        "treat_all": (
+            event_rate - (1 - event_rate) * thresholds / (1 - thresholds)
+        ),
+    }
+)
+decision_curve.to_csv(tables_dir / "decision_curve_results.csv", index=False)
+
+fig_decision_curve, ax = plt.subplots(figsize=(8, 5))
+for column, label, color in [
+    ("treat_all", "Treat All", "#F8766D"),
+    ("treat_none", "Treat None", "#00BA38"),
+    ("model", "Model", primary_color),
+]:
+    ax.plot(thresholds, decision_curve[column], color=color, label=label)
+max_net_benefit = decision_curve[["model", "treat_all"]].to_numpy().max()
+ax.set(
+    ylim=(-0.05 * max_net_benefit, max_net_benefit),
+    xlabel="Threshold probability",
+    ylabel="Net benefit",
+)
+ax.legend(frameon=False)
+fig_decision_curve.savefig(figures_dir / "decision_curve.png", dpi=300)
+plt.show()
+```
+
+:::
+
 ## Synthetic data (optional)
 
 Set the parameter `generate_synthetic_data: true` to create a shareable synthetic version of the validation file selected above (`data_path` or the file chosen in the dialog). The synthetic data are generated with `synthpop`, are illustrative only, are not real participant data and are not a privacy guarantee. The candidate (out of `synthetic_replicates`) closest to the observed AUROC, calibration intercept, calibration slope and event rate is kept. This section is skipped when the parameter is `false`.
+
+
+::: {.panel-tabset group="language"}
+
+### R
 
 ```{r}
 #| label: tbl-synthetic-performance
@@ -726,9 +1476,20 @@ ggsave(
 synthetic_distribution_plot
 ```
 
+### Python
+
+The synthetic-data step uses the R package `synthpop`, which has no Python equivalent, so it is only available in the R tab. With `generate_synthetic_data: true`, the R code writes the synthetic copy to `process_data/synthetic_validation_data.csv`.
+
+:::
+
 ## Where the results are saved
 
-All results of this validation are collected in the folder `validation_reproducible/` (observed outcomes with predicted risks, and the figures and tables above) so that they can be shared and reviewed independently. The folder is rebuilt on every run, and its structure is shown below. Intermediate files are also written to `process_data/`, `tables/` and `figures/`.
+All results of this validation are collected in the folder `validation_reproducible/` (observed outcomes with predicted risks, and the figures and tables above) so that they can be shared and reviewed independently. The folder is rebuilt on every run, and its structure is shown below. Intermediate files are also written to `process_data/`, `tables/` and `figures/`. The Python tab builds the same structure in `validation_reproducible_python/` from the Python results in the `python/` subfolders (it has no synthetic data).
+
+
+::: {.panel-tabset group="language"}
+
+### R
 
 ```{r}
 #| label: validation-folder-tree
@@ -809,12 +1570,78 @@ cat(
 )
 ```
 
+### Python
+
+```{python}
+#| label: validation-folder-tree-py
+#| code-summary: "Show code that builds and lists the validation_reproducible_python folder"
+#| output: asis
+#| eval: !expr params$run_python
+#| cache: false
+
+validation_data[["outcome", "predicted_prob"]].round(
+    {"predicted_prob": 4}
+).to_csv(process_data_dir / "validation_predictions_used.csv", index=False)
+
+bundle_dir = Path("validation_reproducible_python")
+shutil.rmtree(bundle_dir, ignore_errors=True)
+for folder, source in [
+    ("data", process_data_dir),
+    ("figures", figures_dir),
+    ("tables", tables_dir),
+]:
+    shutil.copytree(source, bundle_dir / folder)
+
+
+def tree_lines(path, prefix=""):
+    entries = sorted(
+        path.iterdir(), key=lambda entry: (not entry.is_dir(), entry.name)
+    )
+    lines = []
+    for i, entry in enumerate(entries):
+        last = i == len(entries) - 1
+        lines.append(prefix + ("└── " if last else "├── ") + entry.name)
+        if entry.is_dir():
+            lines += tree_lines(entry, prefix + ("    " if last else "│   "))
+    return lines
+
+
+print(
+    "```text\n"
+    + "\n".join([f"{bundle_dir}/", *tree_lines(bundle_dir)])
+    + "\n```"
+)
+```
+
+:::
+
 ## Appendix {.appendix}
 
 ::: {.callout-note collapse="true" title="Session information"}
+
+::: {.panel-tabset group="language"}
+
+### R
+
 ```{r}
 #| label: session-info
 #| code-summary: "Show session information"
 sessionInfo()
 ```
+
+### Python
+
+```{python}
+#| label: session-info-py
+#| code-summary: "Show Python session information"
+#| eval: !expr params$run_python
+#| cache: false
+
+print(f"Python {sys.version}")
+print(f"Platform: {sys.platform}")
+for package in ["numpy", "pandas", "scipy", "statsmodels", "matplotlib"]:
+    print(f"{package} {version(package)}")
+```
+
+:::
 :::

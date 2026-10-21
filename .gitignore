@@ -16,6 +16,7 @@ template_validation_workflow.html
 /process_data/
 /raw_data/
 /validation_reproducible/
+/validation_reproducible_python/
 
 # Editor / OS / environment
 .Rproj.user/

@@ -27,6 +27,7 @@ cache:
     libcurl4-openssl-dev libssl-dev libxml2-dev libfontconfig1-dev libharfbuzz-dev
     libfribidi-dev libfreetype6-dev libpng-dev libtiff5-dev libjpeg-dev libicu-dev
     libgit2-dev libglpk-dev libcairo2-dev zlib1g-dev perl xz-utils
+    python3 python3-venv python3-pip
   - curl -fsSL -o /tmp/quarto.deb "$QUARTO_URL"
   - apt-get install -y -qq /tmp/quarto.deb
   - quarto --version
@@ -58,6 +59,9 @@ render-template:
     - *setup
     - Rscript -e 'renv::restore(prompt = FALSE)'
     # The template must work on its own: build a small input CSV independent of the article.
+    - python3 -m venv .venv
+    - .venv/bin/pip install --quiet --upgrade pip
+    - .venv/bin/pip install --quiet -r requirements.txt
     - mkdir -p process_data
     - |
       Rscript -e '
@@ -74,8 +78,16 @@ render-template:
     - test -s figures/calibration.png
     - test -s figures/calibration2.png
     - test -s figures/decision_curve.png
+    - test -s tables/python/discrimination_results.csv
+    - test -s tables/python/calibration_results.csv
+    - test -s tables/python/decision_curve_results.csv
+    - test -s figures/python/calibration.png
+    - test -s figures/python/calibration2.png
+    - test -s figures/python/decision_curve.png
     - test -s validation_reproducible/data/validation_predictions_used.csv
     - test -s validation_reproducible/tables/calibration_results.csv
+    - test -s validation_reproducible_python/data/validation_predictions_used.csv
+    - test -s validation_reproducible_python/tables/calibration_results.csv
   artifacts:
     when: always
     expire_in: 1 week
@@ -84,3 +96,4 @@ render-template:
       - tables/
       - figures/
       - validation_reproducible/
+      - validation_reproducible_python/

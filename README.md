@@ -21,6 +21,7 @@ The workflow follows methodological guidance from [TRIPOD+AI](https://doi.org/10
 ├── STATUS.md                                      # Project status and development log
 ├── manuscript_reproducible/                       # Shareable article bundle (data, figures, tables), rebuilt on every render
 ├── renv.lock / renv/ / .Rprofile                  # Locked package environment
+├── requirements.txt                              # Python dependencies for the template Python tab
 ├── .github/                                       # Copilot instructions and Quarto authoring skill
 
 ```
@@ -46,9 +47,21 @@ install.packages(c(
   "dcurves",
   "CalibrationCurves",
   "synthpop",
-  "renv"
+  "renv",
+  "reticulate"
 ))
 ```
+
+- **Python** (optional, >= 3.10; used for the Python tab in `template_validation_workflow.qmd`):
+  Set up a virtual environment in the project directory:
+  ```bash
+  python -m venv .venv
+  # Windows
+  .\.venv\Scripts\pip install -r requirements.txt
+  # macOS / Linux
+  .venv/bin/pip install -r requirements.txt
+  ```
+  When rendering via Quarto, `reticulate` automatically discovers `.venv/`.
 
 To lock down the exact dependency tree for strict reproduction with `renv`:
 ```r
@@ -96,8 +109,11 @@ If you want to validate your own clinical prediction model on your dataset:
    | `generate_synthetic_data` | `false` | `true` creates an illustrative `synthpop` synthetic copy of the chosen file |
    | `synthetic_replicates` | `100` | Number of synthetic candidates (closest to observed performance is kept) |
    | `synthetic_seed` | `20261016` | Seed for synthetic-data generation |
+   | `run_python` | `true` | Set `false` to skip executing Python chunks (e.g. if Python is not installed) |
 
-   **One-line runner** (needs [Quarto](https://quarto.org/docs/get-started/) installed, and `install.packages("quarto")` in R). It opens a dialog to choose the CSV, runs everything, and prints where the report and results are stored:
+   The template provides **linked R and Python tabs** across every analysis step; selecting a language in any tab synchronizes the entire document.
+
+   **One-line runner (R)** (needs [Quarto](https://quarto.org/docs/get-started/) installed, and `install.packages("quarto")` in R):
    ```r
    quarto::quarto_render(
      "template_validation_workflow.qmd",
@@ -111,7 +127,25 @@ If you want to validate your own clinical prediction model on your dataset:
      "\nResults (data, figures, tables): ", normalizePath("validation_reproducible")
    )
    ```
-   Set `generate_synthetic_data = FALSE` to skip the synthetic copy.
+
+   **One-line runner (Python)**:
+   ```python
+   import subprocess
+   from pathlib import Path
+   from tkinter import Tk, filedialog
+
+   Tk().withdraw()
+   data_path = filedialog.askopenfilename(title="Choose the validation CSV")
+   subprocess.run([
+       "quarto", "render", "template_validation_workflow.qmd",
+       "-P", f"data_path:{data_path}",
+       "-P", "use_file_chooser:false",
+       "-P", "generate_synthetic_data:true"
+   ], check=True)
+   print("Done. Report:", Path("template_validation_workflow.html").resolve())
+   print("Results (R):", Path("validation_reproducible").resolve())
+   print("Results (Python):", Path("validation_reproducible_python").resolve())
+   ```
 4. **Understand the automatic input checks** (the run stops with an informative error if they fail):
    - Outcome and probability columns are detected through the aliases above; missing, ambiguous or duplicated candidate columns raise an error.
    - Both columns are normalised to `outcome` and `predicted_prob`.
@@ -146,6 +180,14 @@ When rendered, the workflow exports:
   - `calibration.png` & `calibration2.png` (Flexible calibration curves with LOESS and restricted cubic spline smoothing)
   - `decision_curve.png` (Decision curve analysis comparing model vs. treat-all vs. treat-none)
   - `synthetic_distribution.png` (Density comparison of observed vs. synthetic data)
+- **Shareable Reproducibility Bundles**:
+  - `manuscript_reproducible/` (primary article, tracked)
+  - `validation_reproducible/` (template R validation run, ignored in git)
+  - `validation_reproducible_python/` (template Python validation run, ignored in git)
+- **Python Equivalents**:
+  - Python performance tables are written to `tables/python/`
+  - Python figures are written to `figures/python/`
+  - Python analysis-ready data is written to `process_data/python/`
 
 ---
 
