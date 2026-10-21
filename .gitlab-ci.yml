@@ -27,7 +27,7 @@ cache:
     libcurl4-openssl-dev libssl-dev libxml2-dev libfontconfig1-dev libharfbuzz-dev
     libfribidi-dev libfreetype6-dev libpng-dev libtiff5-dev libjpeg-dev libicu-dev
     libgit2-dev libglpk-dev libcairo2-dev zlib1g-dev perl xz-utils
-    python3 python3-venv python3-pip
+    python3 python3-venv python3-pip python3-dev libpython3-dev
   - curl -fsSL -o /tmp/quarto.deb "$QUARTO_URL"
   - apt-get install -y -qq /tmp/quarto.deb
   - quarto --version
@@ -62,6 +62,8 @@ render-template:
     - python3 -m venv .venv
     - .venv/bin/pip install --quiet --upgrade pip
     - .venv/bin/pip install --quiet -r requirements.txt
+    - export RETICULATE_PYTHON="$CI_PROJECT_DIR/.venv/bin/python"
+    - Rscript -e 'reticulate::py_config()'
     - mkdir -p process_data
     - |
       Rscript -e '

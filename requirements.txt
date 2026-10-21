@@ -1,11 +1,12 @@
-# Python packages for the Python tabs of template_validation_workflow.qmd
-# (tested with Python 3.14). Install into a project virtual environment:
+# Python packages for the Python tabs of template_validation_workflow.qmd.
+# Flexible version constraints allow installation on Python 3.10-3.14 across
+# Linux (e.g. Ubuntu 24.04 in CI), Windows, and macOS.
+# Install into a project virtual environment:
 #   python -m venv .venv
-#   .venv/Scripts/pip install -r requirements.txt   (Windows)
+#   .\.venv\Scripts\pip install -r requirements.txt   (Windows)
 #   .venv/bin/pip install -r requirements.txt       (macOS/Linux)
-matplotlib==3.11.2
-numpy==2.5.4
-pandas==3.0.6
-scipy==1.18.1
-statsmodels==0.15.0
-
+numpy>=1.26.0
+pandas>=2.0.0
+scipy>=1.11.0
+statsmodels>=0.14.0
+matplotlib>=3.7.0

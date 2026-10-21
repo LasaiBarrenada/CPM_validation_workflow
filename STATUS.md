@@ -1,100 +1,201 @@
-# Project status
-
-Last updated: 2026-10-21
-
-## Current state
-
-- Primary document: `binary_prediction_model_evaluation_R_only.qmd` (HTML and PDF render with closed-form calibration CIs). It is now a code-free, standalone read (`echo: false`, no code-fold, no embedded template appendix); code-level instructions live in `template_validation_workflow.qmd`.
-- Fresh `Rscript run_all.R` render verified on 2026-10-21 with the project R 4.5.2 runtime (`HTML`, `PDF`, and `manuscript_reproducible/` refreshed).
-- Dedicated template: `template_validation_workflow.qmd` with synchronized R and Python tabs across every analysis step (Quarto `panel-tabset group="language"`). Both languages produce numerically matching outputs (discrimination AUROC + DeLong CI, CITL, calibration slope, O/E ratio with closed-form CIs, LOESS/spline calibration curves, and decision-curve analysis) and build matching reproducibility folders (`validation_reproducible/` and `validation_reproducible_python/`).
-- Python environment: Python requirements locked in `requirements.txt` (matplotlib, numpy, pandas, scipy, statsmodels); `reticulate`, `RcppTOML`, and `png` recorded in `renv.lock`; CI workflow updated to install and verify Python outputs.
-- Repository cleaned: All unused legacy scripts, predecessor drafts, superseded bibliographies, and obsolete report artifacts deleted/cleaned.
-- Target journal: Journal of Reproducible Statistics (https://jrepstat.fairpressjournals.com/).
-- Entry point: `Rscript run_all.R` (HTML + PDF render with `--cache-refresh`).
-
-## Done
-
-- **2026-10-21 – Dual-language R and Python tabs in template:** added synchronized R and Python tabsets across every analysis step in `template_validation_workflow.qmd` using `panel-tabset group="language"`. The R implementation is preserved verbatim. The Python implementation mirrors all calculations (cohort summary, predictor summary, density/violin risk distributions with matplotlib, DeLong AUROC CI with scipy ranks, statsmodels binomial GLMs for CITL and calibration slope, Poisson O/E ratio, LOESS and 5-knot restricted cubic spline calibration curves, decision curve analysis, and a Python reproducibility bundle builder for `validation_reproducible_python/`). Created `requirements.txt`, recorded `reticulate` in `renv.lock`, updated `.gitlab-ci.yml` and `README.md`, and re-rendered both the standalone template and the primary manuscript.
-
-- **2026-10-19 – Code wrapping at page length:** wrapped all R code blocks and markdown code snippets at page width across `template_validation_workflow.qmd`, `binary_prediction_model_evaluation_R_only.qmd`, and `README.md`; configured `code-overflow: wrap` in YAML for HTML outputs, added CSS wrapping rules (`white-space: pre-wrap; word-break: break-word`) for code and cell outputs in `code-comparison.css`, and added `\RecustomVerbatimEnvironment{verbatim}{Verbatim}{breaklines,breakanywhere}` for PDF verbatim output blocks.
-- **2026-10-19 – Repository audit & sync:** dropped unrounded `logit_prediction` from `validation_predictions_used.csv` and `synthetic_validation_data.csv` exports in `binary_prediction_model_evaluation_R_only.qmd` (matching `template_validation_workflow.qmd`), synced YAML `params:` and missing-data warning checks in `binary_prediction_model_evaluation_R_only.qmd`, uncommented the Appendix (`sessionInfo()`) and PDF download fallback note, fixed citation syntax (`;` separators and `[@...]` brackets) and prose typos, added `gtsummary` to `README.md`, removed `STATUS.md` from `.gitignore`, and re-ran `Rscript run_all.R` to refresh HTML, PDF, and `manuscript_reproducible/`.
-- **2026-10-19 – Rounded exports:** predicted probabilities are rounded to 4 decimals in the exported `validation_predictions_used.csv` and `synthetic_validation_data.csv` (article and template); analysis still uses unrounded values.
-- **2026-10-19 – Template parameters:** all user decisions in `template_validation_workflow.qmd` are now Quarto `params:` (`data_path`, `use_file_chooser`, `digits`, thresholds, `generate_synthetic_data`, `synthetic_replicates`, `synthetic_seed`); added an optional synthetic-data section, a one-line runner that prompts for the CSV and prints the output locations, and a Quarto install note. README updated. Template render verified with synthetic data enabled.
- (2026-10-16): replaced the former GitLab project path with `https://gitlab.kuleuven.be/sdpm/binary_validation_template` in all workspace text matches, including the README, primary manuscript, rendered HTML, and stale RStudio source snapshot. The HTML and PDF outputs were refreshed; the render command's output was interrupted.
-- **Template output folder** (2026-10-16): added the section "Where the results are saved" to `template_validation_workflow.qmd`. It builds `validation_reproducible/` (`data/`, `figures/`, `tables/`) and prints its folder tree, mirroring `manuscript_reproducible/` in the article (without synthetic data). The folder is git-ignored; CI checks it. Template render verified locally.
-- **Template synced with the article** (2026-10-16): `template_validation_workflow.qmd` now matches the article code. It has the predictor table (`tbl-predictors`, skipped if there are no predictor columns), the calibration table without the Brier score, LOESS and restricted-cubic-spline calibration plots (`calibration.png`, `calibration2.png`), and the `dcurves` decision curve (`thresholds` 1-99%, `plot(smooth = TRUE)`). `use_file_chooser` is now `FALSE`. README and CI checks were updated and the template render was verified locally. The pipeline has not been re-run yet.
-- **CI** (2026-10-16): added `.gitlab-ci.yml` (the remote is GitLab). Both jobs run on a clean `rocker/r-ver:4.5.2` image with Quarto and packages restored from `renv.lock`: `render-article` runs `Rscript run_all.R` (HTML + PDF, `--cache-refresh`, with TinyTeX) and checks the outputs; `render-template` builds a small input CSV and renders `template_validation_workflow.qmd`, checking its tables/figures. The pipeline itself has not been run yet (needs a push); the template render was verified locally.
-- **Repository cleanup** (2026-10-16): deleted `old/` (archived legacy scripts/drafts), `.venv/`, `raw_data/archive/`, stray `.vdoc.*` files, the unused `process_data/clean_data.csv` and the template's HTML/cache/`_files` outputs; moved `r.instructions.md` to `.github/instructions/`. Expanded `.gitignore` and untracked (`git rm --cached`) `.Rproj.user/`, caches, `*_files/`, `figures/`, `tables/`, `process_data/`, `raw_data/` and the template HTML. Kept tracked: sources, bib, css, `renv.lock`, `run_all.R`, `manuscript_reproducible/`, and the main article HTML/PDF. Full `--cache-refresh` render verified afterwards. Nothing committed.
-- **README template instructions** (2026-10-16): expanded the "Using the Minimal Validation Template" section (data checks, `data_path`/`use_file_chooser`, analysis settings, rendering, outputs) and fixed a stale `use_synthetic_example` reference in `template_validation_workflow.qmd`. Documentation-only; no re-render needed.
-
-- **Code-free main article** (2026-10-16): set `execute: echo: false`, removed `code-fold`, rewrote prose that referred to code (glm formulas, package/argument names, `renv`, chunk descriptions), and removed the embedded template-source appendix. The code-specific notes (calibration `glm` formulas, `CalibrationCurves` options, threshold range, `renv`/`--cache-refresh`) were moved into `template_validation_workflow.qmd`. Full HTML+PDF render verified with no code blocks in the HTML. The download button for the template is kept.
-- **Fixed abstract YAML indentation** (2026-10-16): indented the abstract block content so `keywords` parses as a separate front-matter field. The complete HTML/PDF render succeeds using the project’s R 4.5.2 runtime; R 4.6.1 does not have the required `rmarkdown`/`knitr` packages in its project library.
-- **`manuscript_reproducible/` bundle** (2026-10-14): `data/` (observed outcome + predicted risk only, and the synthetic validation data), `figures/` and `tables/` for the main (non-synthetic) validation. Now built by chunk `manuscript-folder-tree` in the main qmd (so `run_all.R` no longer copies files) and its folder tree is displayed in the Reproducibility section. Full `--cache-refresh` HTML+PDF render verified.
-- **Observed-vs-synthetic calibration and DCA comparison** (2026-10-14): added `fig-synthetic-calibration` (overlaid LOESS curves with 95% bands) and `fig-synthetic-dca` (model/treat-all/treat-none for both datasets) after `fig-synthetic-distribution` in `binary_prediction_model_evaluation_R_only.qmd`; exports `figures/synthetic_calibration.png` and `figures/synthetic_dca.png`. HTML render verified. The standalone template has no synthetic-data section, so it was not changed.
-- **No synthetic record identical to an observed participant**: in `binary_prediction_model_evaluation_R_only.qmd`, synthetic predicted probabilities that equal an observed value are jittered on the logit scale (`remove_observed_matches()`), applied to every candidate, with a `stopifnot()` check on the selected dataset and updated text. Not rendered yet.
-
-- **Added aesthetics chunk (`aesthetics`)** to both `binary_prediction_model_evaluation_R_only.qmd` and `template_validation_workflow.qmd` (template synchronised with the main file's version):
-  - `digits` (default 2) drives `gt` table decimals, the generated Results prose, and the inline AUROC value; net benefit uses `digits + 1`.
-  - `primary_color` / `secondary_color` (hex values taken from the `ggsci` BMJ palette) are used in the risk-distribution, calibration and decision-curve figures.
-  - Not rendered or tested yet.
-
-- **Restored primary manuscript rendering**:
-  - Declared the multi-line abstract as a YAML block scalar.
-  - Defined the calibration intercept and slope used to select the synthetic validation dataset from the fitted recalibration model.
-  - Verified the complete HTML and PDF render with `--cache-refresh`.
-- **Cleaned repository and archived unused files into `old/`**:
-  - Created directory `old/` to house legacy and obsolete files.
-  - Moved unused legacy scripts and documents:
-    - `binary_prediction_model_evaluation.py` (legacy Python evaluation script)
-    - `binary_prediction_model_evaluation.qmd` (predecessor manuscript draft)
-    - `binary_prediction_model_evaluation_previous_working_version.qmd` (legacy backup snapshot)
-    - `references.bib` (superseded bibliography, replaced by `2026XXXX_Repro.bib`)
-  - Moved obsolete output artifacts:
-    - `reports/` (previous render folder containing older docx, html, and files assets)
-    - `tables/bootstrap_results.csv` and `tables/bootstrap_results.html` (obsolete after removing bootstrap resampling)
-    - `tables/archive` and `process_data/archive` (historical duplicates archive)
-  - Verified that `binary_prediction_model_evaluation_R_only.qmd` and `template_validation_workflow.qmd` continue to render without errors or missing references.
-  - Updated [README.md](README.md) repository structure to document the `old/` folder.
-- **Closed-form confidence intervals for calibration metrics**:
-  - Implemented analytical, closed-form 95% confidence intervals for all calibration metrics in both `binary_prediction_model_evaluation_R_only.qmd` and `template_validation_workflow.qmd`:
-    - **Calibration-in-the-large (CITL):** Logistic regression with logit prediction fixed as offset (`glm(outcome ~ 1, offset = logit_prediction, family = binomial())`) with Wald 95% CI.
-    - **Calibration slope:** Logistic recalibration slope (`glm(outcome ~ logit_prediction, family = binomial())`) with Wald 95% CI.
-    - **Observed-to-Expected (O/E) ratio:** Poisson log-scale 95% confidence interval ($\text{SE}(\ln(\text{O/E})) = 1/\sqrt{O}$).
-    - **Brier score:** Central limit theorem asymptotic 95% confidence interval based on sample standard error of individual squared prediction errors ($\text{SE} = s_e / \sqrt{N}$).
-  - Table `@tbl-calibration` now reports Measure, Estimate, Lower 95% CI, and Upper 95% CI with 3 decimals.
-  - Automatically generated Results prose now reports closed-form 95% CIs for all discrimination and calibration metrics directly from the computed table objects.
-- **Removed bootstrap uncertainty section**:
-  - Entirely eliminated the `## Bootstrap uncertainty` section and its 1,000-resample simulation chunk (`tbl-bootstrap`) from both `binary_prediction_model_evaluation_R_only.qmd` and `template_validation_workflow.qmd`.
-  - Removed bootstrap seed from `analysis_seeds` and `@tbl-seeds`.
-  - Updated abstract, Methods narrative, and README documentation to reflect closed-form analytical confidence intervals instead of resampling.
-- **Embedded downloadable template directly within article**:
-  - In HTML output, the download button uses a self-contained base64 data URI generated dynamically with `xfun::base64_uri("template_validation_workflow.qmd")`. This allows users to download the template file completely offline with zero web server dependencies.
-  - In both HTML and PDF outputs, the full standalone template source code is embedded directly in the manuscript appendix (`### Standalone validation template (template_validation_workflow.qmd) {#sec-template-source}`) inside a collapsed/verbatim code block.
-  - Linked the Starting the Validation download callout and the Disclosures (Code availability) section directly to the embedded appendix template.
-- **Resolved Brier score vs. O/E ratio calculation**:
-  - Calibration table explicitly computes and reports Calibration-in-the-large, Calibration slope, O/E ratio (`mean(outcome) / mean(predicted_prob)`), and Brier score (`mean((outcome - predicted_prob)^2)`).
-- **Removed internal draft scaffolding**:
-  - Removed `# TODO before submission: add affiliations...` comment from YAML header.
-  - Removed unfinished placeholder callout (`::: {.callout-note title="Before you start"} **Any other relevant point to mention here?** :::`).
-- **Resilience to extreme probabilities**:
-  - Replaced hard `stop()` on predicted probabilities with numerical boundary capping `[1e-4, 1 - 1e-4]` with informative warnings, safeguarding against exact 0/1 predictions from tree-based or penalized models while ensuring stable logit transformation.
-- **Methodological justification for synthetic distance weights**:
-  - Documented the distance metric formula $\sum ((Candidate_k - Target_k) / w_k)^2$ and provided explicit methodological justification for weights $w = (0.02, 0.20, 0.20, 0.02)$ as clinically comparable tolerance units (2% variation for bounded metrics AUROC/event rate vs. 0.20 for logit-scale regression intercept and slope).
-- **Transparent missing data handling**:
-  - Replaced silent complete-case row dropping with explicit participant count checks and an informative warning displaying the number and percentage of excluded records with missing outcome/prediction, accompanied by advice on multiple imputation.
-- **Dependency management with renv**:
-  - Activated automated `if (file.exists("renv.lock")) renv::restore(prompt = FALSE)` in reproducible setup chunks.
-  - Documented `renv::init()` and `renv::snapshot()` workflows in README.md and the Reproducibility section.
-- **Reframed manuscript identity**:
-  - Restructured narrative in the Introduction and Methods/Results sections to frame the paper strictly as a Software/Methodology contribution, explicitly distinguishing the description of the reproducible tool from its automated manuscript outputs.
-- Added a comprehensive project [README.md](c:/Users/u0158158/OneDrive - KU Leuven/KU Leuven/PhD\Projects\20260921_ReproTemplate\0_code\README.md).
-- Added downloadable, clean standalone Quarto template `template_validation_workflow.qmd`.
-- Styled download button with Bootstrap icons and PDF fallback.
-- Relocated `sessionInfo()` to a collapsed appendix callout.
-- Observed-vs-synthetic decision-curve figure now uses colour only for strategy: primary/secondary colours for the observed/synthetic model, `#F8766D` for treat all, `#00BA38` for treat none (linetype marks dataset).
-
-## Open items
-
-- Author affiliations and reachable corresponding author email before final journal submission.
-- Run `renv::snapshot()` if a frozen `renv.lock` is to be checked into source control.
-- Verify the `barrenadaClusteredFlexibleCalibration2026` citation matches the intended sentence.
+# Project status
+
+
+
+Last updated: 2026-10-21
+
+
+
+## Current state
+
+
+
+- Primary document: `binary_prediction_model_evaluation_R_only.qmd` (HTML and PDF render with closed-form calibration CIs). It is now a code-free, standalone read (`echo: false`, no code-fold, no embedded template appendix); code-level instructions live in `template_validation_workflow.qmd`.
+
+- Fresh `Rscript run_all.R` render verified on 2026-10-21 with the project R 4.5.2 runtime (`HTML`, `PDF`, and `manuscript_reproducible/` refreshed).
+
+- Dedicated template: `template_validation_workflow.qmd` with synchronized R and Python tabs across every analysis step (Quarto `panel-tabset group="language"`). Both languages produce numerically matching outputs (discrimination AUROC + DeLong CI, CITL, calibration slope, O/E ratio with closed-form CIs, LOESS/spline calibration curves, and decision-curve analysis) and build matching reproducibility folders (`validation_reproducible/` and `validation_reproducible_python/`).
+
+- Python environment: Python requirements locked in `requirements.txt` (matplotlib, numpy, pandas, scipy, statsmodels); `reticulate`, `RcppTOML`, and `png` recorded in `renv.lock`; CI workflow updated to install and verify Python outputs.
+
+- Repository cleaned: All unused legacy scripts, predecessor drafts, superseded bibliographies, and obsolete report artifacts deleted/cleaned.
+
+- Target journal: Journal of Reproducible Statistics (https://jrepstat.fairpressjournals.com/).
+
+- Entry point: `Rscript run_all.R` (HTML + PDF render with `--cache-refresh`).
+
+
+
+## Done
+
+
+
+- **2026-10-21 – GitLab CI & Python environment fixes:** resolved CI failure in job `render-template` ("Python shared library not found, Python bindings not loaded") by installing `python3-dev libpython3-dev` in `.gitlab-ci.yml`, exporting `RETICULATE_PYTHON="$CI_PROJECT_DIR/.venv/bin/python"`, and verifying with `reticulate::py_config()`. Replaced rigid pins with portable bounds in `requirements.txt` (`>=`) for compatibility with Python 3.12 in Debian/Ubuntu Noble containers, cleaned up chunk headers in `template_validation_workflow.qmd`, and robustified folder copying in `validation-folder-tree-py` to prevent `FileExistsError`.
+- **2026-10-21 – Dual-language R and Python tabs in template:** added synchronized R and Python tabsets across every analysis step in `template_validation_workflow.qmd` using `panel-tabset group="language"`. The R implementation is preserved verbatim. The Python implementation mirrors all calculations (cohort summary, predictor summary, density/violin risk distributions with matplotlib, DeLong AUROC CI with scipy ranks, statsmodels binomial GLMs for CITL and calibration slope, Poisson O/E ratio, LOESS and 5-knot restricted cubic spline calibration curves, decision curve analysis, and a Python reproducibility bundle builder for `validation_reproducible_python/`). Created `requirements.txt`, recorded `reticulate` in `renv.lock`, updated `.gitlab-ci.yml` and `README.md`, and re-rendered both the standalone template and the primary manuscript.
+
+
+
+- **2026-10-19 – Code wrapping at page length:** wrapped all R code blocks and markdown code snippets at page width across `template_validation_workflow.qmd`, `binary_prediction_model_evaluation_R_only.qmd`, and `README.md`; configured `code-overflow: wrap` in YAML for HTML outputs, added CSS wrapping rules (`white-space: pre-wrap; word-break: break-word`) for code and cell outputs in `code-comparison.css`, and added `\RecustomVerbatimEnvironment{verbatim}{Verbatim}{breaklines,breakanywhere}` for PDF verbatim output blocks.
+
+- **2026-10-19 – Repository audit & sync:** dropped unrounded `logit_prediction` from `validation_predictions_used.csv` and `synthetic_validation_data.csv` exports in `binary_prediction_model_evaluation_R_only.qmd` (matching `template_validation_workflow.qmd`), synced YAML `params:` and missing-data warning checks in `binary_prediction_model_evaluation_R_only.qmd`, uncommented the Appendix (`sessionInfo()`) and PDF download fallback note, fixed citation syntax (`;` separators and `[@...]` brackets) and prose typos, added `gtsummary` to `README.md`, removed `STATUS.md` from `.gitignore`, and re-ran `Rscript run_all.R` to refresh HTML, PDF, and `manuscript_reproducible/`.
+
+- **2026-10-19 – Rounded exports:** predicted probabilities are rounded to 4 decimals in the exported `validation_predictions_used.csv` and `synthetic_validation_data.csv` (article and template); analysis still uses unrounded values.
+
+- **2026-10-19 – Template parameters:** all user decisions in `template_validation_workflow.qmd` are now Quarto `params:` (`data_path`, `use_file_chooser`, `digits`, thresholds, `generate_synthetic_data`, `synthetic_replicates`, `synthetic_seed`); added an optional synthetic-data section, a one-line runner that prompts for the CSV and prints the output locations, and a Quarto install note. README updated. Template render verified with synthetic data enabled.
+
+ (2026-10-16): replaced the former GitLab project path with `https://gitlab.kuleuven.be/sdpm/binary_validation_template` in all workspace text matches, including the README, primary manuscript, rendered HTML, and stale RStudio source snapshot. The HTML and PDF outputs were refreshed; the render command's output was interrupted.
+
+- **Template output folder** (2026-10-16): added the section "Where the results are saved" to `template_validation_workflow.qmd`. It builds `validation_reproducible/` (`data/`, `figures/`, `tables/`) and prints its folder tree, mirroring `manuscript_reproducible/` in the article (without synthetic data). The folder is git-ignored; CI checks it. Template render verified locally.
+
+- **Template synced with the article** (2026-10-16): `template_validation_workflow.qmd` now matches the article code. It has the predictor table (`tbl-predictors`, skipped if there are no predictor columns), the calibration table without the Brier score, LOESS and restricted-cubic-spline calibration plots (`calibration.png`, `calibration2.png`), and the `dcurves` decision curve (`thresholds` 1-99%, `plot(smooth = TRUE)`). `use_file_chooser` is now `FALSE`. README and CI checks were updated and the template render was verified locally. The pipeline has not been re-run yet.
+
+- **CI** (2026-10-16): added `.gitlab-ci.yml` (the remote is GitLab). Both jobs run on a clean `rocker/r-ver:4.5.2` image with Quarto and packages restored from `renv.lock`: `render-article` runs `Rscript run_all.R` (HTML + PDF, `--cache-refresh`, with TinyTeX) and checks the outputs; `render-template` builds a small input CSV and renders `template_validation_workflow.qmd`, checking its tables/figures. The pipeline itself has not been run yet (needs a push); the template render was verified locally.
+
+- **Repository cleanup** (2026-10-16): deleted `old/` (archived legacy scripts/drafts), `.venv/`, `raw_data/archive/`, stray `.vdoc.*` files, the unused `process_data/clean_data.csv` and the template's HTML/cache/`_files` outputs; moved `r.instructions.md` to `.github/instructions/`. Expanded `.gitignore` and untracked (`git rm --cached`) `.Rproj.user/`, caches, `*_files/`, `figures/`, `tables/`, `process_data/`, `raw_data/` and the template HTML. Kept tracked: sources, bib, css, `renv.lock`, `run_all.R`, `manuscript_reproducible/`, and the main article HTML/PDF. Full `--cache-refresh` render verified afterwards. Nothing committed.
+
+- **README template instructions** (2026-10-16): expanded the "Using the Minimal Validation Template" section (data checks, `data_path`/`use_file_chooser`, analysis settings, rendering, outputs) and fixed a stale `use_synthetic_example` reference in `template_validation_workflow.qmd`. Documentation-only; no re-render needed.
+
+
+
+- **Code-free main article** (2026-10-16): set `execute: echo: false`, removed `code-fold`, rewrote prose that referred to code (glm formulas, package/argument names, `renv`, chunk descriptions), and removed the embedded template-source appendix. The code-specific notes (calibration `glm` formulas, `CalibrationCurves` options, threshold range, `renv`/`--cache-refresh`) were moved into `template_validation_workflow.qmd`. Full HTML+PDF render verified with no code blocks in the HTML. The download button for the template is kept.
+
+- **Fixed abstract YAML indentation** (2026-10-16): indented the abstract block content so `keywords` parses as a separate front-matter field. The complete HTML/PDF render succeeds using the project’s R 4.5.2 runtime; R 4.6.1 does not have the required `rmarkdown`/`knitr` packages in its project library.
+
+- **`manuscript_reproducible/` bundle** (2026-10-14): `data/` (observed outcome + predicted risk only, and the synthetic validation data), `figures/` and `tables/` for the main (non-synthetic) validation. Now built by chunk `manuscript-folder-tree` in the main qmd (so `run_all.R` no longer copies files) and its folder tree is displayed in the Reproducibility section. Full `--cache-refresh` HTML+PDF render verified.
+
+- **Observed-vs-synthetic calibration and DCA comparison** (2026-10-14): added `fig-synthetic-calibration` (overlaid LOESS curves with 95% bands) and `fig-synthetic-dca` (model/treat-all/treat-none for both datasets) after `fig-synthetic-distribution` in `binary_prediction_model_evaluation_R_only.qmd`; exports `figures/synthetic_calibration.png` and `figures/synthetic_dca.png`. HTML render verified. The standalone template has no synthetic-data section, so it was not changed.
+
+- **No synthetic record identical to an observed participant**: in `binary_prediction_model_evaluation_R_only.qmd`, synthetic predicted probabilities that equal an observed value are jittered on the logit scale (`remove_observed_matches()`), applied to every candidate, with a `stopifnot()` check on the selected dataset and updated text. Not rendered yet.
+
+
+
+- **Added aesthetics chunk (`aesthetics`)** to both `binary_prediction_model_evaluation_R_only.qmd` and `template_validation_workflow.qmd` (template synchronised with the main file's version):
+
+  - `digits` (default 2) drives `gt` table decimals, the generated Results prose, and the inline AUROC value; net benefit uses `digits + 1`.
+
+  - `primary_color` / `secondary_color` (hex values taken from the `ggsci` BMJ palette) are used in the risk-distribution, calibration and decision-curve figures.
+
+  - Not rendered or tested yet.
+
+
+
+- **Restored primary manuscript rendering**:
+
+  - Declared the multi-line abstract as a YAML block scalar.
+
+  - Defined the calibration intercept and slope used to select the synthetic validation dataset from the fitted recalibration model.
+
+  - Verified the complete HTML and PDF render with `--cache-refresh`.
+
+- **Cleaned repository and archived unused files into `old/`**:
+
+  - Created directory `old/` to house legacy and obsolete files.
+
+  - Moved unused legacy scripts and documents:
+
+    - `binary_prediction_model_evaluation.py` (legacy Python evaluation script)
+
+    - `binary_prediction_model_evaluation.qmd` (predecessor manuscript draft)
+
+    - `binary_prediction_model_evaluation_previous_working_version.qmd` (legacy backup snapshot)
+
+    - `references.bib` (superseded bibliography, replaced by `2026XXXX_Repro.bib`)
+
+  - Moved obsolete output artifacts:
+
+    - `reports/` (previous render folder containing older docx, html, and files assets)
+
+    - `tables/bootstrap_results.csv` and `tables/bootstrap_results.html` (obsolete after removing bootstrap resampling)
+
+    - `tables/archive` and `process_data/archive` (historical duplicates archive)
+
+  - Verified that `binary_prediction_model_evaluation_R_only.qmd` and `template_validation_workflow.qmd` continue to render without errors or missing references.
+
+  - Updated [README.md](README.md) repository structure to document the `old/` folder.
+
+- **Closed-form confidence intervals for calibration metrics**:
+
+  - Implemented analytical, closed-form 95% confidence intervals for all calibration metrics in both `binary_prediction_model_evaluation_R_only.qmd` and `template_validation_workflow.qmd`:
+
+    - **Calibration-in-the-large (CITL):** Logistic regression with logit prediction fixed as offset (`glm(outcome ~ 1, offset = logit_prediction, family = binomial())`) with Wald 95% CI.
+
+    - **Calibration slope:** Logistic recalibration slope (`glm(outcome ~ logit_prediction, family = binomial())`) with Wald 95% CI.
+
+    - **Observed-to-Expected (O/E) ratio:** Poisson log-scale 95% confidence interval ($\text{SE}(\ln(\text{O/E})) = 1/\sqrt{O}$).
+
+    - **Brier score:** Central limit theorem asymptotic 95% confidence interval based on sample standard error of individual squared prediction errors ($\text{SE} = s_e / \sqrt{N}$).
+
+  - Table `@tbl-calibration` now reports Measure, Estimate, Lower 95% CI, and Upper 95% CI with 3 decimals.
+
+  - Automatically generated Results prose now reports closed-form 95% CIs for all discrimination and calibration metrics directly from the computed table objects.
+
+- **Removed bootstrap uncertainty section**:
+
+  - Entirely eliminated the `## Bootstrap uncertainty` section and its 1,000-resample simulation chunk (`tbl-bootstrap`) from both `binary_prediction_model_evaluation_R_only.qmd` and `template_validation_workflow.qmd`.
+
+  - Removed bootstrap seed from `analysis_seeds` and `@tbl-seeds`.
+
+  - Updated abstract, Methods narrative, and README documentation to reflect closed-form analytical confidence intervals instead of resampling.
+
+- **Embedded downloadable template directly within article**:
+
+  - In HTML output, the download button uses a self-contained base64 data URI generated dynamically with `xfun::base64_uri("template_validation_workflow.qmd")`. This allows users to download the template file completely offline with zero web server dependencies.
+
+  - In both HTML and PDF outputs, the full standalone template source code is embedded directly in the manuscript appendix (`### Standalone validation template (template_validation_workflow.qmd) {#sec-template-source}`) inside a collapsed/verbatim code block.
+
+  - Linked the Starting the Validation download callout and the Disclosures (Code availability) section directly to the embedded appendix template.
+
+- **Resolved Brier score vs. O/E ratio calculation**:
+
+  - Calibration table explicitly computes and reports Calibration-in-the-large, Calibration slope, O/E ratio (`mean(outcome) / mean(predicted_prob)`), and Brier score (`mean((outcome - predicted_prob)^2)`).
+
+- **Removed internal draft scaffolding**:
+
+  - Removed `# TODO before submission: add affiliations...` comment from YAML header.
+
+  - Removed unfinished placeholder callout (`::: {.callout-note title="Before you start"} **Any other relevant point to mention here?** :::`).
+
+- **Resilience to extreme probabilities**:
+
+  - Replaced hard `stop()` on predicted probabilities with numerical boundary capping `[1e-4, 1 - 1e-4]` with informative warnings, safeguarding against exact 0/1 predictions from tree-based or penalized models while ensuring stable logit transformation.
+
+- **Methodological justification for synthetic distance weights**:
+
+  - Documented the distance metric formula $\sum ((Candidate_k - Target_k) / w_k)^2$ and provided explicit methodological justification for weights $w = (0.02, 0.20, 0.20, 0.02)$ as clinically comparable tolerance units (2% variation for bounded metrics AUROC/event rate vs. 0.20 for logit-scale regression intercept and slope).
+
+- **Transparent missing data handling**:
+
+  - Replaced silent complete-case row dropping with explicit participant count checks and an informative warning displaying the number and percentage of excluded records with missing outcome/prediction, accompanied by advice on multiple imputation.
+
+- **Dependency management with renv**:
+
+  - Activated automated `if (file.exists("renv.lock")) renv::restore(prompt = FALSE)` in reproducible setup chunks.
+
+  - Documented `renv::init()` and `renv::snapshot()` workflows in README.md and the Reproducibility section.
+
+- **Reframed manuscript identity**:
+
+  - Restructured narrative in the Introduction and Methods/Results sections to frame the paper strictly as a Software/Methodology contribution, explicitly distinguishing the description of the reproducible tool from its automated manuscript outputs.
+
+- Added a comprehensive project [README.md](c:/Users/u0158158/OneDrive - KU Leuven/KU Leuven/PhD\Projects\20260921_ReproTemplate\0_code\README.md).
+
+- Added downloadable, clean standalone Quarto template `template_validation_workflow.qmd`.
+
+- Styled download button with Bootstrap icons and PDF fallback.
+
+- Relocated `sessionInfo()` to a collapsed appendix callout.
+
+- Observed-vs-synthetic decision-curve figure now uses colour only for strategy: primary/secondary colours for the observed/synthetic model, `#F8766D` for treat all, `#00BA38` for treat none (linetype marks dataset).
+
+
+
+## Open items
+
+
+
+- Author affiliations and reachable corresponding author email before final journal submission.
+
+- Run `renv::snapshot()` if a frozen `renv.lock` is to be checked into source control.
+
+- Verify the `barrenadaClusteredFlexibleCalibration2026` citation matches the intended sentence.
+
