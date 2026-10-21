@@ -1,14 +1,8 @@
 # Project status
 
-
-
 Last updated: 2026-10-21
 
-
-
 ## Current state
-
-
 
 - Primary document: `binary_prediction_model_evaluation_R_only.qmd` (HTML and PDF render with closed-form calibration CIs). It is now a code-free, standalone read (`echo: false`, no code-fold, no embedded template appendix); code-level instructions live in `template_validation_workflow.qmd`.
 
@@ -24,16 +18,11 @@ Last updated: 2026-10-21
 
 - Entry point: `Rscript run_all.R` (HTML + PDF render with `--cache-refresh`).
 
-
-
 ## Done
 
-
-
+- **2026-10-21 – Clean formatting & newline restoration in template:** eliminated the newline doubling (which had inflated the file to 2,746 lines with empty lines between every line of code) across `template_validation_workflow.qmd`. Restored standard compact line spacing and clean Unix newlines (1,611 lines total), robustified folder-tree copying on Windows (`dirs_exist_ok=True`), and verified complete end-to-end rendering of `template_validation_workflow.html` and `binary_prediction_model_evaluation_R_only.html` (and PDF) with 0 errors and 0 warnings.
 - **2026-10-21 – GitLab CI & Python environment fixes:** resolved CI failure in job `render-template` ("Python shared library not found, Python bindings not loaded") by installing `python3-dev libpython3-dev` in `.gitlab-ci.yml`, exporting `RETICULATE_PYTHON="$CI_PROJECT_DIR/.venv/bin/python"`, and verifying with `reticulate::py_config()`. Replaced rigid pins with portable bounds in `requirements.txt` (`>=`) for compatibility with Python 3.12 in Debian/Ubuntu Noble containers, cleaned up chunk headers in `template_validation_workflow.qmd`, and robustified folder copying in `validation-folder-tree-py` to prevent `FileExistsError`.
 - **2026-10-21 – Dual-language R and Python tabs in template:** added synchronized R and Python tabsets across every analysis step in `template_validation_workflow.qmd` using `panel-tabset group="language"`. The R implementation is preserved verbatim. The Python implementation mirrors all calculations (cohort summary, predictor summary, density/violin risk distributions with matplotlib, DeLong AUROC CI with scipy ranks, statsmodels binomial GLMs for CITL and calibration slope, Poisson O/E ratio, LOESS and 5-knot restricted cubic spline calibration curves, decision curve analysis, and a Python reproducibility bundle builder for `validation_reproducible_python/`). Created `requirements.txt`, recorded `reticulate` in `renv.lock`, updated `.gitlab-ci.yml` and `README.md`, and re-rendered both the standalone template and the primary manuscript.
-
-
 
 - **2026-10-19 – Code wrapping at page length:** wrapped all R code blocks and markdown code snippets at page width across `template_validation_workflow.qmd`, `binary_prediction_model_evaluation_R_only.qmd`, and `README.md`; configured `code-overflow: wrap` in YAML for HTML outputs, added CSS wrapping rules (`white-space: pre-wrap; word-break: break-word`) for code and cell outputs in `code-comparison.css`, and added `\RecustomVerbatimEnvironment{verbatim}{Verbatim}{breaklines,breakanywhere}` for PDF verbatim output blocks.
 
@@ -55,8 +44,6 @@ Last updated: 2026-10-21
 
 - **README template instructions** (2026-10-16): expanded the "Using the Minimal Validation Template" section (data checks, `data_path`/`use_file_chooser`, analysis settings, rendering, outputs) and fixed a stale `use_synthetic_example` reference in `template_validation_workflow.qmd`. Documentation-only; no re-render needed.
 
-
-
 - **Code-free main article** (2026-10-16): set `execute: echo: false`, removed `code-fold`, rewrote prose that referred to code (glm formulas, package/argument names, `renv`, chunk descriptions), and removed the embedded template-source appendix. The code-specific notes (calibration `glm` formulas, `CalibrationCurves` options, threshold range, `renv`/`--cache-refresh`) were moved into `template_validation_workflow.qmd`. Full HTML+PDF render verified with no code blocks in the HTML. The download button for the template is kept.
 
 - **Fixed abstract YAML indentation** (2026-10-16): indented the abstract block content so `keywords` parses as a separate front-matter field. The complete HTML/PDF render succeeds using the project’s R 4.5.2 runtime; R 4.6.1 does not have the required `rmarkdown`/`knitr` packages in its project library.
@@ -67,8 +54,6 @@ Last updated: 2026-10-21
 
 - **No synthetic record identical to an observed participant**: in `binary_prediction_model_evaluation_R_only.qmd`, synthetic predicted probabilities that equal an observed value are jittered on the logit scale (`remove_observed_matches()`), applied to every candidate, with a `stopifnot()` check on the selected dataset and updated text. Not rendered yet.
 
-
-
 - **Added aesthetics chunk (`aesthetics`)** to both `binary_prediction_model_evaluation_R_only.qmd` and `template_validation_workflow.qmd` (template synchronised with the main file's version):
 
   - `digits` (default 2) drives `gt` table decimals, the generated Results prose, and the inline AUROC value; net benefit uses `digits + 1`.
@@ -76,8 +61,6 @@ Last updated: 2026-10-21
   - `primary_color` / `secondary_color` (hex values taken from the `ggsci` BMJ palette) are used in the risk-distribution, calibration and decision-curve figures.
 
   - Not rendered or tested yet.
-
-
 
 - **Restored primary manuscript rendering**:
 
@@ -187,11 +170,7 @@ Last updated: 2026-10-21
 
 - Observed-vs-synthetic decision-curve figure now uses colour only for strategy: primary/secondary colours for the observed/synthetic model, `#F8766D` for treat all, `#00BA38` for treat none (linetype marks dataset).
 
-
-
 ## Open items
-
-
 
 - Author affiliations and reachable corresponding author email before final journal submission.
 
