@@ -1635,8 +1635,8 @@ figure_files <- c(
 table_files <- c(
   "cohort_summary.csv", "cohort_summary.html",
   "performance_results.csv", "performance_results.html",
-  "discrimination_results.csv", "discrimination_results.html",
-  "calibration_results.csv", "calibration_results.html",
+  "discrimination_results.csv",
+  "calibration_results.csv",
   "decision_curve_results.csv"
 )
 data_files <- c("validation_predictions_used.csv")
@@ -1664,12 +1664,19 @@ bundle_files <- c(
   )
 )
 for (target in names(bundle_files)) {
+  src <- bundle_files[[target]]
+  if (!file.exists(src)) {
+    stop(paste("Required bundle file does not exist:", src))
+  }
   dir.create(
     file.path(bundle_dir, dirname(target)),
     recursive = TRUE,
     showWarnings = FALSE
   )
-  stopifnot(file.copy(bundle_files[[target]], file.path(bundle_dir, target), overwrite = TRUE))
+  copied <- file.copy(src, file.path(bundle_dir, target), overwrite = TRUE)
+  if (!copied) {
+    stop(paste("Failed to copy", src, "to", file.path(bundle_dir, target)))
+  }
 }
 
 tree_lines <- function(path, prefix = "") {
