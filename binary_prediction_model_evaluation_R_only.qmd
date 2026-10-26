@@ -17,6 +17,7 @@ date: "2026-10-16"
 params:
   data_path: "process_data/intermediate_validation_results.csv"
   use_file_chooser: false
+  validation_sample_size: null
   digits: 2
   threshold_min: 0.01
   threshold_max: 0.99
@@ -203,7 +204,7 @@ The clinical outcome is all-cause mortality at 30 days (`day30`). Following @ril
 7. **Previous myocardial infarction (`pmi`):** binary (yes vs. no)
 8. **ST-segment elevation leads (`ste`):** continuous count of ECG leads with ST elevation, centered at 3.99954: $(ste - 3.99954)$
 
-External validation is conducted in the remaining $N = 38,642$ patients from all other trial regions (2,716 deaths, observed event rate 7.0%). In accordance with TRIPOD+AI Item 13a, participant baseline characteristics for the external validation cohort are reported in @tbl-predictors, stratified by 30-day mortality status. This validation mimics that presented in [@rileyEvaluationClinicalPrediction2024]. 
+External validation is conducted in the remaining $N = 38,642$ patients from all other trial regions (2,716 deaths, observed event rate 7.0%). In accordance with TRIPOD+AI Item 13a, participant baseline characteristics for the external validation cohort are reported in @tbl-predictors, stratified by 30-day mortality status. This validation mimics that presented in [@rileyEvaluationClinicalPrediction2024].
 
 ```{r synthetic-example}
 #| code-summary: "Load GUSTO-I trial data, fit derivation model on US West cohort, and export external validation cohort"
@@ -230,9 +231,26 @@ if (!file.exists(gusto_path)) {
 load(gusto_path)
 
 # Development sample: US West (regl == 1, N = 2,188)
-# Validation sample: Other regions (regl != 1, N = 38,642)
+# Validation sample: Other regions (subsampled to 1,000 to prevent memory exhaustion / OOM in CI)
 dev_data <- gusto[gusto$regl == 1, ]
-val_data <- gusto[gusto$regl != 1, ]
+val_all <- gusto[gusto$regl != 1, ]
+
+is_ci <- nzchar(Sys.getenv("CI")) || nzchar(Sys.getenv("GITLAB_CI"))
+validation_n <- if (!is.null(params$validation_sample_size)) {
+  as.numeric(params$validation_sample_size)
+} else if (is_ci) {
+  1000
+} else {
+  NULL
+}
+
+if (!is.null(validation_n) && is.numeric(validation_n) && validation_n < nrow(val_all)) {
+  set.seed(analysis_seeds[["example_data"]])
+  val_indices <- sample(seq_len(nrow(val_all)), size = validation_n)
+  val_data <- val_all[val_indices, ]
+} else {
+  val_data <- val_all
+}
 
 # Prepare model predictors (Riley et al. 2024 centered polynomials and reference levels)
 dev_data$age_term <- (dev_data$age / 10)^3 - 221.10694
@@ -1465,7 +1483,7 @@ sessionInfo()
 - **Comment 11 (Highlight on Table 1 Participant characteristics):**
   - *Highlighted text:* "Characteristic N = 1,000"
   - *Comment:* `"can we work with a clinical example?"`
-  - *Action item:* Adopt a concrete, realistic clinical dataset (e.g., cardiovascular disease risk, surgical mortality, or oncology) rather than abstract simulated variable names. *Addressed:* Transitioned the example dataset to the genuine GUSTO-I trial cohort split (US West derivation $N = 2,188$; rest-of-trial external validation $N = 38,642$) following @rileyEvaluationClinicalPrediction2024.
+  - *Action item:* Adopt a concrete, realistic clinical dataset (e.g., cardiovascular disease risk, surgical mortality, or oncology) rather than abstract simulated variable names. *Addressed:* Transitioned the example dataset to the genuine GUSTO-I trial cohort split (US West derivation $N = 2,188$; rest-of-trial external validation $N = 38,642$) following @rileyEvaluationClinicalPrediction2024, with automated subsampling support for CI environments.
 
 #### 5. Section 3: Performance Measures Summary (Page 8)
 

@@ -159,6 +159,10 @@ ui <- page_navbar(
       tags$p(
         icon("circle-check"),
         " Conforms to prediction model validation guidance (Van Calster et al., 2025)."
+      ),
+      tags$p(
+        icon("robot"),
+        " This app was generated using generative AI."
       )
     )
   ),
@@ -167,6 +171,34 @@ ui <- page_navbar(
   header = tagList(
     tags$head(
       tags$style(HTML("
+        /* Busy animation: top progress bar while the server is working */
+        html.shiny-busy::before {
+          content: '';
+          position: fixed; top: 0; left: 0; height: 3px; width: 40%;
+          background: linear-gradient(90deg, transparent, #0d6efd, transparent);
+          z-index: 20000;
+          animation: busy-bar 1.1s ease-in-out infinite;
+        }
+        @keyframes busy-bar { from { left: -40%; } to { left: 100%; } }
+
+        /* Spinner on any output that is recalculating */
+        .shiny-bound-output.recalculating {
+          position: relative;
+          opacity: 0.45 !important;
+          transition: opacity 0.2s;
+        }
+        .shiny-bound-output.recalculating::after {
+          content: '';
+          position: absolute; top: 50%; left: 50%;
+          width: 38px; height: 38px; margin: -19px 0 0 -19px;
+          border: 4px solid rgba(13, 110, 253, 0.25);
+          border-top-color: #0d6efd;
+          border-radius: 50%;
+          animation: busy-spin 0.8s linear infinite;
+          z-index: 10;
+        }
+        @keyframes busy-spin { to { transform: rotate(360deg); } }
+
         /* Ensure top navbar and all navigation headers fit strictly in one line */
         .navbar {
           padding-top: 0.35rem !important;
@@ -555,6 +587,16 @@ ui <- page_navbar(
             tags$em("Van Calster et al., 2025"),
             "). In seconds, it produces a single consolidated summary table, publication-ready high-resolution figures, and an open-science reproducibility archive."
           )
+        )
+      ),
+
+      div(
+        class = "alert alert-warning d-flex align-items-start gap-2 mb-3",
+        role = "note",
+        icon("robot", class = "mt-1"),
+        div(
+          tags$strong("AI-generated application. "),
+          "This app was generated with generative AI based on the template provided and human oversight."
         )
       )
     )
