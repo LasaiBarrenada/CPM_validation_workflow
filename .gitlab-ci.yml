@@ -69,6 +69,7 @@ render-template:
   script:
     - *setup
     - Rscript -e 'renv::restore(prompt = FALSE)'
+    - Rscript -e 'if (!requireNamespace("reticulate", quietly = TRUE)) install.packages("reticulate")'
     # The template must work on its own: build a small input CSV independent of the article.
     - python3 -m venv .venv
     - .venv/bin/pip install --quiet --upgrade pip

@@ -133,6 +133,9 @@ library(ggplot2)
 library(gt)
 library(dcurves)
 library(CalibrationCurves)
+if (isTRUE(params$run_python)) {
+  library(reticulate)
+}
 
 # Create working directories
 figures_dir <- "figures"
