@@ -13,6 +13,7 @@ The workflow follows methodological guidance from [TRIPOD+AI](https://doi.org/10
 ├── binary_prediction_model_evaluation_R_only.qmd  # Primary executable manuscript document
 ├── binary_prediction_model_evaluation_R_only.html / .pdf  # Rendered article (tracked)
 ├── template_validation_workflow.qmd               # Clean, standalone template for custom data (all choices are YAML params)
+├── app.R                                          # Interactive Shiny application for point-and-click validation
 ├── run_all.R                                      # Entry-point script to regenerate all outputs
 ├── .gitlab-ci.yml                                 # CI: clean-R render of the article (HTML+PDF) and the template
 ├── reproducible.bib                               # Bibliography used by the article (bibliography metadata)
@@ -83,6 +84,28 @@ Or render directly with Quarto:
 ```bash
 quarto render binary_prediction_model_evaluation_R_only.qmd --cache-refresh
 ```
+
+### 3. Interactive Web Application (`app.R`)
+
+To validate models interactively via a point-and-click graphical interface in your browser:
+
+```r
+shiny::runApp("app.R")
+# Or open app.R in RStudio and click "Run App"
+```
+
+The Shiny application provides:
+- **Full-page Getting Started guide**: A distraction-free, step-by-step landing page explaining how to format data and navigate the 4 evaluation pillars, with no sidebar or topbar.
+- **Zero-code file upload**: Easy upload for custom validation datasets (CSV, TSV, or RDS) with automatic column guessing.
+- A **"Load Example Dataset"** one-click button to explore with the study validation cohort immediately.
+- **Compact Top Metric Ribbon**: A space-saving ribbon displaying real-time summary indicators (Sample Size, Event Rate, AUROC, CITL, Calibration Slope, O/E Ratio) on all analysis tabs.
+- **Consolidated Performance Summary Table** matching recommended validation standards (Van Calster et al., 2025) with CSV and HTML exports.
+- **Mirrored Estimated-Risk Histograms** and violin plots with individual observations.
+- **Discrimination Plots**: Classification curves (Sensitivity and Specificity across thresholds) and ROC curves.
+- **Flexible Calibration Curves**: LOESS and Restricted Cubic Splines (RCS) using `CalibrationCurves::valProbggplot` with embedded metrics (`size = 2.3`, `dostats = TRUE`).
+- **Decision Curve Analysis (DCA)**: Net benefit curves against treat-all / treat-none strategies and detailed threshold tables.
+- **Optional Synthetic Data Synthesis**: Generate shareable, privacy-preserving proxy datasets using `synthpop`.
+- **Reproducibility Export Suite**: Download a complete `validation_reproducible.zip` bundle with analysis data, tables, and 300 DPI publication figures.
 
 ---
 

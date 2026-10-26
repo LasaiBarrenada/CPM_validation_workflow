@@ -1,0 +1,8 @@
+"category","measure","estimate","lower_95","upper_95"
+"Discrimination","AUROC (c-statistic)",0.808332621744074,0.799954917105295,0.816710326382854
+"Calibration","Calibration-in-the-large",0.0189471130944524,-0.0262026445049712,0.064096870693876
+"Calibration","Calibration slope",0.721235909312468,0.695454398219302,0.747017420405634
+"Calibration","O/E ratio",1.01324394426074,0.975844588533644,1.05207663458357
+"Clinical utility","Net benefit (threshold = 10%)",0.0250763418042544,NA,NA
+"Clinical utility","Net benefit (threshold = 20%)",0.0121241136587133,NA,NA
+"Clinical utility","Net benefit (threshold = 30%)",0.00576352895073458,NA,NA

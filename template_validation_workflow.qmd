@@ -30,6 +30,9 @@ format:
     code-fold: true
     code-overflow: wrap
     embed-resources: true
+    code-tools: true
+    code-copy: false
+
 execute:
   echo: true
   warning: false
@@ -48,7 +51,7 @@ The Python code needs Python 3 with the packages listed in `requirements.txt`, i
 To use this template with your own data:
 
 1. Place your processed CSV file in `process_data/` and set the `data_path` parameter (all user decisions are parameters in the YAML header).
-2. Ensure your CSV contains one row per participant, an observed binary outcome column (`0`/`1`), and a predicted risk column (probabilities between `0` and `1`; extreme values $\le 0$ or $\ge 1$ will be bounded to $[10^{-4}, 1 - 10^{-4}]$).
+2. Ensure your CSV contains one row per participant, an observed binary outcome column (`0`/`1`), and an estimated risk column (probabilities between `0` and `1`; extreme values $\le 0$ or $\ge 1$ will be bounded to $[10^{-4}, 1 - 10^{-4}]$).
 3. Render this document using Quarto or execute it interactively in R / RStudio (the Python chunks can also be run in order in any Python session; they then use the default parameters written in the Python setup chunk). Package versions are managed with `renv` (`renv::init()` / `renv::snapshot()`); if a `renv.lock` file is present, the setup chunk restores it via `renv::restore(prompt = FALSE)`. To regenerate everything without cached output, render with `quarto render --cache-refresh`.
 
 ## One line quick run
@@ -145,9 +148,11 @@ format_results_table <- function(
   file_name,
   decimals = digits,
   count_columns = character(),
-  percent_columns = character()
+  percent_columns = character(),
+  groupname_col = NULL
 ) {
-  result_table <- gt(data) |>
+  result_table <- gt(data, groupname_col = groupname_col) |>
+    sub_missing(missing_text = "-") |>
     opt_row_striping() |>
     tab_options(
       table.font.size = px(13),
@@ -320,11 +325,11 @@ def format_results_table(
     formatters = {}
     for column in data.columns:
         if column in count_columns:
-            formatter = "{:,.0f}".format
+            formatter = lambda x: "-" if pd.isna(x) else f"{x:,.0f}"
         elif column in percent_columns:
-            formatter = "{:.1%}".format
+            formatter = lambda x: "-" if pd.isna(x) else f"{x:.1%}"
         elif pd.api.types.is_numeric_dtype(data[column]):
-            formatter = f"{{:.{decimals}f}}".format
+            formatter = lambda x, d=decimals: "-" if pd.isna(x) else f"{x:.{d}f}"
         else:
             continue
         formatters[labels.get(column, column)] = formatter
@@ -637,7 +642,7 @@ else:
 
 :::
 
-## Distribution of Predicted Risks
+## Distribution of Estimated Risks
 
 ::: {.panel-tabset group="language"}
 
@@ -645,13 +650,13 @@ else:
 
 ```{r}
 #| label: fig-risk-distribution
-#| fig-cap: "Mirrored predicted-risk count histogram on a shared axis scaled to each outcome's maximum count, with outcome 0 above and outcome 1 below."
+#| fig-cap: "Mirrored estimated-risk count histogram on a shared axis scaled to each outcome's maximum count, with outcome 0 above and outcome 1 below."
 #| fig-alt: "A count histogram on one shared axis, with outcome 0 bars extending upward and outcome 1 bars extending downward; violin plots show individual participant values."
 #| fig-show: hold
 #| layout-ncol: 2
 #| fig-subcap:
-#|   - "Mirrored predicted-risk count histogram by observed outcome"
-#|   - "Predicted-risk violin plot with jittered participant values"
+#|   - "Mirrored estimated-risk count histogram by observed outcome"
+#|   - "Estimated-risk violin plot with jittered participant values"
 
 risk_distribution_data <- validation_data |>
   mutate(
@@ -692,7 +697,7 @@ risk_histogram_plot <- ggplot(
     expand = expansion(mult = 0.02)
   ) +
   labs(
-    x = "Predicted risk",
+    x = "Estimated risk",
     y = "Count\n(outcome 0 above, outcome 1 below)",
     fill = "Observed outcome",
     colour = "Observed outcome"
@@ -716,7 +721,7 @@ risk_violin_plot <- ggplot(
   scale_y_continuous(limits = c(0, 1), labels = scales::label_percent()) +
   labs(
     x = "Observed outcome",
-    y = "Predicted risk",
+    y = "Estimated risk",
     fill = "Observed outcome"
   ) +
   theme_classic() +
@@ -745,14 +750,14 @@ print(risk_violin_plot)
 
 ```{python}
 #| label: fig-risk-distribution-py
-#| fig-cap: "Mirrored predicted-risk count histogram on a shared axis scaled to each outcome's maximum count, with outcome 0 above and outcome 1 below."
+#| fig-cap: "Mirrored estimated-risk count histogram on a shared axis scaled to each outcome's maximum count, with outcome 0 above and outcome 1 below."
 #| fig-alt: "A count histogram on one shared axis, with outcome 0 bars extending upward and outcome 1 bars extending downward; violin plots show individual participant values."
-#| code-summary: "Show predicted-risk distribution code"
+#| code-summary: "Show estimated-risk distribution code"
 #| fig-show: hold
 #| layout-ncol: 2
 #| fig-subcap:
-#|   - "Mirrored predicted-risk count histogram by observed outcome"
-#|   - "Predicted-risk violin plot with jittered participant values"
+#|   - "Mirrored estimated-risk count histogram by observed outcome"
+#|   - "Estimated-risk violin plot with jittered participant values"
 #| eval: !expr params$run_python
 #| cache: false
 
@@ -788,7 +793,7 @@ def plot_risk_histogram():
     ax.set(
         xlim=(0, 1),
         ylim=(-max_negative_count * 1.02, max_positive_count * 1.02),
-        xlabel="Predicted risk",
+        xlabel="Estimated risk",
         ylabel="Count\n(outcome 0 above, outcome 1 below)",
     )
     ax.legend(title="Observed outcome", frameon=False)
@@ -816,7 +821,7 @@ def plot_risk_violin():
         xticklabels=[label for _, label, _ in outcome_groups],
         ylim=(0, 1),
         xlabel="Observed outcome",
-        ylabel="Predicted risk",
+        ylabel="Estimated risk",
     )
     fig_violin.savefig(figures_dir / "risk_distribution_violin.png", dpi=300)
     plt.show()
@@ -830,16 +835,15 @@ plot_risk_violin()
 
 ## Discrimination
 
-The AUROC 95% CI uses DeLong's method (`pROC::ci.auc()` in R; written out with `scipy` ranks in Python).
+The AUROC 95% CI uses DeLong's method (`pROC::ci.auc()` in R; written out with `scipy` ranks in Python). Estimates are summarised together with calibration and clinical utility in @tbl-performance-measures.
 
 ::: {.panel-tabset group="language"}
 
 ### R
 
 ```{r}
-#| label: tbl-discrimination
-#| tbl-cap: "Discrimination performance"
-#| code-summary: "Show discrimination analysis"
+#| label: discrimination-analysis
+#| code-summary: "Calculate discrimination performance (AUROC)"
 
 roc_obj <- roc(
   validation_data$outcome,
@@ -850,7 +854,8 @@ auroc <- as.numeric(auc(roc_obj))
 auroc_ci <- as.numeric(ci.auc(roc_obj, method = "delong"))
 
 discrimination_results <- data.frame(
-  measure = "AUROC",
+  category = "Discrimination",
+  measure = "AUROC (c-statistic)",
   estimate = auroc,
   lower_95 = auroc_ci[1],
   upper_95 = auroc_ci[3]
@@ -860,24 +865,13 @@ write.csv(
   file.path(tables_dir, "discrimination_results.csv"),
   row.names = FALSE
 )
-format_results_table(
-  discrimination_results,
-  file_name = "discrimination_results.html"
-) |>
-  cols_label(
-    measure = "Measure",
-    estimate = "Estimate",
-    lower_95 = "Lower 95% CI",
-    upper_95 = "Upper 95% CI"
-  )
 ```
 
 ### Python
 
 ```{python}
 #| label: discrimination-py
-#| code-summary: "Show discrimination analysis"
-#| output: asis
+#| code-summary: "Calculate discrimination performance (AUROC)"
 #| eval: !expr params$run_python
 #| cache: false
 
@@ -905,15 +899,10 @@ def auroc_delong(outcome, prediction):
 auroc, auroc_lower, auroc_upper = auroc_delong(
     validation_data["outcome"], validation_data["predicted_prob"]
 )
-ci_labels = {
-    "measure": "Measure",
-    "estimate": "Estimate",
-    "lower_95": "Lower 95% CI",
-    "upper_95": "Upper 95% CI",
-}
 discrimination_results = pd.DataFrame(
     {
-        "measure": ["AUROC"],
+        "category": ["Discrimination"],
+        "measure": ["AUROC (c-statistic)"],
         "estimate": [auroc],
         "lower_95": [auroc_lower],
         "upper_95": [auroc_upper],
@@ -922,30 +911,23 @@ discrimination_results = pd.DataFrame(
 discrimination_results.to_csv(
     tables_dir / "discrimination_results.csv", index=False
 )
-format_results_table(
-    discrimination_results,
-    file_name="discrimination_results.html",
-    labels=ci_labels,
-    caption="Discrimination performance",
-)
 ```
 
 :::
 
 ## Calibration
 
-Calibration-in-the-large (CITL) is the intercept of `glm(outcome ~ 1, offset = logit_prediction, family = binomial())`, and the calibration slope is the coefficient of `logit_prediction` in `glm(outcome ~ logit_prediction, family = binomial())`; Wald 95% CIs use `estimate ± 1.96 * SE`. The O/E ratio uses a Poisson log-scale CI. The flexible calibration plot uses `CalibrationCurves::valProbggplot()` and is shown with LOESS smoothing and with restricted cubic splines (recommended for larger datasets); set `logistic.cal = TRUE` for a logistic calibration curve (smaller datasets) and `CL.smooth = "lines"` to show confidence intervals as lines instead of a shaded area.
+Calibration-in-the-large (CITL) is the intercept of `glm(outcome ~ 1, offset = logit_prediction, family = binomial())`, and the calibration slope is the coefficient of `logit_prediction` in `glm(outcome ~ logit_prediction, family = binomial())`; Wald 95% CIs use `estimate ± 1.96 * SE`. The O/E ratio uses a Poisson log-scale CI. The flexible calibration plot uses `CalibrationCurves::valProbggplot()` and is shown with LOESS smoothing and with restricted cubic splines (recommended for larger datasets); set `logistic.cal = TRUE` for a logistic calibration curve (smaller datasets) and `CL.smooth = "lines"` to show confidence intervals as lines instead of a shaded area. Estimates are summarised together with discrimination and clinical utility in @tbl-performance-measures.
 
-In the Python tab, the same logistic models are fitted with `statsmodels` (`sm.GLM` with a binomial family). The calibration curves are written out directly: LOESS as local quadratic regression with tricube weights and span 0.75 (as R's `loess()`), and a logistic regression on a restricted cubic spline of the predicted risk with 5 knots (Harrell's parameterisation, as `rms::rcs()`). Both are shown with pointwise 95% confidence bands.
+In the Python tab, the same logistic models are fitted with `statsmodels` (`sm.GLM` with a binomial family). The calibration curves are written out directly: LOESS as local quadratic regression with tricube weights and span 0.75 (as R's `loess()`), and a logistic regression on a restricted cubic spline of the estimated risk with 5 knots (Harrell's parameterisation, as `rms::rcs()`). Both are shown with pointwise 95% confidence bands.
 
 ::: {.panel-tabset group="language"}
 
 ### R
 
 ```{r}
-#| label: tbl-calibration
-#| tbl-cap: "Calibration performance measures with closed-form 95% confidence intervals"
-#| code-summary: "Show calibration analysis"
+#| label: calibration-analysis
+#| code-summary: "Calculate calibration performance measures"
 
 # 1. Calibration-in-the-large (CITL) using offset
 citl_model <- glm(
@@ -974,6 +956,7 @@ se_ln_oe <- 1 / sqrt(observed_events)
 oe_ci <- exp(log(oe_ratio) + c(-1.96, 1.96) * se_ln_oe)
 
 calibration_results <- data.frame(
+  category = "Calibration",
   measure = c("Calibration-in-the-large", "Calibration slope", "O/E ratio"),
   estimate = c(citl_est, slope_est, oe_ratio),
   lower_95 = c(citl_ci[1], slope_ci[1], oe_ci[1]),
@@ -984,22 +967,12 @@ write.csv(
   file.path(tables_dir, "calibration_results.csv"),
   row.names = FALSE
 )
-format_results_table(
-  calibration_results,
-  file_name = "calibration_results.html"
-) |>
-  cols_label(
-    measure = "Measure",
-    estimate = "Estimate",
-    lower_95 = "Lower 95% CI",
-    upper_95 = "Upper 95% CI"
-  )
 ```
 
 ```{r}
 #| label: fig-calibration
-#| fig-cap: "Calibration plot comparing observed and predicted risk."
-#| fig-alt: "Flexible calibration curve of observed proportion against predicted risk with a diagonal line for perfect calibration."
+#| fig-cap: "Calibration plot comparing observed and estimated risk."
+#| fig-alt: "Flexible calibration curve of observed proportion against estimated risk with a diagonal line for perfect calibration."
 #| code-summary: "Show calibration plot code"
 #| fig-subcap:
 #|   - "LOESS smoothing"
@@ -1013,8 +986,9 @@ calibration_curve <- CalibrationCurves::valProbggplot(
   col.smooth = primary_color,
   CL.smooth = "fill",
   logistic.cal = FALSE,
-  dostats = FALSE,
-  xlab = "Predicted risk",
+  dostats = TRUE,
+  size = 2.3,
+  xlab = "Estimated risk",
   ylab = "Observed proportion"
 )
 ggsave(
@@ -1032,8 +1006,9 @@ calibration_curve_rcs <- CalibrationCurves::valProbggplot(
   col.smooth = primary_color,
   CL.smooth = "fill",
   logistic.cal = FALSE,
-  dostats = FALSE,
-  xlab = "Predicted risk",
+  dostats = TRUE,
+  size = 2.3,
+  xlab = "Estimated risk",
   ylab = "Observed proportion"
 )
 ggsave(
@@ -1051,8 +1026,7 @@ calibration_curve_rcs$ggPlot
 
 ```{python}
 #| label: calibration-py
-#| code-summary: "Show calibration analysis"
-#| output: asis
+#| code-summary: "Calculate calibration performance measures"
 #| eval: !expr params$run_python
 #| cache: false
 
@@ -1087,6 +1061,7 @@ oe_ci = np.exp(np.log(oe_ratio) + np.array([-1.96, 1.96]) * se_ln_oe)
 
 calibration_results = pd.DataFrame(
     {
+        "category": ["Calibration"] * 3,
         "measure": [
             "Calibration-in-the-large", "Calibration slope", "O/E ratio"
         ],
@@ -1098,21 +1073,12 @@ calibration_results = pd.DataFrame(
 calibration_results.to_csv(
     tables_dir / "calibration_results.csv", index=False
 )
-format_results_table(
-    calibration_results,
-    file_name="calibration_results.html",
-    labels=ci_labels,
-    caption=(
-        "Calibration performance measures with closed-form 95% "
-        "confidence intervals"
-    ),
-)
 ```
 
 ```{python}
 #| label: fig-calibration-py
-#| fig-cap: "Calibration plot comparing observed and predicted risk."
-#| fig-alt: "Flexible calibration curve of observed proportion against predicted risk with a diagonal line for perfect calibration."
+#| fig-cap: "Calibration plot comparing observed and estimated risk."
+#| fig-alt: "Flexible calibration curve of observed proportion against estimated risk with a diagonal line for perfect calibration."
 #| code-summary: "Show calibration plot code"
 #| fig-show: hold
 #| fig-subcap:
@@ -1194,14 +1160,14 @@ def plot_calibration(curve, lower, upper, file_name):
         calibration_grid, curve, color=primary_color, linewidth=1.5,
         label="Flexible calibration",
     )
-    # Rug of the individual predicted risks
+    # Rug of the individual estimated risks
     ax.plot(
         predicted, np.zeros_like(predicted), "|", color="black", alpha=0.2,
         markersize=10, clip_on=False,
     )
     ax.set(
         xlim=(0, 1), ylim=(0, 1),
-        xlabel="Predicted risk", ylabel="Observed proportion",
+        xlabel="Estimated risk", ylabel="Observed proportion",
     )
     ax.legend(frameon=False, loc="upper left")
     fig.savefig(figures_dir / file_name, dpi=300)
@@ -1234,7 +1200,7 @@ plot_calibration(
 
 ## Clinical Utility (Decision Curve Analysis)
 
-Set the parameters `threshold_min`, `threshold_max` and `threshold_step` to the range of reasonable decision thresholds in the intended clinical workflow (the default 1% to 99% is only a placeholder); net benefit is not meaningful outside that prespecified range. The Python tab computes net benefit directly (treat when the predicted risk is at least the threshold) and plots the unsmoothed curves.
+Set the parameters `threshold_min`, `threshold_max` and `threshold_step` to the range of reasonable decision thresholds in the intended clinical workflow (the default 1% to 99% is only a placeholder); net benefit is not meaningful outside that prespecified range. The Python tab computes net benefit directly (treat when the estimated risk is at least the threshold) and plots the unsmoothed curves.
 
 ::: {.panel-tabset group="language"}
 
@@ -1364,6 +1330,114 @@ plot_decision_curve()
 
 :::
 
+## Key performance measures summary
+
+Rather than scattering numeric estimates across separate tables, all key performance measures—discrimination, calibration, and clinical utility across illustrative decision thresholds—are brought together in @tbl-performance-measures.
+
+::: {.panel-tabset group="language"}
+
+### R
+
+```{r}
+#| label: tbl-performance-measures
+#| tbl-cap: "Summary of key model performance measures across discrimination, calibration, and clinical utility"
+#| code-summary: "Generate consolidated performance measures table"
+
+# Extract net benefit at illustrative decision thresholds
+selected_thresholds <- c(0.10, 0.20, 0.30)
+dca_summary <- dca_results |>
+  as_tibble() |>
+  filter(
+    variable == "predicted_prob",
+    round(threshold, 2) %in% selected_thresholds
+  ) |>
+  arrange(threshold)
+
+clinical_utility_results <- data.frame(
+  category = "Clinical utility",
+  measure = paste0("Net benefit (threshold = ", scales::percent(dca_summary$threshold, accuracy = 1), ")"),
+  estimate = dca_summary$net_benefit,
+  lower_95 = NA_real_,
+  upper_95 = NA_real_
+)
+
+performance_results <- bind_rows(
+  discrimination_results,
+  calibration_results,
+  clinical_utility_results
+)
+
+write.csv(
+  performance_results,
+  file.path(tables_dir, "performance_results.csv"),
+  row.names = FALSE
+)
+
+format_results_table(
+  performance_results,
+  file_name = "performance_results.html",
+  groupname_col = "category"
+) |>
+  cols_label(
+    measure = "Measure",
+    estimate = "Estimate",
+    lower_95 = "Lower 95% CI",
+    upper_95 = "Upper 95% CI"
+  ) |>
+  tab_source_note(
+    source_note = "Note: 95% confidence intervals for net benefit are omitted following methodological recommendations (Vickers et al., 2023)."
+  )
+```
+
+### Python
+
+```{python}
+#| label: tbl-performance-measures-py
+#| code-summary: "Generate consolidated performance measures table"
+#| output: asis
+#| eval: !expr params$run_python
+#| cache: false
+
+selected_thresholds = [0.10, 0.20, 0.30]
+dca_rows = []
+for t in selected_thresholds:
+    idx = (np.abs(thresholds - t)).argmin()
+    nb_val = decision_curve.loc[idx, "model"]
+    dca_rows.append({
+        "category": "Clinical utility",
+        "measure": f"Net benefit (threshold = {int(round(t * 100))}%)",
+        "estimate": nb_val,
+        "lower_95": np.nan,
+        "upper_95": np.nan,
+    })
+clinical_utility_results = pd.DataFrame(dca_rows)
+
+performance_results = pd.concat(
+    [discrimination_results, calibration_results, clinical_utility_results],
+    ignore_index=True,
+)
+performance_results.to_csv(
+    tables_dir / "performance_results.csv", index=False
+)
+
+ci_labels = {
+    "category": "Category",
+    "measure": "Measure",
+    "estimate": "Estimate",
+    "lower_95": "Lower 95% CI",
+    "upper_95": "Upper 95% CI",
+}
+
+format_results_table(
+    performance_results,
+    file_name="performance_results.html",
+    labels=ci_labels,
+    caption="Summary of key model performance measures across discrimination, calibration, and clinical utility",
+)
+```
+
+:::
+
 ## Synthetic data (optional)
 
 Set the parameter `generate_synthetic_data: true` to create a shareable synthetic version of the validation file selected above (`data_path` or the file chosen in the dialog). The synthetic data are generated with `synthpop`, are illustrative only, are not real participant data and are not a privacy guarantee. The candidate (out of `synthetic_replicates`) closest to the observed AUROC, calibration intercept, calibration slope and event rate is kept. This section is skipped when the parameter is `false`.
@@ -1403,7 +1477,7 @@ target_performance <- performance_from_data(validation_data)
 synthpop_result <- synthpop::syn(
   validation_data |>
     transmute(outcome = factor(outcome, levels = c(0, 1)), predicted_prob),
-  method = c("logreg", "normrank"),
+  method = c("cart", "normrank"),
   visit.sequence = c(2, 1),
   m = synthetic_replicates,
   k = sample_size,
@@ -1531,7 +1605,7 @@ The synthetic-data step uses the R package `synthpop`, which has no Python equiv
 
 ## Where the results are saved
 
-All results of this validation are collected in the folder `validation_reproducible/` (observed outcomes with predicted risks, and the figures and tables above) so that they can be shared and reviewed independently. The folder is rebuilt on every run, and its structure is shown below. Intermediate files are also written to `process_data/`, `tables/` and `figures/`. The Python tab builds the same structure in `validation_reproducible_python/` from the Python results in the `python/` subfolders (it has no synthetic data).
+All results of this validation are collected in the folder `validation_reproducible/` (observed outcomes with estimated risks, and the figures and tables above) so that they can be shared and reviewed independently. The folder is rebuilt on every run, and its structure is shown below. Intermediate files are also written to `process_data/`, `tables/` and `figures/`. The Python tab builds the same structure in `validation_reproducible_python/` from the Python results in the `python/` subfolders (it has no synthetic data).
 
 ::: {.panel-tabset group="language"}
 
@@ -1557,6 +1631,7 @@ figure_files <- c(
 )
 table_files <- c(
   "cohort_summary.csv", "cohort_summary.html",
+  "performance_results.csv", "performance_results.html",
   "discrimination_results.csv", "discrimination_results.html",
   "calibration_results.csv", "calibration_results.html",
   "decision_curve_results.csv"

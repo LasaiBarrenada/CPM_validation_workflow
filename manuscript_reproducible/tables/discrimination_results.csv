@@ -1,2 +1,2 @@
-"measure","estimate","lower_95","upper_95"
-"AUROC",0.854875261809455,0.830300228869566,0.879450294749344
+"category","measure","estimate","lower_95","upper_95"
+"Discrimination","AUROC (c-statistic)",0.808332621744074,0.799954917105295,0.816710326382854
