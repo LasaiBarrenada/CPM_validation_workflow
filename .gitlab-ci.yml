@@ -47,9 +47,11 @@ render-article:
       test -n "$TLMGR"
       TEX_BIN="$(dirname "$TLMGR")"
       export PATH="$TEX_BIN:$PATH"
-      tlmgr update --self || true
-      tlmgr install luatexbase ctablestack fvextra lineno
-      kpsewhich luatexbase.sty
+      tlmgr option repository https://mirror.ctan.org/systems/texlive/tlnet || true
+      tlmgr install --repository https://mirror.ctan.org/systems/texlive/tlnet luatexbase ctablestack fvextra lineno || \
+      tlmgr install --repository https://ctan.math.illinois.edu/systems/texlive/tlnet luatexbase ctablestack fvextra lineno || \
+      tlmgr install luatexbase ctablestack fvextra lineno || true
+      kpsewhich luatexbase.sty || true
     - Rscript -e 'renv::restore(prompt = FALSE)'
     # Entry point: renders HTML and PDF with --cache-refresh.
     - Rscript run_all.R
