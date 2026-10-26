@@ -449,6 +449,31 @@ if (length(unique(validation_data$outcome)) < 2) {
 validation_data$logit_prediction <- qlogis(validation_data$predicted_prob)
 event_rate <- mean(validation_data$outcome)
 sample_size <- nrow(validation_data)
+
+write.csv(
+  validation_data[, c("outcome", "predicted_prob")] |>
+    mutate(predicted_prob = round(predicted_prob, 4)),
+  file.path(process_data_dir, "validation_predictions_used.csv"),
+  row.names = FALSE
+)
+
+cohort_summary <- data.frame(
+  sample_size = sample_size,
+  events = sum(validation_data$outcome == 1),
+  non_events = sum(validation_data$outcome == 0),
+  observed_event_rate = event_rate
+)
+write.csv(
+  cohort_summary,
+  file.path(tables_dir, "cohort_summary.csv"),
+  row.names = FALSE
+)
+format_results_table(
+  cohort_summary,
+  file_name = "cohort_summary.html",
+  count_columns = c("sample_size", "events", "non_events"),
+  percent_columns = "observed_event_rate"
+)
 ```
 
 ```{r aesthetics}
@@ -708,10 +733,6 @@ calibration_results <- data.frame(
 #| fig-alt: "Flexible calibration curve of observed proportion against estimated risk with a diagonal line for perfect calibration, risk distribution spikes by outcome below the curve, and calibration intercept, slope and c-statistic with 95% confidence intervals."
 #| code-summary: "Show calibration plot code"
 #| cache: false
-#| fig-subcap: 
-#|   - "Restricted cubic spline smoothing"
-#|   - "LOESS smoothing"
-#| layout-ncol: 2
 library(CalibrationCurves)
 
 calibration_curve <- CalibrationCurves::valProbggplot(
@@ -734,27 +755,27 @@ ggsave(
   dpi = 300
 )
 
-calibration_curve_grouped <- CalibrationCurves::valProbggplot(
-  p = validation_data$predicted_prob,
-  y = validation_data$outcome,
-  smooth = "loess",
-  col.smooth = primary_color,
-  CL.smooth = "fill",
-  logistic.cal = FALSE,
-  dostats = TRUE,
-  size = 2.3,
-  xlab = "Estimated risk",
-  ylab = "Observed proportion"
-)
-ggsave(
-  file.path(figures_dir, "calibration2.png"),
-  plot = calibration_curve_grouped$ggPlot,
-  width = 8,
-  height = 5,
-  dpi = 300
-)
+# calibration_curve_grouped <- CalibrationCurves::valProbggplot(
+#   p = validation_data$predicted_prob,
+#   y = validation_data$outcome,
+#   smooth = "loess",
+#   col.smooth = primary_color,
+#   CL.smooth = "fill",
+#   logistic.cal = FALSE,
+#   dostats = TRUE,
+#   size = 2.3,
+#   xlab = "Estimated risk",
+#   ylab = "Observed proportion"
+# )
+# ggsave(
+#   file.path(figures_dir, "calibration2.png"),
+#   plot = calibration_curve_grouped$ggPlot,
+#   width = 8,
+#   height = 5,
+#   dpi = 300
+# )
 calibration_curve$ggPlot 
-calibration_curve_grouped$ggPlot 
+# calibration_curve_grouped$ggPlot 
 ```
 
 Calibration curves are easy to interpret: the closer the curve is to the diagonal line, the better the calibration. If the curve is above the diagonal, the model underestimates risk; if it is below, the model overestimates risk. In @fig-calibration, the flexible calibration curve is close to the ideal 45-degree diagonal across the entire range of predictions. The calibration slope is `r round(calibration_slope, digits)` (95% CI `r round(slope_ci[1], digits)` to `r round(slope_ci[2], digits)`), which being below 1.0 indicates moderate overfitting from the derivation sample (with predictions slightly too extreme). The calibration-in-the-large is `r round(citl_est, digits)` (95% CI `r round(citl_ci[1], digits)` to `r round(citl_ci[2], digits)`) and the observed-to-expected ratio is `r round(oe_ratio, digits)` (95% CI `r round(oe_ci[1], digits)` to `r round(oe_ci[2], digits)`), reflecting excellent overall agreement between average predicted risk and observed mortality in the validation population.
@@ -1233,14 +1254,18 @@ bundle_dir <- "manuscript_reproducible"
 unlink(bundle_dir, recursive = TRUE)
 figure_files <- c(
   "risk_distribution.png", "risk_distribution_violin.png",
-  "calibration.png", "calibration2.png", "decision_curve.png"
+  "calibration.png", "decision_curve.png",
+  "synthetic_distribution.png", "synthetic_calibration.png",
+  "synthetic_dca.png"
 )
 table_files <- c(
   "cohort_summary.csv", "cohort_summary.html",
   "performance_results.csv", "performance_results.html",
   "discrimination_results.csv",
   "calibration_results.csv",
-  "decision_curve_results.csv"
+  "decision_curve_results.csv",
+  "synthetic_performance_comparison.csv",
+  "synthetic_performance_comparison.html"
 )
 bundle_files <- c(
   "data/validation_predictions_used.csv" = file.path(
@@ -1259,12 +1284,19 @@ bundle_files <- c(
   )
 )
 for (target in names(bundle_files)) {
+  src <- bundle_files[[target]]
+  if (!file.exists(src)) {
+    stop(paste("Required bundle file does not exist:", src))
+  }
   dir.create(
     file.path(bundle_dir, dirname(target)),
     recursive = TRUE,
     showWarnings = FALSE
   )
-  stopifnot(file.copy(bundle_files[[target]], file.path(bundle_dir, target)))
+  copied <- file.copy(src, file.path(bundle_dir, target), overwrite = TRUE)
+  if (!copied) {
+    stop(paste("Failed to copy", src, "to", file.path(bundle_dir, target)))
+  }
 }
 
 tree_lines <- function(path, prefix = "") {
@@ -1308,74 +1340,7 @@ cat(
 ## Appendix {.appendix}
 
 
-```{r}
-#| label: tbl-cohort-summary
-#| tbl-cap: "Summary of the validation cohort (observed data, not the synthetic data)"
-#| code-summary: "Show result-export code"
-#| cache: false
-#| include: false
-write.csv(
-  validation_data[, c("outcome", "predicted_prob")] |>
-    mutate(predicted_prob = round(predicted_prob, 4)),
-  file.path(process_data_dir, "validation_predictions_used.csv"),
-  row.names = FALSE
-)
-write.csv(
-  discrimination_results,
-  file.path(tables_dir, "discrimination_results.csv"),
-  row.names = FALSE
-)
-write.csv(
-  calibration_results,
-  file.path(tables_dir, "calibration_results.csv"),
-  row.names = FALSE
-)
-write.csv(
-  performance_results,
-  file.path(tables_dir, "performance_results.csv"),
-  row.names = FALSE
-)
-write.csv(
-  decision_curve,
-  file.path(tables_dir, "decision_curve_results.csv"),
-  row.names = FALSE
-)
-write.csv(
-  synthetic_data[, c("outcome", "predicted_prob")] |>
-    mutate(predicted_prob = round(predicted_prob, 4)),
-  file.path(process_data_dir, "synthetic_validation_data.csv"),
-  row.names = FALSE
-)
-write.csv(
-  synthetic_comparison,
-  file.path(tables_dir, "synthetic_performance_comparison.csv"),
-  row.names = FALSE
-)
 
-cohort_summary <- data.frame(
-  sample_size = sample_size,
-  events = sum(validation_data$outcome == 1),
-  non_events = sum(validation_data$outcome == 0),
-  observed_event_rate = event_rate
-)
-write.csv(
-  cohort_summary,
-  file.path(tables_dir, "cohort_summary.csv"),
-  row.names = FALSE
-)
-format_results_table(
-  cohort_summary,
-  file_name = "cohort_summary.html",
-  count_columns = c("sample_size", "events", "non_events"),
-  percent_columns = "observed_event_rate"
-) |>
-  cols_label(
-    sample_size = "Sample size",
-    events = "Events",
-    non_events = "Non-events",
-    observed_event_rate = "Observed event rate"
-  )
-```
 
 
 ```{r}

@@ -1666,7 +1666,7 @@ for (target in names(bundle_files)) {
     recursive = TRUE,
     showWarnings = FALSE
   )
-  stopifnot(file.copy(bundle_files[[target]], file.path(bundle_dir, target)))
+  stopifnot(file.copy(bundle_files[[target]], file.path(bundle_dir, target), overwrite = TRUE))
 }
 
 tree_lines <- function(path, prefix = "") {
