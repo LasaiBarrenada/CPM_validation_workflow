@@ -1,2 +1,2 @@
-"sample_size","events","non_events","observed_event_rate"
-38642,2716,35926,0.0702862170695099
+"sample_size","events","non_events","observed_event_rate","sample_size_adequacy"
+38642,2716,35926,0.0702862170695099,"Adequate (>= 100 events and >= 100 non-events)"

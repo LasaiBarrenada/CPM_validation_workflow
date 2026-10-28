@@ -42,21 +42,51 @@ execute:
 
 ## Introduction
 
-This template provides a minimal, reproducible workflow in R and Python for externally validating a clinical prediction model with a binary outcome. It follows current methodological guidance on performance measures (discrimination, calibration, and clinical utility) with analytical closed-form 95% confidence intervals.
+This document is a ready-to-use template for externally validating a clinical prediction model with a binary outcome (for example, 30-day mortality or disease presence: yes/no). It automatically generates all recommended validation figures and tables—risk distribution plots, discrimination (AUROC / c-statistic), flexible calibration curves with summary metrics, and Decision Curve Analysis—along with 95% confidence intervals.
 
-Every analysis step is shown in two tabs, **R** and **Python**; choosing a language in one tab switches all tabs in the document. Both versions read the same file, compute the same performance measures and are run when the document is rendered. R writes its outputs to `figures/`, `tables/`, `process_data/` and `validation_reproducible/`; Python writes them to the `python/` subfolders of `figures/`, `tables/` and `process_data/`, and to `validation_reproducible_python/`.
+### New to Quarto or RStudio? Read this first
 
-The Python code needs Python 3 with the packages listed in `requirements.txt`, installed in a virtual environment called `.venv/` in the project folder (`python -m venv .venv`, then `.venv/Scripts/pip install -r requirements.txt` on Windows or `.venv/bin/pip install -r requirements.txt` on macOS/Linux). Quarto runs the Python chunks through the R package `reticulate`, which finds `.venv/` automatically. Set the parameter `run_python: false` to skip the Python code.
+- **What is a Quarto (`.qmd`) file?** A Quarto document combines plain-English explanations and runnable statistical code in a single file. When you open `template_validation_workflow.qmd` in **RStudio**, you can either:
+  1. Click the **Render** button (the blue arrow at the top of the RStudio editor) to run the entire analysis from top to bottom and produce a self-contained web report (`template_validation_workflow.html`), or
+  2. Run the analysis step-by-step by clicking the green **"Play" triangle** at the top-right corner of each grey code block.
+- **What is the YAML header?** The block of settings at the very top of this file (lines 1–41, enclosed between two `---` lines) is called the **YAML header**. Think of it as the control panel for the template: you can change the file path to your dataset, the number of decimal places (`digits: 2`), or your clinical decision thresholds (`threshold_min`, `threshold_max`) right there without editing any R or Python code.
+- **Does it work right away?** **Yes.** An example dataset from the GUSTO-I acute myocardial infarction trial (`process_data/intermediate_validation_results.csv`) is already included in the `process_data/` folder and pre-selected in the YAML header. If you click **Render** right now without changing anything, the template will run on that example dataset so you can inspect the output first.
 
-To use this template with your own data:
+### How to run this template on your own data (3 steps)
 
-1. Place your processed CSV file in `process_data/` and set the `data_path` parameter (all user decisions are parameters in the YAML header).
-2. Ensure your CSV contains one row per participant, an observed binary outcome column (`0`/`1`), and an estimated risk column (probabilities between `0` and `1`; extreme values $\le 0$ or $\ge 1$ will be bounded to $[10^{-4}, 1 - 10^{-4}]$).
-3. Render this document using Quarto or execute it interactively in R / RStudio (the Python chunks can also be run in order in any Python session; they then use the default parameters written in the Python setup chunk). Package versions are managed with `renv` (`renv::init()` / `renv::snapshot()`); if a `renv.lock` file is present, the setup chunk restores it via `renv::restore(prompt = FALSE)`. To regenerate everything without cached output, render with `quarto render --cache-refresh`.
+1. **Prepare your spreadsheet as a CSV file:** Create a comma-separated values (`.csv`) file (for example, using Excel *"Save As -> CSV UTF-8"* or exporting from R/SPSS/Stata) with **one row per patient** and at least **two columns**:
+   - **Observed binary outcome** coded strictly as `0` (no event) or `1` (event). Name this column `outcome` (the template also automatically recognizes `y`, `event`, `target`, `observed`, or `status`).
+   - **Estimated risk (predicted probability)** between `0` and `1` (for example, `0.12` for a 12% predicted risk). Name this column `predicted_prob` (it also recognizes `p`, `risk`, `prediction`, or `probability`). Values of exactly `0` or `1` are automatically nudged inside `[0.0001, 0.9999]` so log-odds can be calculated safely.
+   - *(Optional)* If you also include columns for the model's clinical predictors (such as age, sex, or lab values) in the same CSV file, the template will automatically create a descriptive baseline table (@tbl-predictors).
+2. **Select your CSV file (choose either Option A or Option B):**
+   - **Option A — Pop-up file browser (easiest for interactive use):** At the top of this file (under `params:`), change `use_file_chooser: false` to `use_file_chooser: true`. When you run the first code block in RStudio, a standard file browser window will pop up so you can click on your CSV file wherever it is saved on your computer.
+   - **Option B — Folder path (best for repeatable reports):** Copy your CSV file into the `process_data/` folder (located in the same folder as this template) and change `data_path: "process_data/intermediate_validation_results.csv"` at the top of this file to `data_path: "process_data/your_file_name.csv"`.
+3. **Generate your report and results:** Click **Render** at the top of RStudio (or run the chunks interactively). The workflow will save:
+   - Your finished report: `template_validation_workflow.html`
+   - All high-resolution 300 DPI figures in `figures/` and summary tables in `tables/`
+   - A complete, ready-to-share reproducibility bundle in `validation_reproducible/`
 
-## One line quick run
+::: {.callout-important title="What this template does vs. what you must do yourself (TRIPOD+AI compliance)"}
+To adhere to the international **TRIPOD+AI** reporting guideline for external validation studies, please note the division of labour between this template and the investigator:
 
-[Quarto](https://quarto.org/docs/get-started/) must be installed first (RStudio ships with a copy; otherwise download it from <https://quarto.org/docs/get-started/>), and the `quarto` R package is needed for the call below (`install.packages("quarto")`). Run this in R or RStudio from the project folder. A file dialog asks which validation CSV to use, and the whole report is then generated from that file (set `generate_synthetic_data = FALSE` to skip the synthetic copy):
+- **Automated by this template:** Data format verification; sample size adequacy check ($\ge 100$ events and $\ge 100$ non-events); baseline predictor summary table (when predictor columns are included in the CSV); risk distribution plots by outcome; AUROC discrimination; calibration-in-the-large, calibration slope, O/E ratio, and flexible calibration curves; Decision Curve Analysis; a consolidated performance table (@tbl-performance-measures); and optional privacy-preserving synthetic data (`generate_synthetic_data: true`).
+- **Must be done by the investigator outside this template:**
+  1. *Missing data (TRIPOD+AI Item 9):* This template expects complete pairs of observed outcomes and predicted probabilities. If your raw clinical cohort has missing predictor values, report the extent of missingness and perform multiple imputation *before* calculating the predicted probabilities.
+  2. *Comparison with the development cohort (TRIPOD+AI Items 13a & 13b):* Compare the eligibility criteria, clinical setting, predictor distributions (@tbl-predictors), and event rate of your validation cohort against those reported in the original model development paper.
+  3. *Clustered / multicenter data (TRIPOD-Cluster):* This template assumes independent patients. If patients are clustered across multiple hospitals or centers, use random-effects meta-analysis or clustered calibration curves.
+  4. *Subgroup and fairness analyses (TRIPOD+AI Item 18):* To check model performance across key subgroups (e.g., age groups, sex, race/ethnicity, or care centers), run this template separately on each subgroup CSV or extend the code.
+:::
+
+::: {.callout-note collapse="true" title="Technical details for Python users, package management (renv), and command-line rendering"}
+- **Dual R and Python tabs:** Every analysis step is shown in two tabs, **R** and **Python**; clicking a language in one tab switches all tabs in the document. R writes its outputs to `figures/`, `tables/`, `process_data/`, and `validation_reproducible/`; Python writes them to the `python/` subfolders and `validation_reproducible_python/`.
+- **Skipping or enabling Python:** If you only use R and do not have Python installed, set `run_python: false` in the YAML header at the top of this file. To run the Python tabs as well, install Python 3 and create a virtual environment named `.venv/` in the project folder (`python -m venv .venv`, then `.venv/Scripts/pip install -r requirements.txt` on Windows or `.venv/bin/pip install -r requirements.txt` on macOS/Linux). The R package `reticulate` automatically detects `.venv/`.
+- **Reproducible R package versions (`renv`):** If a `renv.lock` file is present in the project folder, the first R chunk automatically runs `renv::restore(prompt = FALSE)` so that exact package versions are installed and loaded.
+- **Command-line rendering:** Advanced users can render from a terminal using `quarto render template_validation_workflow.qmd --cache-refresh` (or override parameters via `-P data_path:process_data/my_data.csv`).
+:::
+
+## Optional one-line quick run (from the R or Python console)
+
+If you have already checked that your CSV file is formatted properly, you can also copy and paste the single command below into the **RStudio Console** (or Python). It will open a pop-up window asking you to choose your CSV file and will immediately build the entire HTML report and `validation_reproducible/` results folder (change `generate_synthetic_data = FALSE` if you do not need synthetic data):
 
 ::: {.panel-tabset group="language"}
 
@@ -99,22 +129,19 @@ print("Results (R):", Path("validation_reproducible").resolve())
 print("Results (Python):", Path("validation_reproducible_python").resolve())
 ```
 
-The Python runner opens the same file dialog (with `tkinter`) and calls the Quarto command line. R must still be installed, because Quarto runs this document with `knitr`, which executes both the R and the Python chunks.
+The Python snippet opens the same file chooser window (using `tkinter`) and calls Quarto to build the report.
 
 :::
 
-Here `use_file_chooser = FALSE` because the file has already been chosen by `file.choose()` and passed as `data_path`. When the render finishes, the runner prints the full paths of the HTML report and of the `validation_reproducible/` results folder (data, figures and tables). All other decisions (`digits`, `threshold_min`, `threshold_max`, `threshold_step`, `synthetic_replicates`, `synthetic_seed`) are parameters in the YAML header and can be added to the same `execute_params` list.
+:::{.callout-tip}
+### Tip for first-time users
 
-:::{.callout-warning}
-### Warning
-
-We highly recommend running the code chunks interactively in RStudio, R or Python first, to check that the input data are correct and that the workflow runs without errors. The one-line quick start is intended for users who have already verified that the workflow works with their data.
-
+When validating a dataset for the first time, we recommend running the code blocks interactively inside RStudio (by clicking the green Play button on each chunk) rather than using the one-line quick run above, so you can immediately see any warnings about missing values or column names.
 :::
 
 ## Setup and data import
 
-We will use for variable names `outcome` and `predicted_prob`, but common alternatives such as `y` or `event` for the outcome and `p`, `risk`, or `prediction` for the probability are accepted. Keep original source files in `raw_data/` and place the final processed validation CSV in `process_data/`. To use your own data, set the `data_path` parameter in the YAML header (or render with `-P data_path:process_data/my.csv`) to the processed CSV and keep `use_file_chooser: false`. Alternatively, set `use_file_chooser: true` there (or render with `-P use_file_chooser:true`) to pick the file in a dialog when running the document interactively in RStudio or R (the dialog is skipped when rendering non-interactively). The workflow saves analysis-ready datasets in `process_data/`, result tables in `tables/`, and figures in `figures/`.
+This first step loads the required software packages and imports your validation CSV file. It automatically looks for an outcome column (`outcome`, `y`, `event`, `target`, `observed`, or `status`) and a predicted probability column (`predicted_prob`, `p`, `risk`, `prediction`, or `probability`), removes any rows with missing outcome or probability values (with a warning), and checks that outcomes are coded as `0` and `1`.
 
 ::: {.panel-tabset group="language"}
 
@@ -498,20 +525,39 @@ plt.rcParams.update({"axes.spines.top": False, "axes.spines.right": False})
 
 ## Validation Cohort Summary
 
+Reliable external validation requires an adequate number of events and non-events to estimate calibration curves and the calibration slope with acceptable precision. Methodological guidance recommends a minimum rule-of-thumb of **at least 100 events and 100 non-events**, alongside formal sample size calculations based on target confidence interval widths (e.g., using the `pmvalsampsize` package; Riley et al., 2024; Steyerberg, 2026). The table below summarises the validation sample and automatically checks whether at least 100 events and 100 non-events are present.
+
 ::: {.panel-tabset group="language"}
 
 ### R
 
 ```{r}
 #| label: tbl-cohort-summary
-#| tbl-cap: "Summary of the validation cohort"
-#| code-summary: "Show cohort summary"
+#| tbl-cap: "Summary of the validation cohort and sample size adequacy check"
+#| code-summary: "Show cohort summary and sample size check"
+
+n_events <- sum(validation_data$outcome == 1)
+n_non_events <- sum(validation_data$outcome == 0)
+sample_size_adequate <- (n_events >= 100) && (n_non_events >= 100)
+sample_size_status <- if (sample_size_adequate) {
+  "Adequate (>= 100 events and >= 100 non-events)"
+} else {
+  "Caution: < 100 events or non-events (wide confidence intervals expected)"
+}
+if (!sample_size_adequate) {
+  warning(
+    "Sample size check: The dataset has ", n_events, " events and ",
+    n_non_events, " non-events. At least 100 events and 100 non-events ",
+    "are recommended for reliable calibration estimation."
+  )
+}
 
 cohort_summary <- data.frame(
   sample_size = sample_size,
-  events = sum(validation_data$outcome == 1),
-  non_events = sum(validation_data$outcome == 0),
-  observed_event_rate = event_rate
+  events = n_events,
+  non_events = n_non_events,
+  observed_event_rate = event_rate,
+  sample_size_adequacy = sample_size_status
 )
 write.csv(
   cohort_summary,
@@ -528,7 +574,8 @@ format_results_table(
     sample_size = "Sample size",
     events = "Events",
     non_events = "Non-events",
-    observed_event_rate = "Observed event rate"
+    observed_event_rate = "Observed event rate",
+    sample_size_adequacy = "Sample size check"
   )
 ```
 
@@ -536,17 +583,27 @@ format_results_table(
 
 ```{python}
 #| label: cohort-summary-py
-#| code-summary: "Show cohort summary"
+#| code-summary: "Show cohort summary and sample size check"
 #| output: asis
 #| eval: !expr params$run_python
 #| cache: false
 
+n_events = int((validation_data["outcome"] == 1).sum())
+n_non_events = int((validation_data["outcome"] == 0).sum())
+sample_size_adequate = (n_events >= 100) and (n_non_events >= 100)
+sample_size_status = (
+    "Adequate (>= 100 events and >= 100 non-events)"
+    if sample_size_adequate
+    else "Caution: < 100 events or non-events (wide confidence intervals expected)"
+)
+
 cohort_summary = pd.DataFrame(
     {
         "sample_size": [sample_size],
-        "events": [int((validation_data["outcome"] == 1).sum())],
-        "non_events": [int((validation_data["outcome"] == 0).sum())],
+        "events": [n_events],
+        "non_events": [n_non_events],
         "observed_event_rate": [event_rate],
+        "sample_size_adequacy": [sample_size_status],
     }
 )
 cohort_summary.to_csv(tables_dir / "cohort_summary.csv", index=False)
@@ -560,8 +617,9 @@ format_results_table(
         "events": "Events",
         "non_events": "Non-events",
         "observed_event_rate": "Observed event rate",
+        "sample_size_adequacy": "Sample size check",
     },
-    caption="Summary of the validation cohort",
+    caption="Summary of the validation cohort and sample size adequacy check",
 )
 ```
 
@@ -838,7 +896,12 @@ plot_risk_violin()
 
 ## Discrimination
 
-The AUROC 95% CI uses DeLong's method (`pROC::ci.auc()` in R; written out with `scipy` ranks in Python). Estimates are summarised together with calibration and clinical utility in @tbl-performance-measures.
+**How to interpret discrimination:** The area under the receiver operating characteristic curve (**AUROC**, also called the **c-statistic** for binary outcomes) measures how well the model separates patients who experience the event from those who do not. It equals the probability that a randomly selected patient who experiences the event is assigned a higher predicted risk than a randomly selected patient who does not:
+
+- **`0.50`** = no discrimination (no better than flipping a coin).
+- **`1.00`** = perfect discrimination.
+
+The 95% confidence interval is calculated using DeLong's method, and the numerical result is displayed in @tbl-performance-measures.
 
 ::: {.panel-tabset group="language"}
 
@@ -920,9 +983,20 @@ discrimination_results.to_csv(
 
 ## Calibration
 
-Calibration-in-the-large (CITL) is the intercept of `glm(outcome ~ 1, offset = logit_prediction, family = binomial())`, and the calibration slope is the coefficient of `logit_prediction` in `glm(outcome ~ logit_prediction, family = binomial())`; Wald 95% CIs use `estimate ± 1.96 * SE`. The O/E ratio uses a Poisson log-scale CI. The flexible calibration plot uses `CalibrationCurves::valProbggplot()` and is shown with LOESS smoothing and with restricted cubic splines (recommended for larger datasets); set `logistic.cal = TRUE` for a logistic calibration curve (smaller datasets) and `CL.smooth = "lines"` to show confidence intervals as lines instead of a shaded area. Estimates are summarised together with discrimination and clinical utility in @tbl-performance-measures.
+**How to interpret calibration:** Calibration measures whether the model's predicted probabilities match the actual proportion of events observed in the validation cohort. Even a model with a high AUROC can make systematically inaccurate risk predictions. Look at the **flexible calibration curve** (@fig-calibration) alongside three summary numbers (@tbl-performance-measures):
 
-In the Python tab, the same logistic models are fitted with `statsmodels` (`sm.GLM` with a binomial family). The calibration curves are written out directly: LOESS as local quadratic regression with tricube weights and span 0.75 (as R's `loess()`), and a logistic regression on a restricted cubic spline of the estimated risk with 5 knots (Harrell's parameterisation, as `rms::rcs()`). Both are shown with pointwise 95% confidence bands.
+- **Flexible calibration curve:** Compares actual observed event proportions (vertical axis) against predicted probabilities (horizontal axis). Ideally, the smooth curve lies right along the 45-degree dashed diagonal line. Where the curve is **above** the diagonal, the model *underestimates* risk; where it is **below** the diagonal, the model *overestimates* risk.
+- **Calibration-in-the-large (CITL):** Evaluates average overall miscalibration on the log-odds scale (**ideal value = `0.00`**).
+  - **CITL `> 0`:** The model systematically *underestimates* risk on average (more events occurred than predicted, which could lead to undertreatment).
+  - **CITL `< 0`:** The model systematically *overestimates* risk on average (fewer events occurred than predicted, which could lead to overtreatment).
+- **Calibration slope:** Evaluates the spread of predicted risks (**ideal value = `1.00`**).
+  - **Slope `< 1.00`:** Predicted risks are *too extreme* (high-risk predictions are too high and low-risk predictions are too low, commonly caused by overfitting when the original model was developed).
+  - **Slope `> 1.00`:** Predicted risks are *too narrow/conservative*.
+- **Observed-to-Expected (O/E) ratio:** The total number of observed events divided by the sum of predicted probabilities (**ideal value = `1.00`**). For example, an O/E ratio of `1.15` means 15% more events occurred in the validation cohort than the model predicted in total.
+
+::: {.callout-note collapse="true" title="Statistical implementation details (R and Python)"}
+Calibration-in-the-large (CITL) is estimated as the intercept of a logistic regression model `glm(outcome ~ 1, offset = logit_prediction, family = binomial())`, and the calibration slope is the slope coefficient in `glm(outcome ~ logit_prediction, family = binomial())`, with Wald 95% confidence intervals (`estimate ± 1.96 * SE`). The O/E ratio uses a closed-form Poisson log-scale 95% CI. The flexible calibration plot uses `CalibrationCurves::valProbggplot()` in R and is shown both with LOESS smoothing (best for smaller cohorts) and restricted cubic splines (recommended for larger datasets, $N > 5,000$). In the Python tab, the same logistic models are fitted with `statsmodels` (`sm.GLM`), and LOESS and 5-knot restricted cubic spline calibration curves are computed directly with pointwise 95% confidence bands.
+:::
 
 ::: {.panel-tabset group="language"}
 
@@ -1203,7 +1277,11 @@ plot_calibration(
 
 ## Clinical Utility (Decision Curve Analysis)
 
-Set the parameters `threshold_min`, `threshold_max` and `threshold_step` to the range of reasonable decision thresholds in the intended clinical workflow (the default 1% to 99% is only a placeholder); net benefit is not meaningful outside that prespecified range. The Python tab computes net benefit directly (treat when the estimated risk is at least the threshold) and plots the unsmoothed curves.
+**How to interpret the decision curve:** Decision Curve Analysis (DCA) evaluates whether using the model to guide clinical decisions would do more good than harm across a range of **threshold probabilities** ($p_t$):
+
+- **Threshold probability ($p_t$):** The minimum predicted risk at which a clinician or patient would opt for a clinical intervention (for example, `0.10` means intervening if predicted risk is $\ge 10\%$). Set `threshold_min`, `threshold_max`, and `threshold_step` in the YAML header at the top of this file to match the clinically plausible threshold range for your clinical decision (the default 1% to 99% is an illustrative placeholder).
+- **Net Benefit:** Measures the net proportion of true-positive patients identified after subtracting false-positive interventions weighted by the clinical trade-off $\frac{p_t}{1 - p_t}$.
+- **Comparing strategies:** In @fig-decision-curve, compare the **Model** curve against the two default strategies: **Treat All** (intervening on everyone) and **Treat None** (intervening on no one, horizontal line at `0`). If the Model curve lies **above both** `Treat All` and `Treat None` across your clinically relevant threshold range, using the model to guide patient care improves clinical decisions.
 
 ::: {.panel-tabset group="language"}
 
