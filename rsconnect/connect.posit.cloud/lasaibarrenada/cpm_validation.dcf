@@ -1,0 +1,14 @@
+name: cpm_validation
+title: CPM_validation
+username: lasaibarrenada
+account: lasaibarrenada
+server: connect.posit.cloud
+hostUrl: https://api.connect.posit.cloud/v1
+appId: 01a182f3-96f3-b7a8-126a-9a50c212c76a
+bundleId: 
+url: 
+version: 1
+asMultiple: FALSE
+asStatic: FALSE
+appMode: shiny
+appPrimaryDoc: app.R

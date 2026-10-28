@@ -19,10 +19,6 @@ author:
     orcid: 0000-0002-7787-0122
     affiliations:
       - ref: utch
-  - name: Maarten van Smeden
-    orcid: 0000-0002-5529-1541
-    affiliations: 
-      - ref: utch
   - name: Ben Van Calster
     orcid: 0000-0003-1613-7450
     affiliations:
@@ -55,7 +51,7 @@ params:
   synthetic_seed: 20261016
 lightbox: auto
 abstract: |
-  Before a prediction model can be safely used in clinical practice, it requires external validation. However, external validation is often neglected, and when performed, key performance measures are frequently missing. This is especially concerning given that prediction models, whether derived from classical multivariable logistic regression, machine learning, or deep neural networks, output probabilistic predictions whose external validation follows universal statistical principles. To facilitate rigorous and accessible evaluation, we present a reproducible workflow and methodological guide for validating binary clinical prediction models. The workflow accepts a dataset containing observed binary outcomes and model-predicted risks, performs automated input and sample size checks, and executes the four core validation pillars recommended in a recent overview: (1) visualization of estimated-risk distributions by outcome, (2) discrimination (AUROC with closed-form 95% confidence intervals), (3) flexible calibration (calibration-in-the-large, calibration slope, observed-to-expected ratio, and flexible LOESS/spline curves), and (4) clinical utility (decision-curve analysis). The workflow exports consolidated summary tables, publication-ready figures, and a complete one-click reproducibility bundle. For settings where raw patient data cannot be shared due to privacy regulations, the pipeline demonstrates how a privacy-preserving synthetic dataset can be generated with synthpop to replicate key validation statistics. The workflow is designed as an executable, minimal Quarto document that researchers with programming knowledge can use as well as a point-and-click web application for users without programming skills.
+  Before a prediction model can be safely used in clinical practice, it requires external validation. However, external validation is often neglected, and when performed, key performance measures are frequently missing. This is especially concerning given that prediction models, whether derived from classical multivariable logistic regression, machine learning, or deep neural networks, output probabilistic predictions whose external validation is identical. To facilitate rigorous and accessible evaluation, we present a reproducible workflow and methodological guide for validating binary clinical prediction models. The workflow can be implemented in three ways depending on the user's coding skills: (1) as a standalone R script, (2) as a Quarto modular template, and (3) as a Shiny web application. The workflow accepts a dataset containing observed binary outcomes and model-predicted risks, performs automated input and sample size checks, and executes the four core validation pillars recommended in a recent overview: (1) visualization of estimated-risk distributions by outcome, (2) discrimination (AUROC), (3) flexible calibration, and (4) clinical utility (decision-curve analysis). The workflow exports consolidated summary tables and publication-ready figures. For settings where raw patient data cannot be shared due to privacy regulations, the workflow shows how a privacy-preserving synthetic dataset can be generated with the synthpop R package to replicate key validation statistics. The workflow is illustrated using the GUSTO-I trial and is designed in accordance with the TRIPOD+AI reporting guideline for external validation of clinical prediction models.
 keywords:
   - clinical prediction models
   - external validation
@@ -76,11 +72,15 @@ format:
     number-sections: true
     echo: false
     fig-pos: "H"
+    tbl-pos: "H"
     include-in-header:
       text: |
         \usepackage{fvextra}
         \DefineVerbatimEnvironment{Highlighting}{Verbatim}{breaklines,breakanywhere,commandchars=\\\{\}}
         \RecustomVerbatimEnvironment{verbatim}{Verbatim}{breaklines,breakanywhere}
+        \emergencystretch=3em
+        \let\origunderscore\_
+        \renewcommand{\_}{\origunderscore\allowbreak}
 
 execute:
   echo: false
@@ -92,6 +92,7 @@ editor:
 ---
 
 ::: {.content-visible when-format="pdf"}
+```{=latex}
 \noindent\textbf{Article type:} Applied / Software\\[0.3em]
 \textbf{Keywords:} clinical prediction models; external validation; calibration; decision curve analysis; reproducibility\\[0.3em]
 \textbf{Affiliations:}
@@ -102,12 +103,12 @@ editor:
 Lasai Barreñada$^{1}$ (0000-0001-8020-0210);
 Laure Wynants$^{1,2}$ (0000-0002-3037-122X);
 Ewout W. Steyerberg$^{3}$ (0000-0002-7787-0122);
-Maarten van Smeden$^{3}$ (0000-0002-5529-1541);
 Ben Van Calster$^{1,3}$ (0000-0003-1613-7450).\\[0.3em]
 \textbf{Corresponding author:} Lasai Barreñada (\href{mailto:lasai.barrenadataleb@kuleuven.be}{lasai.barrenadataleb@kuleuven.be})
 \vspace{1em}
 \hrule
 \vspace{1em}
+```
 :::
 
 :::: {.content-hidden}
@@ -159,41 +160,51 @@ To support applied researchers and clinicians—who may not possess specialized 
 
 ### What the workflow does and does not
 
-To ensure transparency and rigorous application, it is essential to be explicit about what this automated template accomplishes versus what investigators must conduct and report independently to comply with the TRIPOD+AI reporting guideline [@collinsTRIPOD+AIStatementUpdated2024]:
+To ensure transparency and rigorous application, it is essential to be explicit about what this automated workflow accomplishes versus what investigators must conduct and report independently to comply with the TRIPOD+AI reporting guideline [@collinsTRIPOD+AIStatementUpdated2024]:
 
 - **What the automated workflow covers:**
 
   1.  *Input verification & sample size adequacy checks:* Verifies binary outcome coding ($0/1$), bounds extreme estimated probabilities strictly inside $(0, 1)$, and automatically evaluates effective sample size, event counts, and non-event counts against minimum validation adequacy criteria ($\ge 100$ events and $\ge 100$ non-events).
-  2.  *Descriptive baseline summary of predictors (when provided):* Automatically tabulates median (IQR) \[range\] for continuous predictors and counts (percentages) for categorical predictors whenever predictor columns are included alongside the outcome and predicted risk (TRIPOD+AI Item 13a; @tbl-predictors).
+  2.  *Descriptive baseline summary of predictors (when provided):* Automatically tabulates median (IQR) \[range\] for continuous predictors and counts (percentages) for categorical predictors whenever predictor columns are included alongside the outcome and predicted risk (TRIPOD+AI Item 20b; @tbl-predictors).
   3.  *The four core validation pillars:*
-      - **Pillar 1 (Risk Distribution):** Mirrored histograms and violin plots of predicted risks stratified by observed outcome (TRIPOD+AI Item 19a).
-      - **Pillar 2 (Discrimination):** Concordance index / AUROC with DeLong 95% confidence intervals (TRIPOD+AI Items 10b, 16, 17).
-      - **Pillar 3 (Flexible Calibration):** Numerical summary measures (calibration-in-the-large, calibration slope, and Poisson observed-to-expected ratio with closed-form 95% CIs) paired with flexible LOESS and restricted cubic spline calibration curves with analytical confidence bands and risk distributions (TRIPOD+AI Items 10b, 16, 17, 19a).
-      - **Pillar 4 (Clinical Utility):** Decision Curve Analysis (DCA) quantifying Net Benefit across clinically relevant threshold probabilities compared to treat-all and treat-none strategies (TRIPOD+AI Items 10d, 19a).
+      - **Pillar 1 (Risk Distribution):** Mirrored histograms and violin plots of predicted risks stratified by observed outcome (TRIPOD+AI Items 12e & 23a).
+      - **Pillar 2 (Discrimination):** Concordance index / AUROC with DeLong 95% confidence intervals (TRIPOD+AI Items 12e & 23a).
+      - **Pillar 3 (Flexible Calibration):** Numerical summary measures (calibration-in-the-large, calibration slope, and Poisson observed-to-expected ratio with closed-form 95% CIs) paired with flexible LOESS and restricted cubic spline calibration curves with analytical confidence bands and risk distributions (TRIPOD+AI Items 12e & 23a).
+      - **Pillar 4 (Clinical Utility):** Decision Curve Analysis (DCA) quantifying Net Benefit across clinically relevant threshold probabilities compared to treat-all and treat-none strategies (TRIPOD+AI Items 12e & 23a).
   4.  *Consolidated reporting:* Assembles all quantitative performance metrics into a single publication-ready summary table (@tbl-performance-measures) and builds a complete reproducibility bundle (`manuscript_reproducible/`).
-  5.  *Privacy-preserving synthetic data generation:* Implements a rank-preserving `synthpop` algorithm for open-science code verification when participant-level data cannot be made public (TRIPOD+AI Item 20b).
+  5.  *Privacy-preserving synthetic data generation:* Implements a rank-preserving `synthpop` algorithm for open-science code verification when participant-level data cannot be made public (TRIPOD+AI Items 18e & 18f).
 
 - **What the workflow does not cover (investigator responsibilities):**
 
-  1.  *Missing data handling and multiple imputation (TRIPOD+AI Item 9):* Because missingness mechanisms and auxiliary variables are study-specific, the template requires complete pairs of observed outcomes and predicted probabilities. Investigators must document predictor missingness and perform multiple imputation prior to computing predicted probabilities.
-  2.  *Case-mix comparison with the development study (TRIPOD+AI Items 13a & 13b):* While the template tabulates predictors present in the validation CSV, investigators must still compare the validation cohort's eligibility criteria, care setting, predictor distributions, and outcome prevalence against the original development cohort.
+  1.  *Missing data handling and multiple imputation (TRIPOD+AI Item 11):* Because missingness mechanisms and auxiliary variables are study-specific, the template requires complete pairs of observed outcomes and predicted probabilities. Investigators must document predictor missingness and perform multiple imputation prior to computing predicted probabilities.
+  2.  *Case-mix comparison with the development study (TRIPOD+AI Items 16 & 20c):* While the template tabulates predictors present in the validation CSV, investigators must still compare the validation cohort's eligibility criteria, care setting, predictor distributions, and outcome prevalence against the original development cohort.
   3.  *Clustered or multicenter data structures (TRIPOD-Cluster):* The template assumes independent participant observations. When validating across multiple hospitals or centers, investigators must extend the analysis with random-effects meta-analysis or clustered calibration curves [@debrayTransparentReportingMultivariable2023b; @wynantsDoesIgnoringClustering2018; @barrenadaClusteredFlexibleCalibration2026].
-  4.  *Subgroup and fairness evaluations (TRIPOD+AI Item 18):* Model performance across key demographic or clinical subgroups (e.g., age, sex, race/ethnicity, or disease severity) is not stratified automatically; investigators must re-run the template on prespecified subgroup files or extend the script to assess fairness and transportability.
-  5.  *Study metadata, data dictionaries, and persistent identifiers (TRIPOD+AI Items 20b & 20c):* Investigators must accompany their validation package with a variable dictionary, study provenance metadata, and a persistent repository DOI (or formal managed-access instructions if raw data are restricted).
+  4.  *Subgroup and fairness evaluations (TRIPOD+AI Items 14 & 23a):* Model performance across key demographic or clinical subgroups (e.g., age, sex, race/ethnicity, or disease severity) is not stratified automatically; investigators must re-run the template on prespecified subgroup files or extend the script to assess fairness and transportability.
+  5.  *Study metadata, data dictionaries, and persistent identifiers (TRIPOD+AI Items 18c--18f):* Investigators must accompany their validation package with a variable dictionary, study provenance metadata, and a persistent repository DOI (or formal managed-access instructions if raw data are restricted).
+
+::: {style="font-size: 80%;"}
+```{=latex}
+\begingroup\footnotesize
+```
 
 | TRIPOD+AI Item | Validation Requirement | Covered by Template? | Investigator Action Required |
 |:---|:---|:---|:---|
-| **Item 8** | Sample size & required event counts | **Partial (Diagnostic check)** | Perform formal pre-study sample size calculation (e.g., `pmvalsampsize`); template automatically flags if events or non-events $< 100$. |
-| **Item 9** | Missing data handling | **No** | Report missingness per predictor and apply multiple imputation *before* computing model predictions. |
-| **Items 10b, 16, 17** | Discrimination & calibration metrics with 95% CIs | **Yes (Automated)** | Interpret clinical implications of AUROC, CITL, calibration slope, and O/E ratio (@tbl-performance-measures). |
-| **Item 10d** | Clinical utility / Net Benefit | **Yes (Automated)** | Prespecify clinically meaningful decision thresholds (`threshold_min`, `threshold_max`) for the target clinical intervention. |
-| **Items 13a & 13b** | Participant characteristics & case-mix comparison | **Partial (Validation table)** | Include predictor columns in the CSV to auto-generate @tbl-predictors; manually compare case-mix and event rate against the development study. |
-| **Item 18** | Subgroup & fairness analyses | **No** | Run the template separately on prespecified demographic/clinical subgroups to evaluate sociodemographic fairness. |
-| **Item 19a** | Risk distributions, calibration plots & decision curves | **Yes (Automated)** | Inspect @fig-risk-distribution, @fig-calibration, and @fig-decision-curve. |
-| **Items 20b & 20c** | Code sharing, synthetic data, metadata & DOIs | **Partial (Code & synthetic data)** | Set `generate_synthetic_data: true` if raw data are private; publish data dictionary, study metadata, and repository DOI. |
-| **TRIPOD-Cluster** | Multicenter / clustered validation | **No** | Use random-effects meta-analysis or clustered calibration curves when patients are clustered within centers. |
+| **Item 10** | Sample size & required event counts | **Partial (Diagnostic check)** | Perform formal pre-study sample size calculation (e.g., `pmvalsampsize`); template automatically flags if events or non-events $< 100$. |
+| **Item 11** | Missing data handling | **No** | Report missingness per predictor and apply multiple imputation *before* computing model predictions. |
+| **Items 12e & 23a** | Discrimination & calibration metrics with 95% CIs | **Yes (Automated)** | Interpret clinical implications of AUROC, CITL, calibration slope, and O/E ratio (@tbl-performance-measures). |
+| **Items 12e & 23a** | Clinical utility / Net Benefit | **Yes (Automated)** | Prespecify clinically meaningful decision thresholds (`threshold_min`, `threshold_max`) for the target clinical intervention. |
+| **Items 16, 20b & 20c** | Participant characteristics & case-mix comparison | **Partial (Validation table)** | Include predictor columns in the CSV to auto-generate @tbl-predictors; manually compare case-mix and event rate against the development study. |
+| **Items 14 & 23a** | Subgroup & fairness analyses | **No** | Run the template separately on prespecified demographic/clinical subgroups to evaluate sociodemographic fairness. |
+| **Items 12e & 23a** | Risk distributions, calibration plots & decision curves | **Yes (Automated)** | Inspect @fig-risk-distribution, @fig-calibration, and @fig-decision-curve. |
+| **Items 18e & 18f** | Code sharing, synthetic data, metadata & DOIs | **Partial (Code & synthetic data)** | Set `generate_synthetic_data: true` if raw data are private; publish data dictionary, study metadata, and repository DOI. |
+| **TRIPOD-Cluster (Items 12d & 23b)** | Multicenter / clustered validation | **No** | Use random-effects meta-analysis or clustered calibration curves when patients are clustered within centers. |
 
 : Summary of TRIPOD+AI external validation requirements automated by the workflow versus those requiring separate investigator action {#tbl-tripod-scope tbl-colwidths="[16,24,20,40]"}
+
+```{=latex}
+\endgroup
+```
+:::
 
 ### Accessibility and reproducibility
 
@@ -248,7 +259,7 @@ Historical rules of thumb (such as requiring 10 events per parameter) are insuff
 The workflow described here incorporates automated diagnostic checks that evaluate total sample size, event counts, and observed event rates, warning the investigator if sample size is insufficient to support stable calibration curves or reliable slope estimation.
 If the sample size is inadequate, investigators should consider multicenter data pooling or delaying validation until sufficient events accrue.
 
-### Transparently Address Missing Data (TRIPOD+AI Item 9)
+### Transparently Address Missing Data (TRIPOD+AI Item 11)
 
 In complete datasets, external validation requires only pairs of observed binary outcomes and model-predicted risks.
 However, raw clinical validation cohorts frequently contain missing values in predictor variables.
@@ -323,7 +334,7 @@ The model specifies eight baseline clinical predictors across 10 parameter estim
 8.  **ST-segment elevation leads (`ste`):** continuous count of ECG leads with ST elevation, centered at 3.99954: $(ste - 3.99954)$
 
 External validation is conducted in the remaining $N = 38,642$ patients from all other trial regions (2,716 deaths, observed event rate 7.0%).
-In accordance with TRIPOD+AI Item 13a, participant baseline characteristics for the external validation cohort are reported in @tbl-predictors, stratified by 30-day mortality status.
+In accordance with TRIPOD+AI Item 20b, participant baseline characteristics for the external validation cohort are reported in @tbl-predictors, stratified by 30-day mortality status.
 This validation mimics that presented in [@rileyEvaluationClinicalPrediction2024].
 
 ```{r synthetic-example}
@@ -630,14 +641,14 @@ secondary_color <- "#F0AB00FF"
 ## Distribution of the predictors
 
 It is always important to check the distribution of the predictors in the validation dataset and to compare with the model development dataset.
-A table with the median (IQR) \[range\] of continuous predictors and the frequencies and percentages of categorical predictors, stratified by outcome status, provides an informative summary of participant baseline characteristics (TRIPOD+AI Item 13a; @tbl-predictors).
+A table with the median (IQR) \[range\] of continuous predictors and the frequencies and percentages of categorical predictors, stratified by outcome status, provides an informative summary of participant baseline characteristics (TRIPOD+AI Item 20b; @tbl-predictors).
 
 ```{r}
 #| label: tbl-predictors
 #| tbl-cap: "Distribution of clinical predictors in the GUSTO-I external validation dataset (N = 38,642)"
 #| code-summary: "Show distribution of the predictors"
 library(gtsummary)
-raw_dataset |>
+tbl_pred <- raw_dataset |>
   select(-predicted_prob) |>
   mutate(outcome = factor(outcome, levels = c(0, 1), labels = c("Survived (30 days)", "Died (30 days)"))) |>
   gtsummary::tbl_summary(
@@ -661,6 +672,15 @@ raw_dataset |>
   add_overall(last = FALSE) |>
   bold_labels()
 
+# In PDF, shrink the font so the wide summary columns fit within the margins
+if (knitr::is_latex_output()) {
+  tbl_pred |>
+    gtsummary::as_gt() |>
+    gt::cols_width(label ~ gt::pct(31), gt::starts_with("stat_") ~ gt::pct(23)) |>
+    gt::tab_options(table.font.size = gt::px(9), data_row.padding = gt::px(1))
+} else {
+  tbl_pred
+}
 ```
 
 ## The four key performance measures
@@ -689,11 +709,10 @@ Good discrimination is reflected by separation between these distributions, alth
 #| fig-alt: "A count histogram on one shared axis, with outcome 0 bars extending upward and outcome 1 bars extending downward; violin plots show individual participant values."
 #| code-summary: "Show estimated-risk distribution code"
 #| cache: false
-#| fig-show: hold
 #| layout-ncol: 2
 #| fig-subcap:
-#|   - "Mirrored estimated-risk count histogram by observed outcome"
-#|   - "Estimated-risk violin plot with jittered participant values"
+#|   - "Mirrored count histogram"
+#|   - "Violin plot by outcome"
 risk_distribution_data <- validation_data |>
   mutate(
     outcome_group = factor(
@@ -908,39 +927,62 @@ calibration_curve <- CalibrationCurves::valProbggplot(
   CL.smooth = "fill",
   logistic.cal = FALSE,
   dostats = TRUE,
-  size = 2.3,
+  size = 1.9,
+  lwd.smooth = 0.65,
+  lwd.ideal = 0.65,
   xlab = "Estimated risk",
   ylab = "Observed proportion"
 )
+
+p_cal <- calibration_curve$ggPlot
+for (i in seq_along(p_cal$layers)) {
+  if (inherits(p_cal$layers[[i]]$geom, "GeomLine")) {
+    if (!is.null(p_cal$layers[[i]]$aes_params$linewidth) && p_cal$layers[[i]]$aes_params$linewidth >= 1) {
+      p_cal$layers[[i]]$aes_params$linewidth <- 0.65
+    }
+  }
+}
+
+p_cal <- p_cal +
+  scale_color_manual(
+    name = NULL,
+    values = c(
+      "Ideal" = "red",
+      "Flexible calibration (RCS)" = primary_color,
+      "CL flexible" = primary_color
+    ),
+    breaks = c("Ideal", "Flexible calibration (RCS)", "CL flexible"),
+    labels = c(
+      "Ideal" = "Ideal",
+      "Flexible calibration (RCS)" = "Flexible calibration (RCS)",
+      "CL flexible" = "95% CI"
+    )
+  ) +
+  guides(
+    colour = guide_legend(
+      title = NULL,
+      override.aes = list(
+        linetype = c(1, 1, 2),
+        linewidth = c(0.65, 0.65, 0.65)
+      )
+    )
+  ) +
+  theme(
+    axis.title = element_text(size = 9),
+    axis.text = element_text(size = 8),
+    legend.text = element_text(size = 8),
+    legend.title = element_blank()
+  )
+
 ggsave(
   file.path(figures_dir, "calibration.png"),
-  plot = calibration_curve$ggPlot,
+  plot = p_cal,
   width = 8,
   height = 5,
   dpi = 300
 )
 
-# calibration_curve_grouped <- CalibrationCurves::valProbggplot(
-#   p = validation_data$predicted_prob,
-#   y = validation_data$outcome,
-#   smooth = "loess",
-#   col.smooth = primary_color,
-#   CL.smooth = "fill",
-#   logistic.cal = FALSE,
-#   dostats = TRUE,
-#   size = 2.3,
-#   xlab = "Estimated risk",
-#   ylab = "Observed proportion"
-# )
-# ggsave(
-#   file.path(figures_dir, "calibration2.png"),
-#   plot = calibration_curve_grouped$ggPlot,
-#   width = 8,
-#   height = 5,
-#   dpi = 300
-# )
-calibration_curve$ggPlot 
-# calibration_curve_grouped$ggPlot 
+p_cal
 ```
 
 The closer the curve is to the diagonal line, the better the calibration.
@@ -1139,10 +1181,10 @@ Adherence to open-science standards requires thorough documentation even when in
 If real patient data are stored in a restricted-access repository (due to ethics or data protection regulations), the Data Availability Statement must provide the exact accession number, data governance committee contact information, and terms of managed access.
 
 ```{r}
-#| label: tbl-synthetic-performance
-#| tbl-cap: "Observed and synthetic performance comparison"
-#| code-summary: "Show synthpop data-generation code"
+#| label: synthpop-generation
+#| code-summary: "Generate synthetic validation data and performance comparison"
 #| cache: false
+#| output: false
 set.seed(analysis_seeds[["synthetic_data"]])
 synthetic_sample_size <- sample_size
 synthetic_replicates <- params$synthetic_replicates
@@ -1257,23 +1299,105 @@ synthetic_comparison <- data.frame(
   observed = unname(target_performance),
   synthetic = unname(synthetic_performance)
 )
-format_results_table(
-  synthetic_comparison,
-  file_name = "synthetic_performance_comparison.html"
-) |>
-  cols_label(
-    measure = "Measure",
-    observed = "Observed",
-    synthetic = "Synthetic"
-  )
+invisible(
+  format_results_table(
+    synthetic_comparison,
+    file_name = "synthetic_performance_comparison.html"
+  ) |>
+    cols_label(
+      measure = "Measure",
+      observed = "Observed",
+      synthetic = "Synthetic"
+    )
+)
 ```
 
+The validation performance of the observed and synthetic companion datasets is compared graphically and numerically across all core evaluation dimensions in @fig-synthetic-panel, which synthesizes the flexible calibration curves (panels A and B), estimated-risk distributions (panel C), decision curves (panel D), and numerical performance metrics summary (panel E) into a single unified evaluation panel.
+Close agreement across all panels confirms that the privacy-preserving synthetic cohort closely mirrors the empirical risk distribution, discrimination, non-linear calibration, and clinical utility of the genuine clinical cohort, demonstrating surrogate data sharing without disclosing individual patient records.
+
 ```{r}
-#| label: fig-synthetic-distribution
-#| fig-cap: "Observed and synthetic estimated-probability distributions, stratified by outcome."
-#| fig-alt: "Estimated-probability density curves compare observed and synthetic data separately for participants without and with the outcome."
-#| code-summary: "Show observed-versus-synthetic plot code"
+#| label: fig-synthetic-panel
+#| fig-cap: "Comprehensive performance comparison between observed and privacy-preserving synthetic data across flexible calibration curves (panels A and B), estimated-risk distributions (panel C), decision curves (panel D), and numeric performance metrics summary (panel E)."
+#| fig-alt: "Five-element composite figure comparing observed and synthetic validation data: (A) flexible calibration plot for observed data, (B) flexible calibration plot for synthetic data, (C) risk distributions by outcome, (D) smoothed decision curves, and (E) numeric performance metrics comparison table."
+#| code-summary: "Generate and display unified synthetic validation comparison panel"
 #| cache: false
+#| fig-width: 9.8
+#| fig-height: 9.2
+#| out-width: "100%"
+
+library(grid)
+library(gridExtra)
+
+# A & B. Flexible calibration plots (observed and synthetic)
+make_cal_plot <- function(data, title_text) {
+  p <- CalibrationCurves::valProbggplot(
+    p = data$predicted_prob,
+    y = data$outcome,
+    smooth = "rcs",
+    col.smooth = primary_color,
+    CL.smooth = "fill",
+    logistic.cal = FALSE,
+    dostats = TRUE,
+    size = 1.9,
+    lwd.smooth = 0.65,
+    lwd.ideal = 0.65,
+    xlab = "Estimated risk",
+    ylab = "Observed proportion"
+  )$ggPlot
+
+  for (i in seq_along(p$layers)) {
+    if (inherits(p$layers[[i]]$geom, "GeomLine")) {
+      if (!is.null(p$layers[[i]]$aes_params$linewidth) && p$layers[[i]]$aes_params$linewidth >= 1) {
+        p$layers[[i]]$aes_params$linewidth <- 0.65
+      }
+    }
+  }
+
+  p <- p +
+    scale_color_manual(
+      name = NULL,
+      values = c(
+        "Ideal" = "red",
+        "Flexible calibration (RCS)" = primary_color,
+        "CL flexible" = primary_color
+      ),
+      breaks = c("Ideal", "Flexible calibration (RCS)", "CL flexible"),
+      labels = c(
+        "Ideal" = "Ideal",
+        "Flexible calibration (RCS)" = "Flexible calibration (RCS)",
+        "CL flexible" = "95% CI"
+      )
+    ) +
+    guides(
+      colour = guide_legend(
+        title = NULL,
+        override.aes = list(
+          linetype = c(1, 1, 2),
+          linewidth = c(0.65, 0.65, 0.65)
+        )
+      )
+    ) +
+    ggtitle(title_text) +
+    theme(
+      plot.title = element_text(size = 11, face = "bold", hjust = 0),
+      axis.title = element_text(size = 9),
+      axis.text = element_text(size = 8),
+      legend.text = element_text(size = 8),
+      legend.title = element_blank()
+    )
+  p
+}
+
+synthetic_calibration_observed_plot <- make_cal_plot(
+  validation_data,
+  "A. Flexible Calibration (Observed Data)"
+)
+synthetic_calibration_plot <- make_cal_plot(
+  synthetic_data,
+  "B. Flexible Calibration (Synthetic Data)"
+)
+
+# C. Estimated-probability distributions
 plot_data <- bind_rows(
   validation_data |>
     transmute(
@@ -1293,81 +1417,26 @@ synthetic_distribution_plot <- ggplot(
   plot_data,
   aes(predicted_prob, colour = Dataset, fill = Dataset)
 ) +
-  geom_density(alpha = 0.15) +
+  geom_density(alpha = 0.15, linewidth = 0.7) +
   facet_wrap(vars(outcome_group), ncol = 1) +
   labs(
+    title = "C. Risk Distributions by Outcome",
     x = "Estimated probability",
     y = "Density"
   ) +
   theme_classic() +
   scale_color_manual(values = c(primary_color, secondary_color)) +
-  scale_fill_manual(values = c(primary_color, secondary_color))
+  scale_fill_manual(values = c(primary_color, secondary_color)) +
+  theme(
+    plot.title = element_text(size = 11, face = "bold", hjust = 0),
+    axis.title = element_text(size = 9.5),
+    axis.text = element_text(size = 8.5),
+    strip.text = element_text(size = 9, face = "bold"),
+    legend.title = element_text(size = 9, face = "bold"),
+    legend.text = element_text(size = 8.5)
+  )
 
-ggsave(
-  file.path(figures_dir, "synthetic_distribution.png"),
-  plot = synthetic_distribution_plot,
-  width = 8,
-  height = 5,
-  dpi = 300
-)
-synthetic_distribution_plot
-```
-
-The validation plots (calibration curves with key performance measures) and decision curves of the observed and synthetic data are compared graphically in @fig-synthetic-calibration and @fig-synthetic-dca.
-Close agreement of the curves indicates that the synthetic data preserve the calibration and clinical-utility conclusions of the observed data, but it is not evidence of clinical validity or of privacy protection.
-
-```{r}
-#| label: fig-synthetic-calibration
-#| fig-cap: "Validation plots of the observed and synthetic data: flexible calibration curve (restricted cubic splines) with 95% confidence band, distribution of the estimated risks by outcome, and calibration intercept, calibration slope and c-statistic with 95% confidence intervals."
-#| fig-alt: "Validation plots with a flexible calibration curve, confidence band, risk distribution spikes by outcome and performance measures for the observed and for the synthetic data."
-#| code-summary: "Show observed-versus-synthetic validation plot code"
-#| cache: false
-#| fig-subcap:
-#|   - "Observed data"
-#|   - "Synthetic data"
-#| layout-ncol: 2
-make_validation_plot <- function(data) {
-  CalibrationCurves::valProbggplot(
-    p = data$predicted_prob,
-    y = data$outcome,
-    smooth = "rcs",
-    col.smooth = primary_color,
-    CL.smooth = "fill",
-    logistic.cal = FALSE,
-    dostats = TRUE,
-    size = 2.3,
-    xlab = "Estimated risk",
-    ylab = "Observed proportion"
-  )$ggPlot
-}
-
-synthetic_calibration_observed_plot <- make_validation_plot(validation_data)
-synthetic_calibration_plot <- make_validation_plot(synthetic_data)
-
-ggsave(
-  file.path(figures_dir, "synthetic_calibration_observed.png"),
-  plot = synthetic_calibration_observed_plot,
-  width = 8,
-  height = 5,
-  dpi = 300
-)
-ggsave(
-  file.path(figures_dir, "synthetic_calibration.png"),
-  plot = synthetic_calibration_plot,
-  width = 8,
-  height = 5,
-  dpi = 300
-)
-synthetic_calibration_observed_plot
-synthetic_calibration_plot
-```
-
-```{r}
-#| label: fig-synthetic-dca
-#| fig-cap: "Smoothed decision curves of the observed and synthetic data"
-#| fig-alt: "Net benefit across threshold probabilities for the model, treat-all and treat-none strategies, shown for the observed and synthetic data."
-#| code-summary: "Show observed-versus-synthetic decision-curve code"
-#| cache: false
+# D. Smoothed decision curves
 dca_curve <- function(data, dataset) {
   dca(
     outcome ~ predicted_prob,
@@ -1419,9 +1488,89 @@ synthetic_dca_plot <- ggplot(
     "Treat all" = "#F8766D",
     "Treat none" = "#00BA38"
   )) +
-  labs(x = "Threshold probability", y = "Net benefit", colour = NULL, linetype = NULL) +
-  theme_classic()
+  labs(
+    title = "D. Decision Curve Analysis",
+    x = "Threshold probability",
+    y = "Net benefit",
+    colour = NULL
+  ) +
+  theme_classic() +
+  theme(
+    plot.title = element_text(size = 11, face = "bold", hjust = 0),
+    axis.title = element_text(size = 9.5),
+    axis.text = element_text(size = 8.5),
+    legend.text = element_text(size = 8.5),
+    legend.position = "right"
+  )
 
+# E. Performance Metrics Summary
+measure_labels <- c(
+  "auroc" = "AUROC (c-statistic)",
+  "calibration_intercept" = "Calibration intercept",
+  "calibration_slope" = "Calibration slope",
+  "event_rate" = "Observed event rate"
+)
+tbl_display <- data.frame(
+  `Validation Metric` = measure_labels[synthetic_comparison$measure],
+  `Observed Data` = ifelse(
+    synthetic_comparison$measure == "event_rate",
+    sprintf("%.1f%%", 100 * synthetic_comparison$observed),
+    sprintf("%.2f", synthetic_comparison$observed)
+  ),
+  `Synthetic Data` = ifelse(
+    synthetic_comparison$measure == "event_rate",
+    sprintf("%.1f%%", 100 * synthetic_comparison$synthetic),
+    sprintf("%.2f", synthetic_comparison$synthetic)
+  ),
+  check.names = FALSE
+)
+
+tg <- tableGrob(
+  tbl_display,
+  rows = NULL,
+  theme = ttheme_minimal(
+    base_size = 10,
+    core = list(
+      fg_params = list(hjust = 0, x = 0.06),
+      bg_params = list(fill = c("#f8f9fa", "#ffffff"), col = "#e2e8f0", lwd = 0.5)
+    ),
+    colhead = list(
+      fg_params = list(hjust = 0, x = 0.06, fontface = "bold"),
+      bg_params = list(fill = "#e2e8f0", col = "#cbd5e1", lwd = 1)
+    )
+  )
+)
+
+synthetic_table_plot <- ggplot() +
+  annotation_custom(tg) +
+  labs(title = "E. Performance Metrics Summary") +
+  theme_void() +
+  theme(
+    plot.title = element_text(size = 11, face = "bold", hjust = 0.5, margin = margin(b = 6))
+  )
+
+# Save individual publication-ready PNG figures
+ggsave(
+  file.path(figures_dir, "synthetic_calibration_observed.png"),
+  plot = synthetic_calibration_observed_plot,
+  width = 8,
+  height = 5,
+  dpi = 300
+)
+ggsave(
+  file.path(figures_dir, "synthetic_calibration.png"),
+  plot = synthetic_calibration_plot,
+  width = 8,
+  height = 5,
+  dpi = 300
+)
+ggsave(
+  file.path(figures_dir, "synthetic_distribution.png"),
+  plot = synthetic_distribution_plot,
+  width = 8,
+  height = 5,
+  dpi = 300
+)
 ggsave(
   file.path(figures_dir, "synthetic_dca.png"),
   plot = synthetic_dca_plot,
@@ -1429,7 +1578,34 @@ ggsave(
   height = 5,
   dpi = 300
 )
-synthetic_dca_plot
+
+# Assemble 5-element composite panel
+lay <- rbind(
+  c(1, 2),
+  c(3, 4),
+  c(5, 5)
+)
+
+synthetic_panel <- gridExtra::arrangeGrob(
+  synthetic_calibration_observed_plot,
+  synthetic_calibration_plot,
+  synthetic_distribution_plot,
+  synthetic_dca_plot,
+  synthetic_table_plot,
+  layout_matrix = lay,
+  heights = c(3.3, 3.2, 1.6)
+)
+
+ggsave(
+  file.path(figures_dir, "synthetic_panel.png"),
+  plot = synthetic_panel,
+  width = 10,
+  height = 9.2,
+  dpi = 300
+)
+
+# Draw composite panel
+grid::grid.draw(synthetic_panel)
 ```
 
 ## Discussion
@@ -1445,8 +1621,8 @@ Furthermore, by integrating rank-preserving synthetic cohort generation (`synthp
 Several scope boundaries should be kept in mind when applying this template.
 First, automated calculation of performance metrics cannot compensate for deficiencies in study design, inadequate sample size, or unrepresentative validation cohorts [@rileyEvaluationClinicalPrediction2024].
 Although the template automatically flags datasets with fewer than 100 events or 100 non-events, formal sample size calculations based on target confidence interval precision should be performed during study planning [@rileyEvaluationClinicalPrediction2024a; @steyerbergRecentCriteriaSimple2026].
-Second, the template operates on complete pairs of observed outcomes and predicted probabilities; investigators remain responsible for inspecting missing predictor values and conducting multiple imputation prior to generating risk predictions (TRIPOD+AI Item 9), as well as comparing baseline patient characteristics and case-mix against the original development study (TRIPOD+AI Items 13a and 13b).
-Finally, when validation data originate from multiple hospitals or clusters, or when evaluating algorithmic fairness across sociodemographic subgroups (TRIPOD+AI Item 18), investigators should extend the core workflow with random-effects meta-analysis, clustered calibration curves [@debrayTransparentReportingMultivariable2023b; @barrenadaClusteredFlexibleCalibration2026], or stratified subgroup evaluations.
+Second, the template operates on complete pairs of observed outcomes and predicted probabilities; investigators remain responsible for inspecting missing predictor values and conducting multiple imputation prior to generating risk predictions (TRIPOD+AI Item 11), as well as comparing baseline patient characteristics and case-mix against the original development study (TRIPOD+AI Items 16, 20b, and 20c).
+Finally, when validation data originate from multiple hospitals or clusters, or when evaluating algorithmic fairness across sociodemographic subgroups (TRIPOD+AI Items 14 and 23a), investigators should extend the core workflow with random-effects meta-analysis, clustered calibration curves [@debrayTransparentReportingMultivariable2023b; @barrenadaClusteredFlexibleCalibration2026], or stratified subgroup evaluations.
 
 ## Reproducibility {#reproducibility}
 
@@ -1456,7 +1632,7 @@ In accordance with the *Journal of Reproducible Statistics* reproducibility-pack
 - **Repository & bundle location:** <https://gitlab.kuleuven.be/sdpm/binary_validation_template> (self-contained output bundle built at `manuscript_reproducible/`)
 - **Single entry-point command:** `Rscript run_all.R` (executes `quarto render binary_prediction_model_evaluation_R_only.qmd --cache-refresh` from the project root to rebuild all figures, tables, synthetic surrogate data, the `manuscript_reproducible/` bundle, and the HTML/PDF manuscript from scratch)
 - **Pinned computing environment:** R package versions are locked in `renv.lock` and restored automatically via `renv::restore(prompt = FALSE)` (Python 3 equivalents for the dual-language template are pinned in `requirements.txt`); complete session information is reported in the appendix.
-- **Determinism & seeds:** All analytical performance estimators (DeLong AUROC, logistic recalibration intercept/slope, and Poisson log-scale O/E ratio) are deterministic; stochastic steps employ fixed, documented random seeds recorded in @tbl-seeds (`20261008` and `20261016`).
+- **Determinism & seeds:** All analytical performance estimators (DeLong AUROC, logistic recalibration intercept/slope, and Poisson log-scale O/E ratio) are deterministic; stochastic steps employ fixed, documented random seeds (`20261008` for the illustrative example data and `20261016` for synthetic data generation).
 
 Recognizing that clinical investigators and healthcare researchers possess varied technical backgrounds, access to the validation tools is organized into three flexible tiers: 
 
@@ -1522,13 +1698,17 @@ for (target in names(bundle_files)) {
 }
 
 tree_lines <- function(path, prefix = "") {
+  use_ascii <- knitr::is_latex_output()
+  branch_last <- if (use_ascii) "+-- " else "└── "
+  branch_mid  <- if (use_ascii) "|-- " else "├── "
+  branch_pipe <- if (use_ascii) "|   " else "│   "
   entries <- list.files(path, full.names = TRUE)
   entries <- entries[order(!dir.exists(entries), basename(entries))]
   unlist(lapply(seq_along(entries), function(i) {
     last <- i == length(entries)
-    line <- paste0(prefix, if (last) "└── " else "├── ", basename(entries[i]))
+    line <- paste0(prefix, if (last) branch_last else branch_mid, basename(entries[i]))
     if (dir.exists(entries[i])) {
-      next_prefix <- paste0(prefix, if (last) "    " else "│   ")
+      next_prefix <- paste0(prefix, if (last) "    " else branch_pipe)
       c(line, tree_lines(entries[i], next_prefix))
     } else {
       line
@@ -1545,7 +1725,7 @@ cat(
 
 ## Disclosures
 
-- **Data availability:** The clinical case study uses publicly accessible de-identified trial data from the GUSTO-I trial [@steyerbergClinicalPredictionModels2019], available in the repository (`raw_data/gusto.rda`), via the Vanderbilt Biostatistics repository (`https://hbiostat.org/data/repo/gusto.rda`), and in the reproducibility bundle (`manuscript_reproducible/data/validation_predictions_used.csv`), evaluated as described by @rileyEvaluationClinicalPrediction2024. In addition, a verified privacy-preserving synthetic companion dataset generated with `synthpop` (`manuscript_reproducible/data/synthetic_validation_data.csv`) is shipped directly in the bundle to demonstrate surrogate data sharing when raw clinical records cannot be made public (TRIPOD+AI Item 20b; "data available on request" is not used).
+- **Data availability:** The clinical case study uses publicly accessible de-identified trial data from the GUSTO-I trial [@steyerbergClinicalPredictionModels2019], available in the repository (`raw_data/gusto.rda`), via the Vanderbilt Biostatistics repository (`https://hbiostat.org/data/repo/gusto.rda`), and in the reproducibility bundle (`manuscript_reproducible/data/validation_predictions_used.csv`), evaluated as described by @rileyEvaluationClinicalPrediction2024. In addition, a verified privacy-preserving synthetic companion dataset generated with `synthpop` (`manuscript_reproducible/data/synthetic_validation_data.csv`) is shipped directly in the bundle to demonstrate surrogate data sharing when raw clinical records cannot be made public (TRIPOD+AI Item 18e; "data available on request" is not used).
 - **Code availability:** The executable Quarto source (`binary_prediction_model_evaluation_R_only.qmd`), the single entry-point script (`Rscript run_all.R`), the pinned environment lockfiles (`renv.lock` and `requirements.txt`), the standalone dual-language template ([`template_validation_workflow.qmd`](template_validation_workflow.qmd)), and the zero-code interactive web application (CPM Validation Suite) are publicly available under an open license at <https://gitlab.kuleuven.be/sdpm/binary_validation_template>.
 - **AI use:** AI tools were used to assist with code generation, refactoring, and documentation formatting. All analytical logic, statistical methods, and manuscript text were reviewed, verified, and edited by the authors, who take full responsibility for the accuracy and integrity of the work.
 - **Funding:** LB is supported by the Research Foundation Flanders (FWO) grant 12A8F27N. The funder had no role in study design, data collection and analysis, decision to publish, or preparation of the manuscript.
@@ -1558,20 +1738,6 @@ cat(
 :::
 
 ## Appendix {.appendix}
-
-```{r}
-#| label: tbl-seeds
-#| tbl-cap: "Random seeds used in the analysis"
-#| code-summary: "Show seed table"
-#| cache: false
-data.frame(
-  step = c("Illustrative example data", "Synthetic data generation"),
-  seed = unname(analysis_seeds)
-) |>
-  gt() |>
-  fmt_number(columns = seed, decimals = 0, use_seps = FALSE) |>
-  cols_label(step = "Step", seed = "Seed")
-```
 
 ### Session information
 
@@ -1642,7 +1808,7 @@ sessionInfo()
   - *Action item:* Remove PROBAST-AI from Section 2 guidance; refocus exclusively on TRIPOD+AI reporting compliance. *Addressed:* Removed PROBAST+AI from Section 2.
 - **Comment 9 (Highlight on minimal reporting requirements):**
   - *Comment:* `can you be specific and explicit about which of tripod-ai recommended items this workflow covers, and which the researcher will have to generate separately?`
-  - *Action item:* Add an explicit checklist mapping TRIPOD+AI validation items directly to the workflow components. *Addressed:* Added @tbl-tripod-scope in the Introduction mapping TRIPOD+AI items (Items 8, 9, 10b, 10d, 13a/b, 16, 17, 18, 19a, 20b/c, and TRIPOD-Cluster) to automated template outputs vs. investigator responsibilities.
+  - *Action item:* Add an explicit checklist mapping TRIPOD+AI validation items directly to the workflow components. *Addressed:* Added @tbl-tripod-scope in the Introduction mapping TRIPOD+AI items (Items 10, 11, 12d/e, 14, 16, 18c--f, 20b/c, 23a/b, and TRIPOD-Cluster) to automated template outputs vs. investigator responsibilities.
 
 #### 3. Section 2.1: Sample Size Considerations (Page 3)
 

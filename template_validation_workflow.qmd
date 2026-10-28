@@ -71,10 +71,10 @@ To adhere to the international **TRIPOD+AI** reporting guideline for external va
 
 - **Automated by this template:** Data format verification; sample size adequacy check ($\ge 100$ events and $\ge 100$ non-events); baseline predictor summary table (when predictor columns are included in the CSV); risk distribution plots by outcome; AUROC discrimination; calibration-in-the-large, calibration slope, O/E ratio, and flexible calibration curves; Decision Curve Analysis; a consolidated performance table (@tbl-performance-measures); and optional privacy-preserving synthetic data (`generate_synthetic_data: true`).
 - **Must be done by the investigator outside this template:**
-  1. *Missing data (TRIPOD+AI Item 9):* This template expects complete pairs of observed outcomes and predicted probabilities. If your raw clinical cohort has missing predictor values, report the extent of missingness and perform multiple imputation *before* calculating the predicted probabilities.
-  2. *Comparison with the development cohort (TRIPOD+AI Items 13a & 13b):* Compare the eligibility criteria, clinical setting, predictor distributions (@tbl-predictors), and event rate of your validation cohort against those reported in the original model development paper.
-  3. *Clustered / multicenter data (TRIPOD-Cluster):* This template assumes independent patients. If patients are clustered across multiple hospitals or centers, use random-effects meta-analysis or clustered calibration curves.
-  4. *Subgroup and fairness analyses (TRIPOD+AI Item 18):* To check model performance across key subgroups (e.g., age groups, sex, race/ethnicity, or care centers), run this template separately on each subgroup CSV or extend the code.
+  1. *Missing data (TRIPOD+AI Item 11):* This template expects complete pairs of observed outcomes and predicted probabilities. If your raw clinical cohort has missing predictor values, report the extent of missingness and perform multiple imputation *before* calculating the predicted probabilities.
+  2. *Comparison with the development cohort (TRIPOD+AI Items 16, 20b & 20c):* Compare the eligibility criteria, clinical setting, predictor distributions (@tbl-predictors), and event rate of your validation cohort against those reported in the original model development paper.
+  3. *Clustered / multicenter data (TRIPOD-Cluster; Items 12d & 23b):* This template assumes independent patients. If patients are clustered across multiple hospitals or centers, use random-effects meta-analysis or clustered calibration curves.
+  4. *Subgroup and fairness analyses (TRIPOD+AI Items 14 & 23a):* To check model performance across key subgroups (e.g., age groups, sex, race/ethnicity, or care centers), run this template separately on each subgroup CSV or extend the code.
 :::
 
 ::: {.callout-note collapse="true" title="Technical details for Python users, package management (renv), and command-line rendering"}
@@ -1088,6 +1088,16 @@ calibration_curve_rcs <- CalibrationCurves::valProbggplot(
   xlab = "Estimated risk",
   ylab = "Observed proportion"
 )
+for (i in seq_along(calibration_curve_rcs$ggPlot$scales$scales)) {
+  s <- calibration_curve_rcs$ggPlot$scales$scales[[i]]
+  if ("colour" %in% s$aesthetics && !is.null(s$breaks)) {
+    calibration_curve_rcs$ggPlot$scales$scales[[i]]$labels <- ifelse(
+      s$breaks == "CL flexible",
+      "95% confidence interval",
+      s$breaks
+    )
+  }
+}
 ggsave(
   file.path(figures_dir, "calibration2.png"),
   plot = calibration_curve_rcs$ggPlot,
