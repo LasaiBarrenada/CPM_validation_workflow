@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-10-21
+Last updated: 2026-10-28
 
 ## Current state
 
@@ -19,6 +19,15 @@ Last updated: 2026-10-21
 - Entry point: `Rscript run_all.R` (HTML + PDF render with `--cache-refresh`).
 
 ## Done
+
+- **2026-10-29 – Validation template workflow panel figures & full performance metrics table:** updated `template_validation_workflow.qmd` to add the consolidated 3-panel validation figure (`@fig-validation-panel`: distribution of estimated risks by observed outcome, flexible RCS calibration curve with 95% confidence interval and upper-left legend, and decision curve analysis alongside the concise summary table) and the full extended performance metrics table (@tbl-performance-measures-extended adhering to Van Calster et al., 2025 across discrimination, calibration, overall performance, clinical utility, and classification with analytical and bootstrap 95% CIs and essential row highlights). Added `validation_panel.png`, `validation_panel.pdf`, `performance_results_extended.csv`, and `performance_results_extended.html` to output directories and the `validation_reproducible/` bundle. Rendered `template_validation_workflow.html` cleanly with exit code 0.
+
+
+- **2026-10-28 – GitLab access links in reproducibility section:** linked the live CPM Validation Suite, its GitLab source, the standalone template source, and the GitLab repository. The clean template was not changed because this manuscript-only access section is not part of the template.
+
+- **2026-10-28 – Linked disclosure resources:** added direct links to the GUSTO-I source data, bundled observed and synthetic data, manuscript and template sources, runner, environment lockfiles, repository, and live application in the Disclosures section.
+
+- **2026-10-28 – Linked DCA table source note:** replaced the plain-text Vickers et al. attribution with a DOI link to the 2023 paper on net-benefit confidence intervals.
 
 - **2026-10-26 – AI disclaimer in app:** added a generative-AI disclaimer to `app.R` (alert on the Getting Started page and a note in the sidebar footer). Not yet checked by running the app.
 
