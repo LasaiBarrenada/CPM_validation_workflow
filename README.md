@@ -1,5 +1,13 @@
 # Reproducible Workflow for Validating a Binary Clinical Prediction Model
 
+
+[![License: CC BY-NC 4.0](https://img.shields.io/badge/License-CC%20BY--NC%204.0-lightgrey.svg)](https://creativecommons.org/licenses/by-nc/4.0/)
+[![R](https://img.shields.io/badge/R-%E2%89%A5%204.5-276DC3.svg?logo=r&logoColor=white)](https://www.r-project.org/)
+[![Launch Shiny app](https://img.shields.io/badge/Shiny-Launch%20app-2A6EBB.svg?labelColor=1F2937)](https://01a182fe-6635-c467-46c2-299f5e4d3230.share.connect.posit.cloud)
+[![Notebook](https://img.shields.io/badge/Quarto-Notebook-F0AB00.svg?logo=quarto&logoColor=white&labelColor=1F2937)](./template_validation_workflow.qmd)
+![Article DOI forthcoming](https://img.shields.io/badge/Article%20DOI-forthcoming-64748B.svg?labelColor=1F2937)
+
+
 This repository provides an executable, end-to-end reproducible workflow, interactive web application, and manuscript template in [Quarto](https://quarto.org/) and [R](https://www.r-project.org/) for externally validating clinical prediction models with a binary outcome.
 
 The workflow follows methodological guidance from [TRIPOD+AI](https://doi.org/10.1136/bmj-2023-078378), [PROBAST+AI](https://doi.org/10.1136/bmj-2024-082505), and [Van Calster et al. (2025)](https://doi.org/10.1016/j.landig.2025.100916), covering the four core validation pillars: predicted risk distribution, discrimination, calibration (with closed-form analytical confidence intervals), and clinical utility (decision curve analysis), complemented by shareable synthetic data generation using `synthpop`.

@@ -3,14 +3,14 @@ title: "Notebook for External Validation of a Binary Clinical Prediction Model"
 author:
   - name: Lasai Barreñada
     orcid: 0000-0001-8020-0210
-  - name: Laure Wynants
-    orcid: 0000-0002-3037-122X
   - name: Ewout W. Steyerberg
     orcid: 0000-0002-7787-0122
-  - name: Maarten van Smeden
-    orcid: 0000-0002-5529-1541
+  # - name: Maarten van Smeden
+  #   orcid: 0000-0002-5529-1541
   - name: Ben Van Calster
     orcid: 0000-0003-1613-7450
+  - name: Laure Wynants
+    orcid: 0000-0002-3037-122X
 date: today
 params:
   data_path: "process_data/intermediate_validation_results.csv"
@@ -42,39 +42,39 @@ execute:
 
 ## Introduction
 
-This document is a ready-to-use template for externally validating a clinical prediction model with a binary outcome (for example, 30-day mortality or disease presence: yes/no). It automatically generates all recommended validation figures and tables—risk distribution plots, discrimination (AUROC / c-statistic), flexible calibration curves with summary metrics, and Decision Curve Analysis—along with 95% confidence intervals.
+This document is a ready-to-use notebook for externally validating a clinical prediction model with a binary outcome. It automatically generates all recommended validation figures and tables—risk distribution plots, discrimination (AUROC / c-statistic), flexible calibration curves with summary metrics, and Decision Curve Analysis with 95% confidence intervals.
 
 ### New to Quarto or RStudio? Read this first
 
-- **What is a Quarto (`.qmd`) file?** A Quarto document combines plain explanations and runnable statistical code in a single file. When you open `template_validation_workflow.qmd` in **RStudio**, you can either:
-  1. Click the **Render** button (the blue arrow at the top of the RStudio editor) to run the entire analysis from top to bottom and produce a self-contained web report (`template_validation_workflow.html`), or
-  2. Run the analysis step-by-step by clicking the green **"Play" triangle** at the top-right corner of each grey code block.
+- **What is a Quarto (`.qmd`) notebook?** A Quarto notebook combines plain explanations and runnable statistical code in a single file. When you open `template_validation_workflow.qmd` in **RStudio**, you can either:
+  1.  Click the **Render** button (the blue arrow at the top of the RStudio editor) to run the entire analysis from top to bottom and produce a self-contained web report (`template_validation_workflow.html`), or
+  2.  Run the analysis step-by-step by clicking the green **"Play" triangle** at the top-right corner of each grey code block.
 - **What is the YAML header?** The block of settings at the very top of this file (lines 1–41, enclosed between two `---` lines) is called the **YAML header**. Think of it as the control panel for the template: you can change the file path to your dataset, the number of decimal places (`digits: 2`), or your clinical decision thresholds (`threshold_min`, `threshold_max`) right there without editing any R or Python code.
 - **Does it work right away?** **Yes.** An example dataset from the GUSTO-I acute myocardial infarction trial (`process_data/intermediate_validation_results.csv`) is already included in the `process_data/` folder and pre-selected in the YAML header. If you click **Render** right now without changing anything, the template will run on that example dataset so you can inspect the output first.
 
 ### How to run this template on your own data (3 steps)
 
-1. **Prepare your spreadsheet as a CSV file:** Create a comma-separated values (`.csv`) file (for example, using Excel *"Save As -> CSV UTF-8"* or exporting from R/SPSS/Stata) with **one row per patient** and at least **two columns**:
-   - **Observed binary outcome** coded strictly as `0` (no event) or `1` (event). Name this column `outcome` (the template also automatically recognizes `y`, `event`, `target`, `observed`, or `status`).
-   - **Estimated risk (predicted probability)** between `0` and `1` (for example, `0.12` for a 12% predicted risk). Name this column `predicted_prob` (it also recognizes `p`, `risk`, `prediction`, or `probability`). Values of exactly `0` or `1` are automatically nudged inside `[0.0001, 0.9999]` so log-odds can be calculated safely.
-   - *(Optional)* If you also include columns for the model's clinical predictors (such as age, sex, or lab values) in the same CSV file, the template will automatically create a descriptive baseline table (@tbl-predictors).
-2. **Select your CSV file (choose either Option A or Option B):**
-   - **Option A — Pop-up file browser (easiest for interactive use):** At the top of this file (under `params:`), change `use_file_chooser: false` to `use_file_chooser: true`. When you run the first code block in RStudio, a standard file browser window will pop up so you can click on your CSV file wherever it is saved on your computer.
-   - **Option B — Folder path (best for repeatable reports):** Copy your CSV file into the `process_data/` folder (located in the same folder as this template) and change `data_path: "process_data/intermediate_validation_results.csv"` at the top of this file to `data_path: "process_data/your_file_name.csv"`.
-3. **Generate your report and results:** Click **Render** at the top of RStudio (or run the chunks interactively). The workflow will save:
-   - Your finished report: `template_validation_workflow.html`
-   - All high-resolution 300 DPI figures in `figures/` and summary tables in `tables/`
-   - A complete, ready-to-share reproducibility bundle in `validation_reproducible/`
+1.  **Prepare your spreadsheet as a CSV file:** Create a comma-separated values (`.csv`) file (for example, using Excel *"Save As -\> CSV UTF-8"* or exporting from R/SPSS/Stata) with **one row per patient** and at least **two columns**:
+    - **Observed binary outcome** coded strictly as `0` (no event) or `1` (event). Name this column `outcome` (the template also automatically recognizes `y`, `event`, `target`, `observed`, or `status`).
+    - **Estimated risk (predicted probability)** between `0` and `1` (for example, `0.12` for a 12% predicted risk). Name this column `predicted_prob` (it also recognizes `p`, `risk`, `prediction`, or `probability`). Values of exactly `0` or `1` are automatically nudged inside `[0.0001, 0.9999]` so log-odds can be calculated safely.
+    - *(Optional)* If you also include columns for the model's clinical predictors (such as age, sex, or lab values) in the same CSV file, the template will automatically create a descriptive baseline table (@tbl-predictors).
+2.  **Select your CSV file (choose either Option A or Option B):**
+    - **Option A — Pop-up file browser (easiest for interactive use):** At the top of this file (under `params:`), change `use_file_chooser: false` to `use_file_chooser: true`. When you run the first code block in RStudio, a standard file browser window will pop up so you can click on your CSV file wherever it is saved on your computer.
+    - **Option B — Folder path (best for repeatable reports):** Copy your CSV file into the `process_data/` folder (located in the same folder as this template) and change `data_path: "process_data/intermediate_validation_results.csv"` at the top of this file to `data_path: "process_data/your_file_name.csv"`.
+3.  **Generate your report and results:** Click **Render** at the top of RStudio (or run the chunks interactively). The workflow will save:
+    - Your finished report: `template_validation_workflow.html`
+    - All high-resolution 300 DPI figures in `figures/` and summary tables in `tables/`
+    - A complete, ready-to-share reproducibility bundle in `validation_reproducible/`
 
 ::: {.callout-important title="What this template does vs. what you must do yourself (TRIPOD+AI compliance)"}
 To adhere to the international **TRIPOD+AI** reporting guideline for external validation studies, please note the division of labour between this template and the investigator:
 
-- **Automated by this template:** Data format verification; sample size adequacy check (>= 100 events and >= 100 non-events); baseline predictor summary table (when predictor columns are included in the CSV); risk distribution plots by outcome; AUROC discrimination; calibration-in-the-large, calibration slope, O/E ratio, and flexible calibration curves; Decision Curve Analysis; a consolidated validation panel figure with summary metrics (@fig-validation-panel); an extended performance measures table across discrimination, calibration, overall performance, clinical utility, and classification with 95% confidence intervals (@tbl-performance-measures-extended in the Appendix); and optional privacy-preserving synthetic data (`generate_synthetic_data: true`).
+- **Automated by this template:** Data format verification; sample size adequacy check (\>= 100 events and \>= 100 non-events); baseline predictor summary table (when predictor columns are included in the CSV); risk distribution plots by outcome; AUROC discrimination; calibration-in-the-large, calibration slope, O/E ratio, and flexible calibration curves; Decision Curve Analysis; a consolidated validation panel figure with summary metrics (@fig-validation-panel); an extended performance measures table across discrimination, calibration, overall performance, clinical utility, and classification with 95% confidence intervals (@tbl-performance-measures-extended in the Appendix); and optional privacy-preserving synthetic data (`generate_synthetic_data: true`).
 - **Must be done by the investigator outside this template:**
-  1. *Missing data (TRIPOD+AI Item 11):* This template expects complete pairs of observed outcomes and predicted probabilities. If your raw clinical cohort has missing predictor values, report the extent of missingness and perform multiple imputation *before* calculating the predicted probabilities.
-  2. *Comparison with the development cohort (TRIPOD+AI Items 16, 20b & 20c):* Compare the eligibility criteria, clinical setting, predictor distributions (@tbl-predictors), and event rate of your validation cohort against those reported in the original model development paper.
-  3. *Clustered / multicenter data (TRIPOD-Cluster; Items 12d & 23b):* This template assumes independent patients. If patients are clustered across multiple hospitals or centers, use random-effects meta-analysis or clustered calibration curves.
-  4. *Subgroup and fairness analyses (TRIPOD+AI Items 14 & 23a):* To check model performance across key subgroups (e.g., age groups, sex, race/ethnicity, or care centers), run this template separately on each subgroup CSV or extend the code.
+  1.  *Missing data (TRIPOD+AI Item 11):* This template expects complete pairs of observed outcomes and predicted probabilities. If your raw clinical cohort has missing predictor values, report the extent of missingness and perform multiple imputation *before* calculating the predicted probabilities.
+  2.  *Comparison with the development cohort (TRIPOD+AI Items 16, 20b & 20c):* Compare the eligibility criteria, clinical setting, predictor distributions (@tbl-predictors), and event rate of your validation cohort against those reported in the original model development paper.
+  3.  *Clustered / multicenter data (TRIPOD-Cluster; Items 12d & 23b):* This template assumes independent patients. If patients are clustered across multiple hospitals or centers, use random-effects meta-analysis or clustered calibration curves.
+  4.  *Subgroup and fairness analyses (TRIPOD+AI Items 14 & 23a):* To check model performance across key subgroups (e.g., age groups, sex, race/ethnicity, or care centers), run this template separately on each subgroup CSV or extend the code.
 :::
 
 ::: {.callout-note collapse="true" title="Technical details for Python users, package management (renv), and command-line rendering"}
@@ -89,10 +89,9 @@ To adhere to the international **TRIPOD+AI** reporting guideline for external va
 If you have already checked that your CSV file is formatted properly, you can also copy and paste the single command below into the **RStudio Console** (or Python). It will open a pop-up window asking you to choose your CSV file and will immediately build the entire HTML report and `validation_reproducible/` results folder (change `generate_synthetic_data = FALSE` if you do not need synthetic data):
 
 ::: {.panel-tabset group="language"}
-
 ### R
 
-```r
+``` r
 quarto::quarto_render(
   "template_validation_workflow.qmd",
   execute_params = list(
@@ -108,7 +107,7 @@ quarto::quarto_render(
 
 ### Python
 
-```python
+``` python
 import subprocess
 from pathlib import Path
 from tkinter import Tk, filedialog
@@ -130,10 +129,9 @@ print("Results (Python):", Path("validation_reproducible_python").resolve())
 ```
 
 The Python snippet opens the same file chooser window (using `tkinter`) and calls Quarto to build the report.
-
 :::
 
-:::{.callout-tip}
+::: callout-tip
 ### Tip for first-time users
 
 When validating a dataset for the first time, we recommend running the code blocks interactively inside RStudio (by clicking the green Play button on each chunk) rather than using the one-line quick run above, so you can immediately see any warnings about missing values or column names.
@@ -144,7 +142,6 @@ When validating a dataset for the first time, we recommend running the code bloc
 This first step loads the required software packages and imports your validation CSV file. It automatically looks for an outcome column (`outcome`, `y`, `event`, `target`, `observed`, or `status`) and a predicted probability column (`predicted_prob`, `p`, `risk`, `prediction`, or `probability`), removes any rows with missing outcome or probability values (with a warning), and checks that outcomes are coded as `0` and `1`.
 
 ::: {.panel-tabset group="language"}
-
 ### R
 
 ```{r setup}
@@ -489,13 +486,11 @@ validation_data["logit_prediction"] = logit(validation_data["predicted_prob"])
 event_rate = validation_data["outcome"].mean()
 sample_size = len(validation_data)
 ```
-
 :::
 
 ## Aesthetics and number formatting
 
 ::: {.panel-tabset group="language"}
-
 ### R
 
 ```{r aesthetics}
@@ -521,7 +516,6 @@ primary_color = "#2A6EBBFF"
 secondary_color = "#F0AB00FF"
 plt.rcParams.update({"axes.spines.top": False, "axes.spines.right": False})
 ```
-
 :::
 
 ## Validation Cohort Summary
@@ -529,7 +523,6 @@ plt.rcParams.update({"axes.spines.top": False, "axes.spines.right": False})
 Reliable external validation requires an adequate number of events and non-events to estimate calibration curves and the calibration slope with acceptable precision. Methodological guidance recommends a minimum rule-of-thumb of **at least 100 events and 100 non-events**, alongside formal sample size calculations based on target confidence interval widths (e.g., using the `pmvalsampsize` package; Riley et al., 2024; Steyerberg, 2026). The table below summarises the validation sample and automatically checks whether at least 100 events and 100 non-events are present.
 
 ::: {.panel-tabset group="language"}
-
 ### R
 
 ```{r}
@@ -623,14 +616,13 @@ format_results_table(
     caption="Summary of the validation cohort and sample size adequacy check",
 )
 ```
-
 :::
+
 ## Distribution of predictors
 
 Check the distribution of the predictors in the validation dataset and compare it with the model development dataset. Any columns other than the outcome and predicted probability are treated as predictors; if there are none, this section is skipped.
 
 ::: {.panel-tabset group="language"}
-
 ### R
 
 ```{r}
@@ -701,13 +693,11 @@ if predictor_data.shape[1] > 0:
 else:
     print("No predictor columns were provided in the input file.")
 ```
-
 :::
 
 ## Distribution of Estimated Risks
 
 ::: {.panel-tabset group="language"}
-
 ### R
 
 ```{r}
@@ -718,7 +708,7 @@ else:
 #| layout-ncol: 2
 #| fig-subcap:
 #|   - "Mirrored estimated-risk count histogram by observed outcome"
-#|   - "Estimated-risk violin plot with jittered participant values"
+#|   - "Estimated-risk violin plot"
 
 risk_distribution_data <- validation_data |>
   mutate(
@@ -773,14 +763,7 @@ risk_violin_plot <- ggplot(
   aes(outcome_group, predicted_prob, fill = outcome_group)
 ) +
   geom_violin(trim = FALSE, alpha = 0.65, colour = "grey25") +
-  geom_jitter(
-    width = 0.12,
-    height = 0,
-    alpha = 0.3,
-    size = 0.8,
-    colour = "black"
-  ) +
-  scale_y_continuous(limits = c(0, 1), labels = scales::label_percent()) +
+  scale_y_continuous(limits = c(0, 1), breaks = seq(0, 1, by = 0.2)) +
   labs(
     x = "Observed outcome",
     y = "Estimated risk",
@@ -819,7 +802,7 @@ print(risk_violin_plot)
 #| layout-ncol: 2
 #| fig-subcap:
 #|   - "Mirrored estimated-risk count histogram by observed outcome"
-#|   - "Estimated-risk violin plot with jittered participant values"
+#|   - "Estimated-risk violin plot"
 #| eval: !expr params$run_python
 #| cache: false
 
@@ -864,19 +847,10 @@ def plot_risk_histogram():
 
 
 def plot_risk_violin():
-    rng = np.random.default_rng(1)
     fig_violin, ax = plt.subplots(figsize=(8, 5))
     violins = ax.violinplot(risk_by_group, positions=[1, 2], showextrema=False)
     for body, (_, _, color) in zip(violins["bodies"], outcome_groups):
         body.set(facecolor=color, edgecolor="#404040", alpha=0.65)
-    for position, risks in zip([1, 2], risk_by_group):
-        ax.scatter(
-            position + rng.uniform(-0.12, 0.12, len(risks)),
-            risks,
-            s=4,
-            color="black",
-            alpha=0.3,
-        )
     ax.yaxis.set_major_formatter(PercentFormatter(1))
     ax.set(
         xticks=[1, 2],
@@ -892,7 +866,6 @@ def plot_risk_violin():
 plot_risk_histogram()
 plot_risk_violin()
 ```
-
 :::
 
 ## Discrimination
@@ -902,10 +875,9 @@ plot_risk_violin()
 - **`0.50`** = no discrimination (no better than flipping a coin).
 - **`1.00`** = perfect discrimination.
 
-The 95% confidence interval is calculated using DeLong's method, and the numerical result is displayed in @tbl-performance-measures.
+The 95% confidence interval is calculated using DeLong's method, and numerical results are displayed in @fig-validation-panel and @tbl-performance-measures-extended in the Appendix.
 
 ::: {.panel-tabset group="language"}
-
 ### R
 
 ```{r}
@@ -979,12 +951,11 @@ discrimination_results.to_csv(
     tables_dir / "discrimination_results.csv", index=False
 )
 ```
-
 :::
 
 ## Calibration
 
-**How to interpret calibration:** Calibration measures whether the model's predicted probabilities match the actual proportion of events observed in the validation cohort. Even a model with a high AUROC can make systematically inaccurate risk predictions. Look at the **flexible calibration curve** (@fig-calibration) alongside three summary numbers (@tbl-performance-measures):
+**How to interpret calibration:** Calibration measures whether the model's predicted probabilities match the actual proportion of events observed in the validation cohort. Even a model with a high AUROC can make systematically inaccurate risk predictions. Look at the **flexible calibration curve** (@fig-calibration) alongside summary numbers in @fig-validation-panel and @tbl-performance-measures-extended:
 
 - **Flexible calibration curve:** Compares actual observed event proportions (vertical axis) against predicted probabilities (horizontal axis). Ideally, the smooth curve lies right along the 45-degree dashed diagonal line. Where the curve is **above** the diagonal, the model *underestimates* risk; where it is **below** the diagonal, the model *overestimates* risk.
 - **Calibration-in-the-large (CITL):** Evaluates average overall miscalibration on the log-odds scale (**ideal value = `0.00`**).
@@ -1000,7 +971,6 @@ Calibration-in-the-large (CITL) is estimated as the intercept of a logistic regr
 :::
 
 ::: {.panel-tabset group="language"}
-
 ### R
 
 ```{r}
@@ -1049,7 +1019,7 @@ write.csv(
 
 ```{r}
 #| label: fig-calibration
-#| fig-cap: "Calibration plot comparing observed and estimated risk."
+#| fig-cap: "Calibration plot comparing observed and estimated risk (N limited to 20000 to avoid LOESS errors)."
 #| fig-alt: "Flexible calibration curve of observed proportion against estimated risk with a diagonal line for perfect calibration."
 #| code-summary: "Show calibration plot code"
 #| fig-subcap:
@@ -1057,57 +1027,101 @@ write.csv(
 #|   - "Restricted cubic spline smoothing"
 #| layout-ncol: 2
 
-calibration_curve <- CalibrationCurves::valProbggplot(
-  p = validation_data$predicted_prob,
-  y = validation_data$outcome,
-  smooth = "loess",
-  col.smooth = primary_color,
-  CL.smooth = "fill",
-  logistic.cal = FALSE,
-  dostats = TRUE,
-  size = 2.3,
-  xlab = "Estimated risk",
-  ylab = "Observed proportion"
-)
+q99 <- as.numeric(stats::quantile(validation_data$predicted_prob, 0.99, na.rm = TRUE))
+max_val <- min(1, max(0.05, ceiling(q99 * 100) / 100))
+
+build_calibration_plot <- function(data, smoother = "loess", max_val_plot = max_val, label = NULL) {
+  p_vec <- data$predicted_prob
+  y_vec <- data$outcome
+  p_sub <- if (smoother == "loess" && length(p_vec) > 20000) head(p_vec, 20000) else p_vec
+  y_sub <- if (smoother == "loess" && length(y_vec) > 20000) head(y_vec, 20000) else y_vec
+  
+  cal_obj <- CalibrationCurves::valProbggplot(
+    p = p_sub,
+    y = y_sub,
+    smooth = smoother,
+    nr.knots = 4,
+    riskdist = FALSE,
+    logistic.cal = FALSE,
+    dostats = FALSE,
+    xlab = "Estimated risk",
+    ylab = "Observed proportion"
+  )
+  
+  raw_df <- cal_obj$CalibrationCurves[[1]]
+  curve_data <- data.frame(
+    x = raw_df$x,
+    xbeta = if ("xbeta" %in% names(raw_df)) raw_df$xbeta else raw_df$y,
+    lower = if ("lower" %in% names(raw_df)) raw_df$lower else raw_df$ymin,
+    upper = if ("upper" %in% names(raw_df)) raw_df$upper else raw_df$ymax
+  )
+  ideal_data <- data.frame(x = c(0, max_val_plot), y = c(0, max_val_plot))
+  smooth_label <- if (!is.null(label)) label else if (smoother == "loess") "Flexible calibration (LOESS)" else "Flexible calibration (RCS)"
+  
+  ggplot(curve_data, aes(x = x)) +
+    geom_ribbon(aes(ymin = pmax(0, lower), ymax = pmin(1, upper), fill = "95% CI"), alpha = 0.22) +
+    geom_line(data = ideal_data, aes(x = x, y = y, color = "Ideal"), linetype = "solid", linewidth = 0.65) +
+    geom_line(aes(y = xbeta, color = smooth_label), linewidth = 0.75) +
+    scale_color_manual(
+      name = NULL,
+      values = stats::setNames(c("red", primary_color), c("Ideal", smooth_label)),
+      breaks = c("Ideal", smooth_label)
+    ) +
+    scale_fill_manual(
+      name = NULL,
+      values = c("95% CI" = primary_color)
+    ) +
+    guides(
+      color = guide_legend(order = 1, override.aes = list(linewidth = 0.65)),
+      fill = guide_legend(order = 2, override.aes = list(alpha = 0.3))
+    ) +
+    coord_cartesian(xlim = c(0, max_val_plot), ylim = c(0, max_val_plot), expand = FALSE) +
+    scale_x_continuous(
+      breaks = seq(0, 1, by = if (max_val_plot <= 0.4) 0.1 else 0.2),
+      labels = scales::label_number(accuracy = 0.01)
+    ) +
+    scale_y_continuous(
+      breaks = seq(0, 1, by = if (max_val_plot <= 0.4) 0.1 else 0.2),
+      labels = scales::label_number(accuracy = 0.01)
+    ) +
+    labs(
+      x = "Estimated risk",
+      y = "Observed proportion"
+    ) +
+    theme_classic() +
+    theme(
+      axis.title = element_text(size = 9),
+      axis.text = element_text(size = 8),
+      legend.position = c(0.28, 0.82),
+      legend.text = element_text(size = 7.5),
+      legend.background = element_rect(fill = alpha("white", 0.8), color = NA),
+      legend.margin = margin(t = 2, r = 3, b = 2, l = 3),
+      legend.key.size = unit(0.35, "cm"),
+      legend.spacing.y = unit(0.04, "cm")
+    )
+}
+
+calibration_curve <- build_calibration_plot(validation_data, smoother = "loess", label = "Flexible calibration (LOESS)")
+calibration_curve_rcs <- build_calibration_plot(validation_data, smoother = "rcs", label = "Flexible calibration (RCS)")
+
 ggsave(
   file.path(figures_dir, "calibration.png"),
-  plot = calibration_curve$ggPlot,
+  plot = calibration_curve,
   width = 8,
   height = 5,
   dpi = 300
 )
 
-calibration_curve_rcs <- CalibrationCurves::valProbggplot(
-  p = validation_data$predicted_prob,
-  y = validation_data$outcome,
-  smooth = "rcs",
-  col.smooth = primary_color,
-  CL.smooth = "fill",
-  logistic.cal = FALSE,
-  dostats = TRUE,
-  size = 2.3,
-  xlab = "Estimated risk",
-  ylab = "Observed proportion"
-)
-for (i in seq_along(calibration_curve_rcs$ggPlot$scales$scales)) {
-  s <- calibration_curve_rcs$ggPlot$scales$scales[[i]]
-  if ("colour" %in% s$aesthetics && !is.null(s$breaks)) {
-    calibration_curve_rcs$ggPlot$scales$scales[[i]]$labels <- ifelse(
-      s$breaks == "CL flexible",
-      "95% confidence interval",
-      s$breaks
-    )
-  }
-}
 ggsave(
   file.path(figures_dir, "calibration2.png"),
-  plot = calibration_curve_rcs$ggPlot,
+  plot = calibration_curve_rcs,
   width = 8,
   height = 5,
   dpi = 300
 )
-calibration_curve$ggPlot
-calibration_curve_rcs$ggPlot
+
+print(calibration_curve)
+print(calibration_curve_rcs)
 ```
 
 ### Python
@@ -1130,15 +1144,15 @@ citl_model = sm.GLM(
     family=binomial,
     offset=logit_predicted,
 ).fit()
-citl_est = citl_model.params[0]
-citl_ci = citl_model.conf_int()[0]
+citl_est = float(citl_model.params.iloc[0]) if hasattr(citl_model.params, "iloc") else float(citl_model.params[0])
+citl_ci = citl_model.conf_int().iloc[0].to_numpy() if hasattr(citl_model.conf_int(), "iloc") else np.asarray(citl_model.conf_int()[0])
 
 # 2. Calibration slope from logistic recalibration framework
 calibration_model = sm.GLM(
     observed, sm.add_constant(logit_predicted), family=binomial
 ).fit()
-slope_est = calibration_model.params[1]
-slope_ci = calibration_model.conf_int()[1]
+slope_est = float(calibration_model.params.iloc[1]) if hasattr(calibration_model.params, "iloc") else float(calibration_model.params[1])
+slope_ci = calibration_model.conf_int().iloc[1].to_numpy() if hasattr(calibration_model.conf_int(), "iloc") else np.asarray(calibration_model.conf_int()[1])
 
 # 3. Observed-to-expected (O/E) ratio with Poisson log-scale CI
 observed_events = observed.sum()
@@ -1190,18 +1204,11 @@ def loess_calibration(x, y, x_new, span=0.75):
         weighted = design * weights[:, None]
         return (np.linalg.pinv(design.T @ weighted) @ weighted.T)[0]
 
-    # Residual standard error, as in R: RSS / trace((I - L)'(I - L))
-    fitted = np.empty(n)
-    trace, trace_squared = 0.0, 0.0
-    for i in range(n):
-        row = smoother_weights(x[i])
-        fitted[i] = row @ y
-        trace += row[i]
-        trace_squared += row @ row
-    residual_df = n - 2 * trace + trace_squared
-    sigma = np.sqrt(np.sum((y - fitted) ** 2) / residual_df)
     rows = np.array([smoother_weights(x0) for x0 in x_new])
-    return rows @ y, sigma * np.sqrt(np.sum(rows**2, axis=1))
+    curve = rows @ y
+    fitted = np.interp(x, x_new, curve)
+    sigma = np.sqrt(np.mean((y - fitted) ** 2))
+    return curve, sigma * np.sqrt(np.sum(rows**2, axis=1))
 
 def rcs_basis(x, knots):
     # Restricted cubic spline basis (Harrell's parameterisation, as rms::rcs)
@@ -1228,40 +1235,47 @@ def rcs_calibration(x, y, x_new):
         y, sm.add_constant(rcs_basis(x, knots)), family=binomial
     ).fit()
     design_new = sm.add_constant(rcs_basis(x_new, knots), has_constant="add")
-    linear_predictor = design_new @ fit.params
+    params = np.asarray(fit.params)
+    linear_predictor = design_new @ params
+    cov = np.asarray(fit.cov_params())
     se = np.sqrt(
-        np.einsum("ij,jk,ik->i", design_new, fit.cov_params(), design_new)
+        np.einsum("ij,jk,ik->i", design_new, cov, design_new)
     )
     return linear_predictor, se
 
-def plot_calibration(curve, lower, upper, file_name):
+max_val = min(1.0, max(0.05, float(np.ceil(np.percentile(predicted, 99) * 100) / 100)))
+calibration_grid = np.linspace(0, max_val, 200)
+
+def plot_calibration(curve, lower, upper, file_name, label="Flexible calibration"):
     fig, ax = plt.subplots(figsize=(8, 5))
     ax.plot(
-        [0, 1], [0, 1], color="grey", linestyle="--", linewidth=1,
+        [0, max_val], [0, max_val], color="red", linestyle="-", linewidth=1.2,
         label="Ideal",
     )
     ax.fill_between(
-        calibration_grid, lower, upper, color=primary_color, alpha=0.2,
-        linewidth=0,
+        calibration_grid, np.clip(lower, 0, 1), np.clip(upper, 0, 1),
+        color=primary_color, alpha=0.22, label="95% CI",
     )
     ax.plot(
-        calibration_grid, curve, color=primary_color, linewidth=1.5,
-        label="Flexible calibration",
+        calibration_grid, np.clip(curve, 0, 1), color=primary_color, linewidth=1.5,
+        label=label,
     )
-    # Rug of the individual estimated risks
-    ax.plot(
-        predicted, np.zeros_like(predicted), "|", color="black", alpha=0.2,
-        markersize=10, clip_on=False,
-    )
-    ax.set(
-        xlim=(0, 1), ylim=(0, 1),
-        xlabel="Estimated risk", ylabel="Observed proportion",
-    )
-    ax.legend(frameon=False, loc="upper left")
+    ax.set_xlim(0, max_val)
+    ax.set_ylim(0, max_val)
+    step = 0.1 if max_val <= 0.4 else 0.2
+    ticks = np.arange(0, max_val + 1e-5, step)
+    ax.set_xticks(ticks)
+    ax.set_yticks(ticks)
+    ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:.2f}"))
+    ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:.2f}"))
+    ax.set_xlabel("Estimated risk")
+    ax.set_ylabel("Observed proportion")
+    ax.legend(loc=(0.04, 0.70), frameon=True, facecolor="white", edgecolor="none", framealpha=0.8)
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    plt.tight_layout()
     fig.savefig(figures_dir / file_name, dpi=300)
     plt.show()
-
-calibration_grid = np.linspace(predicted.min(), predicted.max(), 200)
 
 loess_curve, loess_se = loess_calibration(
     predicted, observed, calibration_grid
@@ -1271,6 +1285,7 @@ plot_calibration(
     np.clip(loess_curve - 1.96 * loess_se, 0, 1),
     np.clip(loess_curve + 1.96 * loess_se, 0, 1),
     "calibration.png",
+    label="Flexible calibration (LOESS)",
 )
 
 rcs_linear_predictor, rcs_se = rcs_calibration(
@@ -1281,21 +1296,20 @@ plot_calibration(
     expit(rcs_linear_predictor - 1.96 * rcs_se),
     expit(rcs_linear_predictor + 1.96 * rcs_se),
     "calibration2.png",
+    label="Flexible calibration (RCS)",
 )
 ```
-
 :::
 
 ## Clinical Utility (Decision Curve Analysis)
 
 **How to interpret the decision curve:** Decision Curve Analysis (DCA) evaluates whether using the model to guide clinical decisions would do more good than harm across a range of **threshold probabilities** ($p_t$):
 
-- **Threshold probability ($p_t$):** The minimum predicted risk at which a clinician or patient would opt for a clinical intervention (for example, `0.10` means intervening if predicted risk is $\ge 10\%$). Set `threshold_min`, `threshold_max`, and `threshold_step` in the YAML header at the top of this file to match the clinically plausible threshold range for your clinical decision (the default 1% to 99% is an illustrative placeholder).
+- **Threshold probability (**$p_t$): The minimum predicted risk at which a clinician or patient would opt for a clinical intervention (for example, `0.10` means intervening if predicted risk is $\ge 10\%$). Set `threshold_min`, `threshold_max`, and `threshold_step` in the YAML header at the top of this file to match the clinically plausible threshold range for your clinical decision (the default 1% to 99% is an illustrative placeholder).
 - **Net Benefit:** Measures the net proportion of true-positive patients identified after subtracting false-positive interventions weighted by the clinical trade-off $\frac{p_t}{1 - p_t}$.
 - **Comparing strategies:** In @fig-decision-curve, compare the **Model** curve against the two default strategies: **Treat All** (intervening on everyone) and **Treat None** (intervening on no one, horizontal line at `0`). If the Model curve lies **above both** `Treat All` and `Treat None` across your clinically relevant threshold range, using the model to guide patient care improves clinical decisions.
 
 ::: {.panel-tabset group="language"}
-
 ### R
 
 ```{r}
@@ -1419,21 +1433,18 @@ def plot_decision_curve():
 
 plot_decision_curve()
 ```
-
 :::
 
-## Key performance measures summary
+## Summary of key performance measures
 
-Rather than scattering numeric estimates across separate tables, all key performance measures—discrimination, calibration, and clinical utility across illustrative decision thresholds—are brought together in @tbl-performance-measures.
+To provide an integrated visual and numerical assessment of external performance, @fig-validation-panel synthesizes the three core graphical evaluations—distribution of estimated risks across outcomes (panel A), flexible calibration curve (panel B), and decision curve analysis (panel C)—alongside key quantitative summary metrics (AUROC with 95% CI and Net Benefit at the 10% decision threshold in the summary table below). Full quantitative estimates with analytical and bootstrap confidence intervals across all primary and secondary evaluation domains are detailed in @tbl-performance-measures-extended in the Appendix.
 
-::: {.panel-tabset group="language"}
-
+::::: {.panel-tabset group="language"}
 ### R
 
 ```{r}
-#| label: tbl-performance-measures
-#| tbl-cap: "Summary of key model performance measures across discrimination, calibration, and clinical utility"
-#| code-summary: "Generate consolidated performance measures table"
+#| label: performance-measures-prep
+#| code-summary: "Calculate performance measures and export summary results"
 
 # Extract net benefit at illustrative decision thresholds
 selected_thresholds <- c(0.10, 0.20, 0.30)
@@ -1465,24 +1476,16 @@ write.csv(
   row.names = FALSE
 )
 
-format_results_table(
-  performance_results,
-  file_name = "performance_results.html",
-  groupname_col = "category"
-) |>
-  cols_label(
-    measure = "Measure",
-    estimate = "Estimate",
-    lower_95 = "Lower 95% CI",
-    upper_95 = "Upper 95% CI"
-  ) |>
-  tab_source_note(
-    source_note = "Note: 95% confidence intervals for net benefit are omitted following methodological recommendations (Vickers et al., 2023)."
+invisible(
+  format_results_table(
+    performance_results,
+    file_name = "performance_results.html",
+    groupname_col = "category"
   )
+)
 ```
 
 ::: {#fig-validation-panel}
-
 ```{r}
 #| label: validation-panel-plots
 #| echo: false
@@ -1496,7 +1499,7 @@ library(ggplot2)
 # Panel A: Risk Distribution (Violin plot)
 panel_a <- ggplot(risk_distribution_data, aes(outcome_group, predicted_prob, fill = outcome_group)) +
   geom_violin(trim = FALSE, alpha = 0.65, colour = "grey25") +
-  scale_y_continuous(labels = scales::label_percent()) +
+  scale_y_continuous(limits = c(0, 1), breaks = seq(0, 1, by = 0.2)) +
   labs(
     title = "A. Distribution of Estimated Risks",
     x = "Observed outcome",
@@ -1511,68 +1514,70 @@ panel_a <- ggplot(risk_distribution_data, aes(outcome_group, predicted_prob, fil
     legend.position = "none"
   )
 
-# Panel B: Flexible calibration curve (RCS with upper-left legend)
+# Panel B: Flexible calibration curve (RCS, shaded 95% CI, 99th percentile scaling)
+q99_panel <- as.numeric(stats::quantile(validation_data$predicted_prob, 0.99, na.rm = TRUE))
+max_val_panel <- min(1, max(0.05, ceiling(q99_panel * 100) / 100))
+
 cal_panel_obj <- CalibrationCurves::valProbggplot(
   p = validation_data$predicted_prob,
   y = validation_data$outcome,
   smooth = "rcs",
-  col.smooth = primary_color,
-  CL.smooth = "fill",
+  nr.knots = 4,
+  riskdist = FALSE,
   logistic.cal = FALSE,
   dostats = FALSE,
-  size = 1.9,
-  lwd.smooth = 0.65,
-  lwd.ideal = 0.65,
   xlab = "Estimated risk",
   ylab = "Observed proportion"
 )
 
-p_cal <- cal_panel_obj$ggPlot
-for (i in seq_along(p_cal$layers)) {
-  if (inherits(p_cal$layers[[i]]$geom, "GeomLine")) {
-    if (!is.null(p_cal$layers[[i]]$aes_params$linewidth) && p_cal$layers[[i]]$aes_params$linewidth >= 1) {
-      p_cal$layers[[i]]$aes_params$linewidth <- 0.65
-    }
-  }
-}
+curve_data_panel <- cal_panel_obj$ggPlot$layers[[2]]$data
+ideal_data_panel <- data.frame(x = c(0, max_val_panel), y = c(0, max_val_panel))
 
-p_cal <- p_cal +
+panel_b <- ggplot(curve_data_panel, aes(x = x)) +
+  geom_ribbon(aes(ymin = pmax(0, lower), ymax = pmin(1, upper), fill = "95% CI"), alpha = 0.22) +
+  geom_line(data = ideal_data_panel, aes(x = x, y = y, color = "Ideal"), linetype = "solid", linewidth = 0.65) +
+  geom_line(aes(y = xbeta, color = "Flexible calibration (RCS)"), linewidth = 0.75) +
   scale_color_manual(
     name = NULL,
     values = c(
       "Ideal" = "red",
-      "Flexible calibration (RCS)" = primary_color,
-      "CL flexible" = primary_color
+      "Flexible calibration (RCS)" = primary_color
     ),
-    breaks = c("Ideal", "Flexible calibration (RCS)", "CL flexible"),
-    labels = c(
-      "Ideal" = "Ideal",
-      "Flexible calibration (RCS)" = "Flexible calibration (RCS)",
-      "CL flexible" = "95% CI"
-    )
+    breaks = c("Ideal", "Flexible calibration (RCS)")
+  ) +
+  scale_fill_manual(
+    name = NULL,
+    values = c("95% CI" = primary_color)
   ) +
   guides(
-    colour = guide_legend(
-      title = NULL,
-      override.aes = list(
-        linetype = c(1, 1, 2),
-        linewidth = c(0.65, 0.65, 0.65)
-      )
-    )
-  )
-
-panel_b <- p_cal +
-  labs(title = "B. Flexible Calibration Curve (RCS)") +
+    color = guide_legend(order = 1, override.aes = list(linewidth = 0.65)),
+    fill = guide_legend(order = 2, override.aes = list(alpha = 0.3))
+  ) +
+  coord_cartesian(xlim = c(0, max_val_panel), ylim = c(0, max_val_panel), expand = FALSE) +
+  scale_x_continuous(
+    breaks = seq(0, 1, by = if (max_val_panel <= 0.4) 0.1 else 0.2),
+    labels = scales::label_number(accuracy = 0.01)
+  ) +
+  scale_y_continuous(
+    breaks = seq(0, 1, by = if (max_val_panel <= 0.4) 0.1 else 0.2),
+    labels = scales::label_number(accuracy = 0.01)
+  ) +
+  labs(
+    title = "B. Flexible Calibration Curve (RCS)",
+    x = "Estimated risk",
+    y = "Observed proportion"
+  ) +
+  theme_classic() +
   theme(
     plot.title = element_text(size = 10.5, face = "bold", hjust = 0),
     axis.title = element_text(size = 9),
     axis.text = element_text(size = 8),
-    legend.position = c(0.40, 0.82),
+    legend.position = c(0.28, 0.80),
     legend.text = element_text(size = 6.8),
-    legend.key.size = unit(0.35, "cm"),
-    legend.key.height = unit(0.32, "cm"),
+    legend.key.size = unit(0.32, "cm"),
     legend.margin = margin(t = 2, r = 3, b = 2, l = 3),
-    legend.background = element_rect(fill = alpha("white", 0.8), color = NA)
+    legend.background = element_rect(fill = alpha("white", 0.8), color = NA),
+    legend.spacing.y = unit(0.04, "cm")
   )
 
 # Panel C: Decision curve analysis
@@ -1643,13 +1648,11 @@ Consolidated external validation panel integrating (A) distribution of estimated
 
 Full quantitative estimates with analytical and bootstrap confidence intervals across all primary and secondary evaluation domains are detailed in @tbl-performance-measures-extended in the Appendix.
 
-
 ### Python
 
 ```{python}
-#| label: tbl-performance-measures-py
-#| code-summary: "Generate consolidated performance measures table"
-#| output: asis
+#| label: performance-measures-prep-py
+#| code-summary: "Calculate performance measures and export summary results"
 #| eval: !expr params$run_python
 #| cache: false
 
@@ -1687,14 +1690,13 @@ format_results_table(
     performance_results,
     file_name="performance_results.html",
     labels=ci_labels,
-    caption="Summary of key model performance measures across discrimination, calibration, and clinical utility",
 )
 ```
 
+::: {#fig-validation-panel-py}
 ```{python}
-#| label: fig-validation-panel-py
-#| fig-cap: "Consolidated external validation panel integrating (A) distribution of estimated risks by observed outcome, (B) flexible calibration curve with 95% confidence interval, and (C) decision curve analysis across decision thresholds."
-#| code-summary: "Generate consolidated 3-panel validation figure in Python"
+#| label: validation-panel-plots-py
+#| echo: false
 #| eval: !expr params$run_python
 #| cache: false
 
@@ -1715,13 +1717,13 @@ axes[0].set(
 )
 
 # Panel B: Flexible Calibration Curve
-axes[1].plot([0, 1], [0, 1], color="red", linestyle="-", linewidth=0.8, label="Ideal")
+axes[1].plot([0, max_val], [0, max_val], color="red", linestyle="-", linewidth=0.8, label="Ideal")
 axes[1].fill_between(
     calibration_grid,
     expit(rcs_linear_predictor - 1.96 * rcs_se),
     expit(rcs_linear_predictor + 1.96 * rcs_se),
     color=primary_color,
-    alpha=0.2,
+    alpha=0.22,
     label="95% CI",
 )
 axes[1].plot(
@@ -1732,8 +1734,8 @@ axes[1].plot(
     label="Flexible calibration (RCS)",
 )
 axes[1].set(
-    xlim=(0, 1),
-    ylim=(0, 1),
+    xlim=(0, max_val),
+    ylim=(0, max_val),
     xlabel="Estimated risk",
     ylabel="Observed proportion",
     title="B. Flexible Calibration Curve (RCS)",
@@ -1762,15 +1764,41 @@ fig.savefig(figures_dir / "validation_panel.pdf")
 plt.show()
 ```
 
+```{python}
+#| label: validation-panel-table-py
+#| echo: false
+#| output: asis
+#| eval: !expr params$run_python
+#| cache: false
 
+idx_10 = (np.abs(thresholds - 0.10)).argmin()
+nb_10_val = decision_curve.loc[idx_10, "model"]
+
+tbl_validation_summary = pd.DataFrame(
+    {
+        "Validation Metric": ["AUROC (c-statistic)", "Net Benefit (at 10% threshold)"],
+        "Estimate": [f"{auroc:.2f}", f"{nb_10_val:.3f}"],
+        "95% CI": [f"[{auroc_lower:.2f}, {auroc_upper:.2f}]", "—"],
+    }
+)
+
+html_tbl = tbl_validation_summary.to_html(
+    index=False,
+    classes="table table-sm table-striped small",
+    border=0,
+)
+print(html_tbl)
+```
+
+Consolidated external validation panel integrating (A) distribution of estimated risks by observed outcome, (B) flexible calibration curve with 95% confidence interval, (C) decision curve analysis across decision thresholds, and key performance metrics summary table (below).
 :::
+:::::
 
 ## Synthetic data (optional)
 
 Set the parameter `generate_synthetic_data: true` to create a shareable synthetic version of the validation file selected above (`data_path` or the file chosen in the dialog). The synthetic data are generated with `synthpop`, are illustrative only, are not real participant data and are not a privacy guarantee. The candidate (out of `synthetic_replicates`) closest to the observed AUROC, calibration intercept, calibration slope and event rate is kept. This section is skipped when the parameter is `false`.
 
 ::: {.panel-tabset group="language"}
-
 ### R
 
 ```{r}
@@ -1927,7 +1955,6 @@ synthetic_distribution_plot
 ### Python
 
 The synthetic-data step uses the R package `synthpop`, which has no Python equivalent, so it is only available in the R tab. With `generate_synthetic_data: true`, the R code writes the synthetic copy to `process_data/synthetic_validation_data.csv`.
-
 :::
 
 ## Where the results are saved
@@ -1935,7 +1962,6 @@ The synthetic-data step uses the R package `synthpop`, which has no Python equiv
 All results of this validation are collected in the folder `validation_reproducible/` (observed outcomes with estimated risks, and the figures and tables above) so that they can be shared and reviewed independently. The folder is rebuilt on every run, and its structure is shown below. Intermediate files are also written to `process_data/`, `tables/` and `figures/`. The Python tab builds the same structure in `validation_reproducible_python/` from the Python results in the `python/` subfolders (it has no synthetic data).
 
 ::: {.panel-tabset group="language"}
-
 ### R
 
 ```{r}
@@ -2062,7 +2088,6 @@ def tree_lines(path, prefix=""):
 for item in [f"{bundle_dir}/"] + tree_lines(bundle_dir):
     print(item)
 ```
-
 :::
 
 ## Appendix {.appendix}
@@ -2072,7 +2097,6 @@ for item in [f"{bundle_dir}/"] + tree_lines(bundle_dir):
 To provide a comprehensive evaluation adhering to recent methodological guidance [@vancalsterEvaluationPerformanceMeasures2025a], @tbl-performance-measures-extended reports performance measures across all five evaluation domains: discrimination, calibration (intercept, slope, O/E ratio, and moderate calibration indices), overall performance (Brier score, log-likelihood, and pseudo R-squared statistics), clinical utility, and descriptive classification at the 10% risk threshold. Core measures recommended for primary reporting are highlighted as Essential.
 
 ::: {.panel-tabset group="language"}
-
 ### R
 
 ```{r}
@@ -2316,51 +2340,172 @@ prev_val = validation_data["outcome"].mean()
 n_val = len(validation_data)
 y_arr = validation_data["outcome"].to_numpy()
 p_arr = validation_data["predicted_prob"].to_numpy()
+lp_arr = validation_data["logit_prediction"].to_numpy()
 
-brier_val = np.mean((p_arr - y_arr) ** 2)
-brier_null = prev_val * (1 - prev_val)
-bss_val = 1 - (brier_val / brier_null)
+# 1. Point estimates for moderate calibration (5-knot RCS on logit_prediction)
+knots_ext = np.quantile(lp_arr, [0.05, 0.275, 0.5, 0.725, 0.95])
+X_rcs_ext = sm.add_constant(rcs_basis(lp_arr, knots_ext))
+fit_rcs_ext = sm.GLM(y_arr, X_rcs_ext, family=binomial).fit()
+p_cal_rcs = fit_rcs_ext.fittedvalues
 
+ici_est = np.mean(np.abs(p_arr - p_cal_rcs))
+emax_est = np.max(np.abs(p_arr - p_cal_rcs))
+e90_est = np.quantile(np.abs(p_arr - p_cal_rcs), 0.90)
+eci_est = np.mean((p_arr - p_cal_rcs) ** 2) / np.mean((p_arr - prev_val) ** 2)
+
+decile_bins = pd.qcut(p_arr, q=10, duplicates="drop")
+ece_est = sum(
+    len(idx) / n_val * abs(p_arr[idx].mean() - y_arr[idx].mean())
+    for _, idx in validation_data.groupby(decile_bins, observed=False).groups.items()
+)
+
+# 2. Point estimates for overall performance
 eps = 1e-15
 p_clipped = np.clip(p_arr, eps, 1 - eps)
-ll_model = np.sum(y_arr * np.log(p_clipped) + (1 - y_arr) * np.log(1 - p_clipped))
-ll_null = np.sum(y_arr * np.log(prev_val) + (1 - y_arr) * np.log(1 - prev_val))
-log_loss_val = -ll_model / n_val
-r2_mcfadden = 1 - (ll_model / ll_null)
-r2_coxsnell = 1 - np.exp((2 / n_val) * (ll_null - ll_model))
-max_cs = 1 - np.exp((2 / n_val) * ll_null)
-r2_nagelkerke = r2_coxsnell / max_cs
+ll_model_est = np.sum(y_arr * np.log(p_clipped) + (1 - y_arr) * np.log(1 - p_clipped))
+ll_null_est = np.sum(y_arr * np.log(prev_val) + (1 - y_arr) * np.log(1 - prev_val))
+log_loss_est = -ll_model_est / n_val
+brier_est = np.mean((p_arr - y_arr) ** 2)
+brier_null_est = prev_val * (1 - prev_val)
+brier_scaled_est = 1 - (brier_est / brier_null_est)
+r2_mcfadden_est = 1 - (ll_model_est / ll_null_est)
+r2_coxsnell_est = 1 - np.exp((2 / n_val) * (ll_null_est - ll_model_est))
+max_coxsnell = 1 - np.exp((2 / n_val) * ll_null_est)
+r2_nagelkerke_est = r2_coxsnell_est / max_coxsnell
 
+# 3. Point estimates for clinical utility & descriptive classification (t = 0.10)
 t_eval = 0.10
+c_fn = 1 - t_eval
+c_fp = t_eval
 tp_10 = int(np.sum((p_arr >= t_eval) & (y_arr == 1)))
 fp_10 = int(np.sum((p_arr >= t_eval) & (y_arr == 0)))
 fn_10 = int(np.sum((p_arr < t_eval) & (y_arr == 1)))
 tn_10 = int(np.sum((p_arr < t_eval) & (y_arr == 0)))
 
-nb_10_val = (tp_10 / n_val) - (fp_10 / n_val) * (t_eval / (1 - t_eval))
-snb_10_val = nb_10_val / prev_val
-ec_10_val = (fn_10 / n_val) * (1 - t_eval) + (fp_10 / n_val) * t_eval
+nb_10 = (tp_10 / n_val) - (fp_10 / n_val) * (t_eval / (1 - t_eval))
+snb_10 = nb_10 / prev_val
+ec_10 = (fn_10 / n_val) * c_fn + (fp_10 / n_val) * c_fp
+
 sens_10 = tp_10 / (tp_10 + fn_10) if (tp_10 + fn_10) > 0 else np.nan
 spec_10 = tn_10 / (tn_10 + fp_10) if (tn_10 + fp_10) > 0 else np.nan
 ppv_10 = tp_10 / (tp_10 + fp_10) if (tp_10 + fp_10) > 0 else np.nan
 npv_10 = tn_10 / (tn_10 + fn_10) if (tn_10 + fn_10) > 0 else np.nan
 
-extended_rows = [
-    {"category": "Discrimination", "measure": "AUROC / concordance (c) statistic", "estimate": f"{auroc:.2f}", "ci_95": f"[{auroc_lower:.2f}, {auroc_upper:.2f}]", "target_value": "1.00"},
-    {"category": "Calibration", "measure": "Observed-to-Expected (O/E) ratio", "estimate": f"{oe_ratio:.2f}", "ci_95": f"[{oe_ci[0]:.2f}, {oe_ci[1]:.2f}]", "target_value": "1.00"},
-    {"category": "Calibration", "measure": "Calibration intercept (CAL INT)", "estimate": f"{citl_est:.2f}", "ci_95": f"[{citl_ci[0]:.2f}, {citl_ci[1]:.2f}]", "target_value": "0.00"},
-    {"category": "Calibration", "measure": "Calibration slope", "estimate": f"{slope_est:.2f}", "ci_95": f"[{slope_ci[0]:.2f}, {slope_ci[1]:.2f}]", "target_value": "1.00"},
-    {"category": "Overall performance", "measure": "Brier score", "estimate": f"{brier_val:.{digits}f}", "ci_95": "-", "target_value": "0.00"},
-    {"category": "Overall performance", "measure": "Scaled Brier score (IPA / BSS)", "estimate": f"{bss_val:.{digits}f}", "ci_95": "-", "target_value": "1.00"},
-    {"category": "Overall performance", "measure": "Log loss / cross-entropy", "estimate": f"{log_loss_val:.{digits}f}", "ci_95": "-", "target_value": "0.00"},
-    {"category": "Overall performance", "measure": "McFadden R-squared", "estimate": f"{r2_mcfadden:.{digits}f}", "ci_95": "-", "target_value": "1.00"},
-    {"category": "Overall performance", "measure": "Nagelkerke R-squared", "estimate": f"{r2_nagelkerke:.{digits}f}", "ci_95": "-", "target_value": "1.00"},
-    {"category": "Clinical utility", "measure": "Net benefit (threshold = 10%)", "estimate": f"{nb_10_val:.{digits+1}f}", "ci_95": "-", "target_value": f"{prev_val:.{digits}f}"},
-    {"category": "Clinical utility", "measure": "Standardized net benefit (threshold = 10%)", "estimate": f"{snb_10_val:.{digits}f}", "ci_95": "-", "target_value": "1.00"},
-    {"category": "Clinical utility", "measure": "Expected cost (threshold = 10%, cost 9:1)", "estimate": f"{ec_10_val:.{digits}f}", "ci_95": "-", "target_value": "0.00"},
-    {"category": "Classification (descriptive pairs)", "measure": "Sensitivity & Specificity (threshold = 10%)", "estimate": f"{sens_10:.{digits}f} & {spec_10:.{digits}f}", "ci_95": "-", "target_value": "1.00 & 1.00"},
-    {"category": "Classification (descriptive pairs)", "measure": "PPV & NPV (threshold = 10%)", "estimate": f"{ppv_10:.{digits}f} & {npv_10:.{digits}f}", "ci_95": "-", "target_value": "1.00 & 1.00"}
+# 4. Bootstrap 95% Confidence Intervals (200 replicates, matching R seed 20261029)
+B_reps = 200
+rng = np.random.default_rng(20261029)
+boot_results = []
+for b in range(B_reps):
+    b_idx = rng.integers(0, n_val, n_val)
+    yb = y_arr[b_idx]
+    pb = p_arr[b_idx]
+    Xb = X_rcs_ext[b_idx]
+    prev_b = yb.mean()
+    
+    try:
+        b_fit = sm.GLM(yb, Xb, family=binomial).fit()
+        pb_cal = b_fit.fittedvalues
+        diff_b = np.abs(pb - pb_cal)
+        ici_b = np.mean(diff_b)
+        emax_b = np.max(diff_b)
+        e90_b = np.quantile(diff_b, 0.90)
+        eci_b = np.mean((pb - pb_cal) ** 2) / max(np.mean((pb - prev_b) ** 2), 1e-10)
+    except Exception:
+        ici_b, emax_b, e90_b, eci_b = np.nan, np.nan, np.nan, np.nan
+        
+    try:
+        dec_b = pd.qcut(pb, q=10, duplicates="drop")
+        ece_b = sum(
+            len(idx) / n_val * abs(pb[idx].mean() - yb[idx].mean())
+            for idx in pd.Series(index=range(n_val), data=range(n_val)).groupby(dec_b, observed=False).groups.values()
+        )
+    except Exception:
+        ece_b = np.nan
+        
+    pb_c = np.clip(pb, eps, 1 - eps)
+    ll_b = np.sum(yb * np.log(pb_c) + (1 - yb) * np.log(1 - pb_c))
+    ll0_b = np.sum(yb * np.log(prev_b) + (1 - yb) * np.log(1 - prev_b))
+    logloss_b = -ll_b / n_val
+    brier_b = np.mean((pb - yb) ** 2)
+    bss_b = 1 - (brier_b / (prev_b * (1 - prev_b)))
+    mfr2_b = 1 - (ll_b / ll0_b)
+    csr2_b = 1 - np.exp((2 / n_val) * (ll0_b - ll_b))
+    nr2_b = csr2_b / (1 - np.exp((2 / n_val) * ll0_b))
+    
+    tp_b = int(np.sum((pb >= t_eval) & (yb == 1)))
+    fp_b = int(np.sum((pb >= t_eval) & (yb == 0)))
+    fn_b = int(np.sum((pb < t_eval) & (yb == 1)))
+    tn_b = int(np.sum((pb < t_eval) & (yb == 0)))
+    
+    nb_b = (tp_b / n_val) - (fp_b / n_val) * (t_eval / (1 - t_eval))
+    snb_b = nb_b / prev_b
+    ec_b = (fn_b / n_val) * c_fn + (fp_b / n_val) * c_fp
+    sens_b = tp_b / (tp_b + fn_b) if (tp_b + fn_b) > 0 else np.nan
+    spec_b = tn_b / (tn_b + fp_b) if (tn_b + fp_b) > 0 else np.nan
+    ppv_b = tp_b / (tp_b + fp_b) if (tp_b + fp_b) > 0 else np.nan
+    npv_b = tn_b / (tn_b + fn_b) if (tn_b + fn_b) > 0 else np.nan
+    
+    boot_results.append([
+        ici_b, emax_b, e90_b, eci_b, ece_b,
+        brier_b, bss_b, ll_b, logloss_b, mfr2_b, csr2_b, nr2_b,
+        nb_b, snb_b, ec_b,
+        sens_b, spec_b, ppv_b, npv_b
+    ])
+
+boot_mat = np.array(boot_results)
+boot_ci_low = np.nanpercentile(boot_mat, 2.5, axis=0)
+boot_ci_upp = np.nanpercentile(boot_mat, 97.5, axis=0)
+boot_keys = [
+    "ici", "emax", "e90", "eci", "ece",
+    "brier", "bss", "ll", "logloss", "mfr2", "csr2", "nr2",
+    "nb10", "snb10", "ec10",
+    "sens10", "spec10", "ppv10", "npv10"
 ]
+boot_ci = {k: (boot_ci_low[i], boot_ci_upp[i]) for i, k in enumerate(boot_keys)}
+
+def fmt_val(x, d=digits):
+    if pd.isna(x):
+        return "-"
+    return f"{x:.{d}f}"
+
+def fmt_ci_val(l, u, d=digits):
+    if pd.isna(l) or pd.isna(u):
+        return "-"
+    return f"[{fmt_val(l, d)}, {fmt_val(u, d)}]"
+
+extended_rows = [
+    # Discrimination
+    {"category": "Discrimination", "measure": "AUROC / concordance (c) statistic", "estimate": fmt_val(auroc), "ci_95": fmt_ci_val(auroc_lower, auroc_upper), "target_value": "1.00"},
+    
+    # Calibration
+    {"category": "Calibration", "measure": "Observed-to-Expected (O/E) ratio", "estimate": fmt_val(oe_ratio), "ci_95": fmt_ci_val(oe_ci[0], oe_ci[1]), "target_value": "1.00"},
+    {"category": "Calibration", "measure": "Calibration intercept (CAL INT)", "estimate": fmt_val(citl_est), "ci_95": fmt_ci_val(citl_ci[0], citl_ci[1]), "target_value": "0.00"},
+    {"category": "Calibration", "measure": "Calibration slope", "estimate": fmt_val(slope_est), "ci_95": fmt_ci_val(slope_ci[0], slope_ci[1]), "target_value": "1.00"},
+    {"category": "Calibration", "measure": "Integrated Calibration Index (ICI / Eavg)", "estimate": fmt_val(ici_est), "ci_95": fmt_ci_val(*boot_ci["ici"]), "target_value": "0.00"},
+    {"category": "Calibration", "measure": "Emax (Maximum calibration error)", "estimate": fmt_val(emax_est), "ci_95": fmt_ci_val(*boot_ci["emax"]), "target_value": "0.00"},
+    {"category": "Calibration", "measure": "E90 (90th percentile calibration error)", "estimate": fmt_val(e90_est), "ci_95": fmt_ci_val(*boot_ci["e90"]), "target_value": "0.00"},
+    {"category": "Calibration", "measure": "Estimated Calibration Index (ECI)", "estimate": fmt_val(eci_est), "ci_95": fmt_ci_val(*boot_ci["eci"]), "target_value": "0.00"},
+    {"category": "Calibration", "measure": "Expected Calibration Error (ECE, 10 deciles)", "estimate": fmt_val(ece_est), "ci_95": fmt_ci_val(*boot_ci["ece"]), "target_value": "0.00"},
+    
+    # Overall performance
+    {"category": "Overall performance", "measure": "Brier score", "estimate": fmt_val(brier_est), "ci_95": fmt_ci_val(*boot_ci["brier"]), "target_value": "0.00"},
+    {"category": "Overall performance", "measure": "Scaled Brier score (IPA / BSS)", "estimate": fmt_val(brier_scaled_est), "ci_95": fmt_ci_val(*boot_ci["bss"]), "target_value": "1.00"},
+    {"category": "Overall performance", "measure": "Log-likelihood", "estimate": fmt_val(ll_model_est, 1), "ci_95": fmt_ci_val(boot_ci["ll"][0], boot_ci["ll"][1], d=1), "target_value": "0.0"},
+    {"category": "Overall performance", "measure": "Log loss / cross-entropy", "estimate": fmt_val(log_loss_est), "ci_95": fmt_ci_val(*boot_ci["logloss"]), "target_value": "0.00"},
+    {"category": "Overall performance", "measure": "McFadden R-squared", "estimate": fmt_val(r2_mcfadden_est), "ci_95": fmt_ci_val(*boot_ci["mfr2"]), "target_value": "1.00"},
+    {"category": "Overall performance", "measure": "Cox-Snell R-squared", "estimate": fmt_val(r2_coxsnell_est), "ci_95": fmt_ci_val(*boot_ci["csr2"]), "target_value": "< 1.00"},
+    {"category": "Overall performance", "measure": "Nagelkerke R-squared", "estimate": fmt_val(r2_nagelkerke_est), "ci_95": fmt_ci_val(*boot_ci["nr2"]), "target_value": "1.00"},
+    
+    # Clinical utility (single threshold t = 10%)
+    {"category": "Clinical utility", "measure": "Net benefit (threshold = 10%)", "estimate": fmt_val(nb_10), "ci_95": fmt_ci_val(*boot_ci["nb10"]), "target_value": fmt_val(prev_val)},
+    {"category": "Clinical utility", "measure": "Standardized net benefit (threshold = 10%)", "estimate": fmt_val(snb_10), "ci_95": fmt_ci_val(*boot_ci["snb10"]), "target_value": "1.00"},
+    {"category": "Clinical utility", "measure": "Expected cost (threshold = 10%, cost 9:1)", "estimate": fmt_val(ec_10), "ci_95": fmt_ci_val(*boot_ci["ec10"]), "target_value": "0.00"},
+    
+    # Classification (descriptive pairs, single threshold t = 10%)
+    {"category": "Classification (descriptive pairs)", "measure": "Sensitivity & Specificity (threshold = 10%)", "estimate": f"{fmt_val(sens_10)} & {fmt_val(spec_10)}", "ci_95": f"{fmt_ci_val(*boot_ci['sens10'])} & {fmt_ci_val(*boot_ci['spec10'])}", "target_value": "1.00 & 1.00"},
+    {"category": "Classification (descriptive pairs)", "measure": "PPV & NPV (threshold = 10%)", "estimate": f"{fmt_val(ppv_10)} & {fmt_val(npv_10)}", "ci_95": f"{fmt_ci_val(*boot_ci['ppv10'])} & {fmt_ci_val(*boot_ci['npv10'])}", "target_value": "1.00 & 1.00"}
+]
+
 perf_ext_py = pd.DataFrame(extended_rows)
 perf_ext_py.to_csv(tables_dir / "performance_results_extended.csv", index=False)
 
@@ -2370,14 +2515,15 @@ format_results_table(
     labels={"category": "Category", "measure": "Performance Measure", "estimate": "Estimate", "ci_95": "95% CI", "target_value": "Ideal Target"},
     caption="Extended performance measures across evaluation domains according to Van Calster et al. (2025)"
 )
+if bundle_dir.exists():
+    shutil.copy2(tables_dir / "performance_results_extended.csv", bundle_dir / "tables" / "performance_results_extended.csv")
+    shutil.copy2(tables_dir / "performance_results_extended.html", bundle_dir / "tables" / "performance_results_extended.html")
 ```
-
 :::
 
 ### Session information
 
 ::: {.panel-tabset group="language"}
-
 ### R
 
 ```{r}
@@ -2400,5 +2546,4 @@ print(f"Platform: {sys.platform}")
 for package in ["numpy", "pandas", "scipy", "statsmodels", "matplotlib"]:
     print(f"{package} {version(package)}")
 ```
-
 :::

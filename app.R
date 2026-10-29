@@ -15,6 +15,8 @@ suppressPackageStartupMessages({
   library(tidyr)
   library(gt)
   library(scales)
+  library(rms)
+  library(gridExtra)
 })
 
 # Optional synthpop for synthetic data generation
@@ -329,6 +331,29 @@ ui <- page_navbar(
           white-space: nowrap !important;
           flex-shrink: 0 !important;
         }
+
+        /* Code block modal styling */
+        .code-modal-pre {
+          background-color: #0f172a !important;
+          color: #f8fafc !important;
+          border: 1px solid #334155 !important;
+          border-radius: 8px !important;
+          padding: 1.1rem !important;
+          max-height: 480px !important;
+          overflow: auto !important;
+          font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace !important;
+          font-size: 0.84rem !important;
+          line-height: 1.55 !important;
+          margin-bottom: 0 !important;
+          white-space: pre !important;
+        }
+        .code-modal-pre code {
+          color: #e2e8f0 !important;
+          background: transparent !important;
+          padding: 0 !important;
+          font-size: inherit !important;
+          font-family: inherit !important;
+        }
       ")),
       tags$script(HTML("
         function updatePlotDlLabels(fmt) {
@@ -358,6 +383,63 @@ ui <- page_navbar(
               btn.classList.remove('btn-primary');
               btn.classList.add('btn-outline-secondary');
             }
+          }
+        });
+
+        function copyCodeToClipboard(elementId, btnElement) {
+          var codeEl = document.getElementById(elementId);
+          if (!codeEl) return;
+          var text = codeEl.innerText || codeEl.textContent;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(function() {
+              if (btnElement) {
+                var origHtml = btnElement.innerHTML;
+                btnElement.innerHTML = \"<i class='fas fa-check text-success me-1'></i> Copied!\";
+                btnElement.classList.add('btn-light');
+                setTimeout(function() {
+                  btnElement.innerHTML = origHtml;
+                  btnElement.classList.remove('btn-light');
+                }, 2000);
+              }
+            }).catch(function(err) {
+              fallbackCopyText(text, btnElement);
+            });
+          } else {
+            fallbackCopyText(text, btnElement);
+          }
+        }
+
+        function fallbackCopyText(text, btnElement) {
+          var textArea = document.createElement('textarea');
+          textArea.value = text;
+          textArea.style.position = 'fixed';
+          textArea.style.left = '-999999px';
+          textArea.style.top = '-999999px';
+          document.body.appendChild(textArea);
+          textArea.focus();
+          textArea.select();
+          try {
+            document.execCommand('copy');
+            if (btnElement) {
+              var origHtml = btnElement.innerHTML;
+              btnElement.innerHTML = \"<i class='fas fa-check text-success me-1'></i> Copied!\";
+              btnElement.classList.add('btn-light');
+              setTimeout(function() {
+                btnElement.innerHTML = origHtml;
+                btnElement.classList.remove('btn-light');
+              }, 2000);
+            }
+          } catch (e) {
+            console.error('Fallback copy failed: ', e);
+          }
+          document.body.removeChild(textArea);
+        }
+
+        Shiny.addCustomMessageHandler('copy_code_direct', function(text) {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).catch(function(err) {
+              // Non-blocking catch
+            });
           }
         });
       "))
@@ -462,7 +544,10 @@ ui <- page_navbar(
         card(
           class = "shadow-none border mb-3",
           card_header(
-            tags$span(class = "fw-semibold text-truncate", icon("chart-pie", class = "text-muted me-1"), " Observed Outcome Distribution")
+            div(class = "d-flex justify-content-between align-items-center",
+                tags$span(class = "fw-semibold text-truncate", icon("chart-pie", class = "text-muted me-1"), " Observed Outcome Distribution"),
+                actionButton("btn_code_eda_outcome", "Code", icon = icon("code"), class = "btn-sm btn-outline-secondary shadow-none")
+            )
           ),
           card_body(
             plotOutput("plot_eda_outcome", height = "280px")
@@ -471,7 +556,10 @@ ui <- page_navbar(
         card(
           class = "shadow-none border mb-3",
           card_header(
-            tags$span(class = "fw-semibold text-truncate", icon("chart-bar", class = "text-muted me-1"), " Estimated Risk Distribution")
+            div(class = "d-flex justify-content-between align-items-center",
+                tags$span(class = "fw-semibold text-truncate", icon("chart-bar", class = "text-muted me-1"), " Estimated Risk Distribution"),
+                actionButton("btn_code_eda_risk", "Code", icon = icon("code"), class = "btn-sm btn-outline-secondary shadow-none")
+            )
           ),
           card_body(
             plotOutput("plot_eda_risk", height = "280px")
@@ -542,12 +630,16 @@ ui <- page_navbar(
         tags$div(
           class = "small text-muted",
           tags$p(
-            tags$strong("CAL INT vs O/E:"),
-            " exp(intercept) is the conditional odds ratio given the linear predictor; the O/E ratio is the unconditional event ratio."
+            tags$strong("5 Evaluation Domains:"),
+            " Discrimination, calibration, overall performance, clinical utility, and classification per Van Calster et al. (2025)."
           ),
           tags$p(
-            tags$strong("Net Benefit CIs:"),
-            " 95% confidence intervals are intentionally omitted for net benefit per Vickers et al. (2023) recommendations."
+            tags$strong("Highlighted in Blue:"),
+            " Core essential measures recommended for primary reporting in clinical prediction model evaluations."
+          ),
+          tags$p(
+            tags$strong("95% Confidence Intervals:"),
+            " Analytical methods (DeLong for AUROC, Poisson log for O/E ratio, Wald for calibration intercept and slope); percentile bootstrap (200 resamples) for moderate calibration, overall performance, clinical utility, and classification."
           )
         )
       ),
@@ -570,7 +662,11 @@ ui <- page_navbar(
         card_header(
           div(class = "d-flex justify-content-between align-items-center",
               tags$span(class = "fw-semibold text-truncate", "Mirrored Risk Histogram"),
-              downloadButton("dl_plot_hist", "PNG", class = "btn-sm btn-outline-secondary plot-dl-btn"))
+              div(class = "d-flex align-items-center gap-2",
+                  actionButton("btn_code_hist", "Code", icon = icon("code"), class = "btn-sm btn-outline-secondary shadow-none"),
+                  downloadButton("dl_plot_hist", "PNG", class = "btn-sm btn-outline-secondary plot-dl-btn")
+              )
+          )
         ),
         card_body(
           plotOutput("plot_risk_histogram", height = "400px"),
@@ -582,7 +678,11 @@ ui <- page_navbar(
         card_header(
           div(class = "d-flex justify-content-between align-items-center",
               tags$span(class = "fw-semibold text-truncate", "Violin Distribution Plot"),
-              downloadButton("dl_plot_violin", "PNG", class = "btn-sm btn-outline-secondary plot-dl-btn"))
+              div(class = "d-flex align-items-center gap-2",
+                  actionButton("btn_code_violin", "Code", icon = icon("code"), class = "btn-sm btn-outline-secondary shadow-none"),
+                  downloadButton("dl_plot_violin", "PNG", class = "btn-sm btn-outline-secondary plot-dl-btn")
+              )
+          )
         ),
         card_body(
           plotOutput("plot_risk_violin", height = "400px"),
@@ -604,7 +704,11 @@ ui <- page_navbar(
       card_header(
         div(class = "d-flex justify-content-between align-items-center",
             tags$span(class = "fw-semibold text-truncate", "Sensitivity & Specificity Plot"),
-            downloadButton("dl_plot_class", "PNG", class = "btn-sm btn-outline-secondary plot-dl-btn"))
+            div(class = "d-flex align-items-center gap-2",
+                actionButton("btn_code_class", "Code", icon = icon("code"), class = "btn-sm btn-outline-secondary shadow-none"),
+                downloadButton("dl_plot_class", "PNG", class = "btn-sm btn-outline-secondary plot-dl-btn")
+            )
+        )
       ),
       card_body(
         plotOutput("plot_classification", height = "460px"),
@@ -633,6 +737,7 @@ ui <- page_navbar(
                   icon = icon("chart-line"),
                   class = "btn-sm btn-outline-secondary shadow-none"
                 ),
+                actionButton("btn_code_cal", "Code", icon = icon("code"), class = "btn-sm btn-outline-secondary shadow-none"),
                 downloadButton("dl_plot_cal", "PNG", class = "btn-sm btn-outline-secondary plot-dl-btn")
             )
         )
@@ -646,8 +751,7 @@ ui <- page_navbar(
         tags$div(
           class = "alert alert-light border mt-3 small",
           icon("info-circle"),
-          " Flexible calibration plot produced via ", tags$code("CalibrationCurves::valProbggplot"),
-          ". The diagonal grey line indicates perfect calibration. Spikes below indicate the distribution of estimated risks by outcome. Coordinates are scaled to the 99th percentile of estimated risks (square aspect ratio). Numerical metrics (CAL INT, slope, c-statistic) can be displayed directly on the plot via the 'Show Metrics' button above without regenerating the curve."
+          " Flexible calibration curve matching the manuscript design (homogeneous with risk distribution and DCA). The solid red line indicates perfect calibration, with a shaded ribbon for the 95% confidence interval. Coordinates are scaled to the 99th percentile of estimated risks (or full 0-1 range). Numerical metrics (CAL INT, slope, c-statistic) can be displayed directly on the plot via the 'Show Metrics' button above."
         )
       )
     )
@@ -666,7 +770,11 @@ ui <- page_navbar(
         card_header(
           div(class = "d-flex justify-content-between align-items-center",
               tags$span(class = "fw-semibold text-truncate", "Decision Curve Analysis"),
-              downloadButton("dl_plot_dca", "PNG", class = "btn-sm btn-outline-secondary plot-dl-btn"))
+              div(class = "d-flex align-items-center gap-2",
+                  actionButton("btn_code_dca", "Code", icon = icon("code"), class = "btn-sm btn-outline-secondary shadow-none"),
+                  downloadButton("dl_plot_dca", "PNG", class = "btn-sm btn-outline-secondary plot-dl-btn")
+              )
+          )
         ),
         card_body(
           plotOutput("plot_dca", height = "420px"),
@@ -721,17 +829,35 @@ ui <- page_navbar(
     card(
       card_header(tags$span(class = "fw-semibold text-truncate", "Export Reproducibility Bundle")),
       card_body(
-        p("Download a complete ZIP package containing analysis-ready data, performance tables (CSV and HTML), publication-ready high-resolution figures in all formats (PNG, PDF, SVG, TIFF at 300 DPI), and an R reproduction script."),
+        p("Download a complete ZIP package containing analysis-ready data, extended performance tables (CSV and HTML), publication-ready high-resolution figures in all formats (PNG, PDF, SVG, TIFF at 300 DPI), the consolidated Figure 1 validation panel, synthetic/observed comparison plots, and an R reproduction script."),
         div(
           class = "d-flex gap-2 flex-wrap mb-3",
           tags$span(class = "badge bg-secondary-subtle text-secondary border", icon("file-image"), " PNG (300 DPI)"),
           tags$span(class = "badge bg-secondary-subtle text-secondary border", icon("file-pdf"), " PDF (Vector)"),
           tags$span(class = "badge bg-secondary-subtle text-secondary border", icon("bezier-curve"), " SVG (Vector)"),
-          tags$span(class = "badge bg-secondary-subtle text-secondary border", icon("image"), " TIFF (LZW lossless)")
+          tags$span(class = "badge bg-secondary-subtle text-secondary border", icon("image"), " TIFF (LZW lossless)"),
+          tags$span(class = "badge bg-secondary-subtle text-secondary border", icon("table"), " CSV & HTML (Table 3)"),
+          tags$span(class = "badge bg-primary-subtle text-primary border", icon("chart-pie"), " Figure 1 Validation Panel"),
+          tags$span(class = "badge bg-success-subtle text-success border", icon("shield-halved"), " Synthetic Comparison Plot"),
+          tags$span(class = "badge bg-secondary-subtle text-secondary border", icon("code"), " R Script")
+        ),
+        card(
+          class = "shadow-none border mb-3",
+          card_header(
+            div(class = "d-flex justify-content-between align-items-center",
+                tags$span(class = "fw-semibold text-truncate", "Figure 1: Consolidated External Validation Panel"),
+                downloadButton("dl_plot_val_panel", "PNG", class = "btn-sm btn-outline-secondary plot-dl-btn")
+            )
+          ),
+          card_body(
+            plotOutput("plot_val_panel_preview", height = "300px"),
+            p(class = "text-muted small mt-2 mb-0",
+              "Consolidated 3-panel external validation figure integrating (A) risk distribution by outcome, (B) flexible calibration curve with 95% CI, and (C) decision curve analysis across clinical thresholds.")
+          )
         ),
         p(class = "text-muted small mb-3",
-          "Figures included across all 4 formats: Mirrored risk histogram, violin distribution, sensitivity & specificity curves, square calibration curve (99th percentile scaled), and decision curves. (ROC curve is excluded in adherence to TRIPOD+AI & Van Calster et al., 2025 guidelines)."),
-        downloadButton("dl_bundle_zip", "Download validation_reproducible.zip (All Formats)", class = "btn-success btn-lg mb-0", icon = icon("file-zipper"))
+          "Figures included across all 4 formats: Consolidated Figure 1 validation panel, synthetic/observed comparison plot, mirrored risk histogram, violin distribution, sensitivity & specificity curves, flexible calibration curve, and decision curves."),
+        downloadButton("dl_bundle_zip", "Download validation_reproducible.zip (All Formats & Figures)", class = "btn-success btn-lg mb-0", icon = icon("file-zipper"))
       )
     )
   )
@@ -1241,13 +1367,20 @@ server <- function(input, output, session) {
     paste0(round(res$oe_ratio, d), " [", round(res$oe_ci[1], d), ", ", round(res$oe_ci[2], d), "]")
   })
   
-  # Reactive dataframe of consolidated performance results
+  # Reactive dataframe of consolidated performance results (Van Calster et al., 2025 Table 3)
   perf_df <- reactive({
+    data <- clean_data()
+    req(data)
     res <- results()
-    dca_res <- res$dca_results
+    
+    y_vec <- data$outcome
+    p_vec <- data$predicted_prob
+    lp_vec <- data$logit_prediction
+    n_val <- length(y_vec)
+    prev_val <- mean(y_vec)
     d <- if (!is.null(input$digits)) input$digits else 3
     
-    # Parse requested thresholds from text input
+    # Primary evaluation threshold
     req_thresholds <- suppressWarnings({
       tbl_thresh_input <- if (!is.null(input$tbl_thresholds)) input$tbl_thresholds else "10, 20, 30"
       raw <- unlist(strsplit(tbl_thresh_input, "[,;\\s]+"))
@@ -1255,70 +1388,219 @@ server <- function(input, output, session) {
       as.numeric(raw) / 100
     })
     req_thresholds <- req_thresholds[!is.na(req_thresholds) & req_thresholds > 0 & req_thresholds < 1]
-    if (length(req_thresholds) == 0) req_thresholds <- c(0.10, 0.20, 0.30)
+    t_eval <- if (length(req_thresholds) > 0) req_thresholds[1] else 0.10
+    t_pct_str <- sprintf("%.0f%%", t_eval * 100)
     
-    # Extract net benefit at selected thresholds
-    dca_tbl <- as_tibble(dca_res) |>
-      filter(variable == "predicted_prob")
+    # 1. Discrimination (AUROC + DeLong CI)
+    auroc <- res$auroc
+    auroc_ci <- res$auroc_ci
     
-    nb_rows <- lapply(req_thresholds, function(th) {
-      idx <- which.min(abs(dca_tbl$threshold - th))
-      val <- if (length(idx) > 0) dca_tbl$net_benefit[idx] else NA_real_
-      data.frame(
-        category = "Clinical utility",
-        measure = paste0("Net benefit (threshold = ", sprintf("%.0f%%", th * 100), ")"),
-        estimate = val,
-        lower_95 = NA_real_,
-        upper_95 = NA_real_
+    # 2. Calibration (O/E, Intercept, Slope)
+    oe_ratio <- res$oe_ratio
+    oe_ci <- res$oe_ci
+    citl_est <- res$citl_est
+    citl_ci <- res$citl_ci
+    slope_est <- res$slope_est
+    slope_ci <- res$slope_ci
+    
+    # Moderate calibration point estimates
+    rcs_mat <- cbind(1, rms::rcs(lp_vec, 5))
+    cal_fit <- glm.fit(rcs_mat, y_vec, family = binomial())
+    p_cal_rcs <- plogis(rcs_mat %*% cal_fit$coefficients)
+    diff_cal <- abs(p_vec - p_cal_rcs)
+    ici_est <- mean(diff_cal)
+    emax_est <- max(diff_cal)
+    e90_est <- as.numeric(quantile(diff_cal, 0.90))
+    eci_est <- mean((p_vec - p_cal_rcs)^2) / mean((p_vec - prev_val)^2)
+    
+    decile_bins <- cut(p_vec, breaks = quantile(p_vec, probs = seq(0, 1, 0.1)), include.lowest = TRUE)
+    ece_est <- sum(tapply(seq_len(n_val), decile_bins, function(idx) {
+      length(idx) / n_val * abs(mean(p_vec[idx]) - mean(y_vec[idx]))
+    }))
+    
+    # 3. Overall performance point estimates
+    ll_model_est <- sum(y_vec * log(p_vec) + (1 - y_vec) * log(1 - p_vec))
+    ll_null_est <- sum(y_vec * log(prev_val) + (1 - y_vec) * log(1 - prev_val))
+    log_loss_est <- -ll_model_est / n_val
+    brier_est <- mean((p_vec - y_vec)^2)
+    brier_null_est <- prev_val * (1 - prev_val)
+    brier_scaled_est <- 1 - (brier_est / brier_null_est)
+    r2_mcfadden_est <- 1 - (ll_model_est / ll_null_est)
+    r2_coxsnell_est <- 1 - exp((2 / n_val) * (ll_null_est - ll_model_est))
+    max_coxsnell <- 1 - exp((2 / n_val) * ll_null_est)
+    r2_nagelkerke_est <- r2_coxsnell_est / max_coxsnell
+    
+    # 4. Clinical utility & classification (at t_eval)
+    c_fn <- 1 - t_eval
+    c_fp <- t_eval
+    tp_t <- sum(p_vec >= t_eval & y_vec == 1)
+    fp_t <- sum(p_vec >= t_eval & y_vec == 0)
+    fn_t <- sum(p_vec < t_eval & y_vec == 1)
+    tn_t <- sum(p_vec < t_eval & y_vec == 0)
+    
+    nb_t <- (tp_t / n_val) - (fp_t / n_val) * (t_eval / (1 - t_eval))
+    snb_t <- if (prev_val > 0) nb_t / prev_val else NA_real_
+    ec_t <- (fn_t / n_val) * c_fn + (fp_t / n_val) * c_fp
+    
+    sens_t <- if ((tp_t + fn_t) > 0) tp_t / (tp_t + fn_t) else NA_real_
+    spec_t <- if ((tn_t + fp_t) > 0) tn_t / (tn_t + fp_t) else NA_real_
+    ppv_t <- if ((tp_t + fp_t) > 0) tp_t / (tp_t + fp_t) else NA_real_
+    npv_t <- if ((tn_t + fn_t) > 0) tn_t / (tn_t + fn_t) else NA_real_
+    
+    # 5. Bootstrap Confidence Intervals (200 resamples)
+    B_reps <- 200
+    set.seed(20261029)
+    boot_mat <- matrix(NA_real_, nrow = B_reps, ncol = 19)
+    colnames(boot_mat) <- c(
+      "ici", "emax", "e90", "eci", "ece",
+      "brier", "bss", "ll", "logloss", "mfr2", "csr2", "nr2",
+      "nb", "snb", "ec",
+      "sens", "spec", "ppv", "npv"
+    )
+    
+    for (b in seq_len(B_reps)) {
+      b_idx <- sample.int(n_val, replace = TRUE)
+      yb <- y_vec[b_idx]
+      pb <- p_vec[b_idx]
+      Xb <- rcs_mat[b_idx, ]
+      prev_b <- mean(yb)
+      
+      b_fit <- tryCatch(glm.fit(Xb, yb, family = binomial()), error = function(e) NULL)
+      if (!is.null(b_fit) && all(!is.na(b_fit$coefficients))) {
+        pb_cal <- plogis(Xb %*% b_fit$coefficients)
+        diff_b <- abs(pb - pb_cal)
+        ici_b <- mean(diff_b)
+        emax_b <- max(diff_b)
+        e90_b <- as.numeric(quantile(diff_b, 0.90))
+        denom_eci <- mean((pb - prev_b)^2)
+        eci_b <- if (denom_eci > 0) mean((pb - pb_cal)^2) / denom_eci else NA_real_
+      } else {
+        ici_b <- NA_real_; emax_b <- NA_real_; e90_b <- NA_real_; eci_b <- NA_real_
+      }
+      
+      bins_b <- cut(pb, breaks = quantile(pb, probs = seq(0, 1, 0.1)), include.lowest = TRUE)
+      ece_b <- sum(tapply(seq_len(n_val), bins_b, function(i) {
+        length(i) / n_val * abs(mean(pb[i]) - mean(yb[i]))
+      }))
+      
+      ll_b <- sum(yb * log(pb) + (1 - yb) * log(1 - pb))
+      ll0_b <- sum(yb * log(prev_b) + (1 - yb) * log(1 - prev_b))
+      logloss_b <- -ll_b / n_val
+      brier_b <- mean((pb - yb)^2)
+      bss_b <- 1 - (brier_b / (prev_b * (1 - prev_b)))
+      mfr2_b <- 1 - (ll_b / ll0_b)
+      csr2_b <- 1 - exp((2 / n_val) * (ll0_b - ll_b))
+      nr2_b <- csr2_b / (1 - exp((2 / n_val) * ll0_b))
+      
+      tp_b <- sum(pb >= t_eval & yb == 1)
+      fp_b <- sum(pb >= t_eval & yb == 0)
+      fn_b <- sum(pb < t_eval & yb == 1)
+      tn_b <- sum(pb < t_eval & yb == 0)
+      
+      nb_b <- (tp_b / n_val) - (fp_b / n_val) * (t_eval / (1 - t_eval))
+      snb_b <- if (prev_b > 0) nb_b / prev_b else NA_real_
+      ec_b <- (fn_b / n_val) * c_fn + (fp_b / n_val) * c_fp
+      sens_b <- if ((tp_b + fn_b) > 0) tp_b / (tp_b + fn_b) else NA_real_
+      spec_b <- if ((tn_b + fp_b) > 0) tn_b / (tn_b + fp_b) else NA_real_
+      ppv_b <- if ((tp_b + fp_b) > 0) tp_b / (tp_b + fp_b) else NA_real_
+      npv_b <- if ((tn_b + fn_b) > 0) tn_b / (tn_b + fn_b) else NA_real_
+      
+      boot_mat[b, ] <- c(
+        ici_b, emax_b, e90_b, eci_b, ece_b,
+        brier_b, bss_b, ll_b, logloss_b, mfr2_b, csr2_b, nr2_b,
+        nb_b, snb_b, ec_b,
+        sens_b, spec_b, ppv_b, npv_b
       )
-    })
-    clinical_df <- do.call(rbind, nb_rows)
+    }
     
-    disc_df <- data.frame(
-      category = "Discrimination",
-      measure = "AUROC (c-statistic)",
-      estimate = res$auroc,
-      lower_95 = res$auroc_ci[1],
-      upper_95 = res$auroc_ci[3]
+    boot_ci_all <- apply(boot_mat, 2, quantile, probs = c(0.025, 0.975), na.rm = TRUE)
+    
+    fmt_val <- function(x, digits_val = d) {
+      if (is.na(x)) return("-")
+      sprintf(paste0("%.", digits_val, "f"), x)
+    }
+    
+    fmt_ci_val <- function(l, u, digits_val = d) {
+      if (is.na(l) || is.na(u)) return("-")
+      paste0("[", fmt_val(l, digits_val), ", ", fmt_val(u, digits_val), "]")
+    }
+    
+    dplyr::tribble(
+      ~category, ~measure, ~estimate, ~ci_95, ~target_value,
+      # Discrimination
+      "Discrimination", "AUROC / concordance (c) statistic", fmt_val(auroc), fmt_ci_val(auroc_ci[1], auroc_ci[3]), "1.00",
+      
+      # Calibration
+      "Calibration", "Observed-to-Expected (O/E) ratio", fmt_val(oe_ratio), fmt_ci_val(oe_ci[1], oe_ci[2]), "1.00",
+      "Calibration", "Calibration intercept (CAL INT)", fmt_val(citl_est), fmt_ci_val(citl_ci[1], citl_ci[2]), "0.00",
+      "Calibration", "Calibration slope", fmt_val(slope_est), fmt_ci_val(slope_ci[1], slope_ci[2]), "1.00",
+      "Calibration", "Integrated Calibration Index (ICI / Eavg)", fmt_val(ici_est), fmt_ci_val(boot_ci_all["2.5%", "ici"], boot_ci_all["97.5%", "ici"]), "0.00",
+      "Calibration", "Emax (Maximum calibration error)", fmt_val(emax_est), fmt_ci_val(boot_ci_all["2.5%", "emax"], boot_ci_all["97.5%", "emax"]), "0.00",
+      "Calibration", "E90 (90th percentile calibration error)", fmt_val(e90_est), fmt_ci_val(boot_ci_all["2.5%", "e90"], boot_ci_all["97.5%", "e90"]), "0.00",
+      "Calibration", "Estimated Calibration Index (ECI)", fmt_val(eci_est), fmt_ci_val(boot_ci_all["2.5%", "eci"], boot_ci_all["97.5%", "eci"]), "0.00",
+      "Calibration", "Expected Calibration Error (ECE, 10 deciles)", fmt_val(ece_est), fmt_ci_val(boot_ci_all["2.5%", "ece"], boot_ci_all["97.5%", "ece"]), "0.00",
+      
+      # Overall performance
+      "Overall performance", "Brier score", fmt_val(brier_est), fmt_ci_val(boot_ci_all["2.5%", "brier"], boot_ci_all["97.5%", "brier"]), "0.00",
+      "Overall performance", "Scaled Brier score (IPA / BSS)", fmt_val(brier_scaled_est), fmt_ci_val(boot_ci_all["2.5%", "bss"], boot_ci_all["97.5%", "bss"]), "1.00",
+      "Overall performance", "Log-likelihood", fmt_val(ll_model_est, 1), fmt_ci_val(boot_ci_all["2.5%", "ll"], boot_ci_all["97.5%", "ll"], digits_val = 1), "0.0",
+      "Overall performance", "Log loss / cross-entropy", fmt_val(log_loss_est), fmt_ci_val(boot_ci_all["2.5%", "logloss"], boot_ci_all["97.5%", "logloss"]), "0.00",
+      "Overall performance", "McFadden R-squared", fmt_val(r2_mcfadden_est), fmt_ci_val(boot_ci_all["2.5%", "mfr2"], boot_ci_all["97.5%", "mfr2"]), "1.00",
+      "Overall performance", "Cox-Snell R-squared", fmt_val(r2_coxsnell_est), fmt_ci_val(boot_ci_all["2.5%", "csr2"], boot_ci_all["97.5%", "csr2"]), "< 1.00",
+      "Overall performance", "Nagelkerke R-squared", fmt_val(r2_nagelkerke_est), fmt_ci_val(boot_ci_all["2.5%", "nr2"], boot_ci_all["97.5%", "nr2"]), "1.00",
+      
+      # Clinical utility
+      "Clinical utility", paste0("Net benefit (threshold = ", t_pct_str, ")"), fmt_val(nb_t), fmt_ci_val(boot_ci_all["2.5%", "nb"], boot_ci_all["97.5%", "nb"]), fmt_val(prev_val),
+      "Clinical utility", paste0("Standardized net benefit (threshold = ", t_pct_str, ")"), fmt_val(snb_t), fmt_ci_val(boot_ci_all["2.5%", "snb"], boot_ci_all["97.5%", "snb"]), "1.00",
+      "Clinical utility", paste0("Expected cost (threshold = ", t_pct_str, ", cost 9:1)"), fmt_val(ec_t), fmt_ci_val(boot_ci_all["2.5%", "ec"], boot_ci_all["97.5%", "ec"]), "0.00",
+      
+      # Classification
+      "Classification (descriptive pairs)", paste0("Sensitivity & Specificity (threshold = ", t_pct_str, ")"), paste0(fmt_val(sens_t), " & ", fmt_val(spec_t)), paste0(fmt_ci_val(boot_ci_all["2.5%", "sens"], boot_ci_all["97.5%", "sens"]), " & ", fmt_ci_val(boot_ci_all["2.5%", "spec"], boot_ci_all["97.5%", "spec"])), "1.00 & 1.00",
+      "Classification (descriptive pairs)", paste0("PPV & NPV (threshold = ", t_pct_str, ")"), paste0(fmt_val(ppv_t), " & ", fmt_val(npv_t)), paste0(fmt_ci_val(boot_ci_all["2.5%", "ppv"], boot_ci_all["97.5%", "ppv"]), " & ", fmt_ci_val(boot_ci_all["2.5%", "npv"], boot_ci_all["97.5%", "npv"])), "1.00 & 1.00"
     )
-    
-    cal_df <- data.frame(
-      category = "Calibration",
-      measure = c("Calibration intercept (CAL INT)", "Calibration slope", "O/E ratio"),
-      estimate = c(res$citl_est, res$slope_est, res$oe_ratio),
-      lower_95 = c(res$citl_ci[1], res$slope_ci[1], res$oe_ci[1]),
-      upper_95 = c(res$citl_ci[2], res$slope_ci[2], res$oe_ci[2])
-    )
-    
-    bind_rows(disc_df, cal_df, clinical_df)
   })
   
   # Build GT table
   build_gt_table <- reactive({
     df <- perf_df()
-    d <- input$digits
+    d <- if (!is.null(input$digits)) input$digits else 3
+    pri <- if (!is.null(input$col_primary)) input$col_primary else DEFAULT_PRIMARY
     
     gt(df, groupname_col = "category") |>
-      sub_missing(missing_text = "—") |>
+      sub_missing(missing_text = "-") |>
       opt_row_striping() |>
-      fmt_number(columns = c(estimate, lower_95, upper_95), decimals = d) |>
-      cols_label(
-        measure = "Measure",
-        estimate = "Estimate",
-        lower_95 = "Lower 95% CI",
-        upper_95 = "Upper 95% CI"
-      ) |>
       tab_options(
-        table.font.size = px(13),
+        table.font.size = px(12),
         table.border.top.width = px(2),
-        table.border.top.color = if (!is.null(input$col_primary)) input$col_primary else DEFAULT_PRIMARY,
+        table.border.top.color = pri,
         table.border.bottom.width = px(2),
-        table.border.bottom.color = if (!is.null(input$col_primary)) input$col_primary else DEFAULT_PRIMARY,
-        row_group.font.weight = "600",
-        row_group.background.color = "#F8FAFC"
+        table.border.bottom.color = pri,
+        row_group.font.weight = "bold",
+        row_group.background.color = "#f4f7f8"
+      ) |>
+      cols_label(
+        measure = "Performance Measure",
+        estimate = "Estimate",
+        ci_95 = "95% CI",
+        target_value = "Ideal Target"
+      ) |>
+      tab_style(
+        style = list(
+          cell_fill(color = "#e8f4f8"),
+          cell_text(weight = "bold")
+        ),
+        locations = cells_body(
+          rows = measure %in% c(
+            "AUROC / concordance (c) statistic",
+            "Observed-to-Expected (O/E) ratio",
+            grep("^Net benefit \\(threshold", df$measure, value = TRUE)
+          )
+        )
       ) |>
       tab_source_note(
-        source_note = "Note: 95% confidence intervals for net benefit are omitted following methodological recommendations (Vickers et al., 2023)."
+        source_note = gt::md(
+          "**Highlighted in blue (Essential):** Core validation measures recommended for primary reporting in clinical prediction model evaluations (Van Calster et al., 2025). Note: 95% confidence intervals are calculated using analytical methods (DeLong for AUROC, Poisson log for O/E ratio, Wald for calibration intercept and slope) and percentile bootstrap (200 resamples) for moderate calibration, overall performance, clinical utility, and descriptive classification measures."
+        )
       )
   })
   
@@ -1561,7 +1843,7 @@ server <- function(input, output, session) {
     )
   })
   
-  # Plot: Flexible Calibration Plot (CalibrationCurves) - does NOT regenerate on metrics toggle
+  # Plot: Flexible Calibration Plot (matching manuscript design) - does NOT regenerate on metrics toggle
   plot_cal_reactive <- reactive({
     data <- clean_data()
     pri <- if (!is.null(input$col_primary)) input$col_primary else DEFAULT_PRIMARY
@@ -1572,62 +1854,75 @@ server <- function(input, output, session) {
     p_vec <- data$predicted_prob
     y_vec <- data$outcome
     
-    if (scale_99) {
-      q99 <- as.numeric(stats::quantile(p_vec, 0.99, na.rm = TRUE))
-      max_val <- min(1, max(0.05, ceiling(q99 * 100) / 100))
-      
-      cal_res <- CalibrationCurves::valProbggplot(
-        p = p_vec,
-        y = y_vec,
-        smooth = smoother,
-        col.smooth = pri,
-        CL.smooth = "fill",
-        logistic.cal = FALSE,
-        xlim = c(-0.02 * max_val, max_val),
-        ylim = c(-0.15 * max_val, max_val),
-        line.bins = -0.05 * max_val,
-        dist.label = 0.01 * max_val,
-        dist.label2 = 0.04 * max_val,
-        length.seg = 0.85 * max_val,
-        dostats = FALSE,
-        xlab = "Estimated risk",
-        ylab = "Observed proportion"
-      )
-    } else {
-      cal_res <- CalibrationCurves::valProbggplot(
-        p = p_vec,
-        y = y_vec,
-        smooth = smoother,
-        col.smooth = pri,
-        CL.smooth = "fill",
-        logistic.cal = FALSE,
-        dostats = FALSE,
-        xlab = "Estimated risk",
-        ylab = "Observed proportion"
-      )
-    }
+    q99 <- as.numeric(stats::quantile(p_vec, 0.99, na.rm = TRUE))
+    max_val <- if (scale_99) min(1, max(0.05, ceiling(q99 * 100) / 100)) else 1
     
-    p_cal <- cal_res$ggPlot
+    # Subsample if LOESS with large N to avoid memory issues
+    p_sub <- if (smoother == "loess" && length(p_vec) > 20000) head(p_vec, 20000) else p_vec
+    y_sub <- if (smoother == "loess" && length(y_vec) > 20000) head(y_vec, 20000) else y_vec
     
-    # Rename 'CL flexible' legend entry to '95% confidence interval'
-    for (i in seq_along(p_cal$scales$scales)) {
-      s <- p_cal$scales$scales[[i]]
-      if ("colour" %in% s$aesthetics && !is.null(s$breaks)) {
-        p_cal$scales$scales[[i]]$labels <- ifelse(
-          s$breaks == "CL flexible",
-          "95% confidence interval",
-          s$breaks
-        )
-      }
-    }
+    cal_res <- CalibrationCurves::valProbggplot(
+      p = p_sub,
+      y = y_sub,
+      smooth = smoother,
+      nr.knots = 4,
+      riskdist = FALSE,
+      logistic.cal = FALSE,
+      dostats = FALSE,
+      xlab = "Estimated risk",
+      ylab = "Observed proportion"
+    )
     
-    p_cal + 
+    raw_df <- cal_res$CalibrationCurves[[1]]
+    curve_data <- data.frame(
+      x = raw_df$x,
+      xbeta = if ("xbeta" %in% names(raw_df)) raw_df$xbeta else raw_df$y,
+      lower = if ("lower" %in% names(raw_df)) raw_df$lower else raw_df$ymin,
+      upper = if ("upper" %in% names(raw_df)) raw_df$upper else raw_df$ymax
+    )
+    ideal_data <- data.frame(x = c(0, max_val), y = c(0, max_val))
+    smooth_label <- if (smoother == "loess") "Flexible calibration (LOESS)" else "Flexible calibration (RCS)"
+    
+    ggplot(curve_data, aes(x = x)) +
+      geom_ribbon(aes(ymin = pmax(0, lower), ymax = pmin(1, upper), fill = "95% CI"), alpha = 0.22) +
+      geom_line(data = ideal_data, aes(x = x, y = y, color = "Ideal"), linetype = "solid", linewidth = 0.65) +
+      geom_line(aes(y = xbeta, color = smooth_label), linewidth = 0.75) +
+      scale_color_manual(
+        name = NULL,
+        values = stats::setNames(c("red", pri), c("Ideal", smooth_label)),
+        breaks = c("Ideal", smooth_label)
+      ) +
+      scale_fill_manual(
+        name = NULL,
+        values = c("95% CI" = pri)
+      ) +
+      guides(
+        color = guide_legend(order = 1, override.aes = list(linewidth = 0.65)),
+        fill = guide_legend(order = 2, override.aes = list(alpha = 0.3))
+      ) +
+      coord_cartesian(xlim = c(0, max_val), ylim = c(0, max_val), expand = FALSE) +
+      scale_x_continuous(
+        breaks = seq(0, 1, by = if (max_val <= 0.4) 0.1 else 0.2),
+        labels = scales::label_number(accuracy = 0.01)
+      ) +
+      scale_y_continuous(
+        breaks = seq(0, 1, by = if (max_val <= 0.4) 0.1 else 0.2),
+        labels = scales::label_number(accuracy = 0.01)
+      ) +
+      labs(
+        x = "Estimated risk",
+        y = "Observed proportion"
+      ) +
+      theme_classic(base_size = fs) +
       theme(
-        text = element_text(family = "sans", size = fs),
-        axis.text = element_text(size = round(fs * 0.88)),
         axis.title = element_text(size = fs),
-        legend.text = element_text(size = round(fs * 0.85)),
-        legend.title = element_text(size = fs),
+        axis.text = element_text(size = round(fs * 0.88)),
+        legend.position = c(0.28, 0.82),
+        legend.text = element_text(size = round(fs * 0.8)),
+        legend.background = element_rect(fill = alpha("white", 0.8), color = NA),
+        legend.margin = margin(t = 2, r = 3, b = 2, l = 3),
+        legend.key.size = unit(0.35, "cm"),
+        legend.spacing.y = unit(0.04, "cm"),
         aspect.ratio = 1
       )
   })
@@ -1859,6 +2154,224 @@ server <- function(input, output, session) {
     })
   })
   
+  # Reactive for Figure 1: Consolidated External Validation Panel (3 panels)
+  plot_validation_panel_reactive <- reactive({
+    data <- clean_data()
+    req(data)
+    pri <- if (!is.null(input$col_primary)) input$col_primary else DEFAULT_PRIMARY
+    sec <- if (!is.null(input$col_secondary)) input$col_secondary else DEFAULT_SECONDARY
+    fs <- current_font_size()
+    smoother <- if (!is.null(input$cal_smoother)) input$cal_smoother else "rcs"
+    
+    # Panel A: Risk Distribution (Violin plot)
+    v_data <- data |>
+      mutate(outcome_group = factor(outcome, levels = c(0, 1), labels = c("No event", "Event")))
+    
+    panel_a <- ggplot(v_data, aes(outcome_group, predicted_prob, fill = outcome_group)) +
+      geom_violin(trim = FALSE, alpha = 0.65, colour = "grey25") +
+      scale_y_continuous(labels = scales::label_percent()) +
+      labs(
+        title = "A. Distribution of Estimated Risks",
+        x = "Observed outcome",
+        y = "Estimated risk"
+      ) +
+      theme_classic(base_size = fs) +
+      scale_fill_manual(values = c(pri, sec)) +
+      theme(
+        plot.title = element_text(size = round(fs * 0.9), face = "bold", hjust = 0),
+        axis.title = element_text(size = round(fs * 0.8)),
+        axis.text = element_text(size = round(fs * 0.75)),
+        legend.position = "none"
+      )
+    
+    # Panel B: Flexible calibration curve (RCS or LOESS, shaded 95% CI, 99th percentile scaling)
+    q99_panel <- as.numeric(stats::quantile(data$predicted_prob, 0.99, na.rm = TRUE))
+    max_val_panel <- min(1, max(0.05, ceiling(q99_panel * 100) / 100))
+    
+    cal_panel_obj <- CalibrationCurves::valProbggplot(
+      p = data$predicted_prob,
+      y = data$outcome,
+      smooth = if (smoother == "loess") "loess" else "rcs",
+      nr.knots = 4,
+      riskdist = FALSE,
+      logistic.cal = FALSE,
+      dostats = FALSE,
+      xlab = "Estimated risk",
+      ylab = "Observed proportion"
+    )
+    
+    raw_df_panel <- cal_panel_obj$CalibrationCurves[[1]]
+    curve_data_panel <- data.frame(
+      x = raw_df_panel$x,
+      xbeta = if ("xbeta" %in% names(raw_df_panel)) raw_df_panel$xbeta else raw_df_panel$y,
+      lower = if ("lower" %in% names(raw_df_panel)) raw_df_panel$lower else raw_df_panel$ymin,
+      upper = if ("upper" %in% names(raw_df_panel)) raw_df_panel$upper else raw_df_panel$ymax
+    )
+    ideal_data_panel <- data.frame(x = c(0, max_val_panel), y = c(0, max_val_panel))
+    
+    panel_b <- ggplot(curve_data_panel, aes(x = x)) +
+      geom_ribbon(aes(ymin = pmax(0, lower), ymax = pmin(1, upper), fill = "95% CI"), alpha = 0.22) +
+      geom_line(data = ideal_data_panel, aes(x = x, y = y, color = "Ideal"), linetype = "solid", linewidth = 0.65) +
+      geom_line(aes(y = xbeta, color = "Flexible calibration"), linewidth = 0.75) +
+      scale_color_manual(
+        name = NULL,
+        values = c(
+          "Ideal" = "red",
+          "Flexible calibration" = pri
+        ),
+        breaks = c("Ideal", "Flexible calibration")
+      ) +
+      scale_fill_manual(
+        name = NULL,
+        values = c("95% CI" = pri)
+      ) +
+      guides(
+        color = guide_legend(order = 1, override.aes = list(linewidth = 0.65)),
+        fill = guide_legend(order = 2, override.aes = list(alpha = 0.3))
+      ) +
+      coord_cartesian(xlim = c(0, max_val_panel), ylim = c(0, max_val_panel), expand = FALSE) +
+      scale_x_continuous(
+        breaks = seq(0, 1, by = if (max_val_panel <= 0.4) 0.1 else 0.2),
+        labels = scales::label_number(accuracy = 0.01)
+      ) +
+      scale_y_continuous(
+        breaks = seq(0, 1, by = if (max_val_panel <= 0.4) 0.1 else 0.2),
+        labels = scales::label_number(accuracy = 0.01)
+      ) +
+      labs(
+        title = "B. Flexible Calibration Curve",
+        x = "Estimated risk",
+        y = "Observed proportion"
+      ) +
+      theme_classic(base_size = fs) +
+      theme(
+        plot.title = element_text(size = round(fs * 0.9), face = "bold", hjust = 0),
+        axis.title = element_text(size = round(fs * 0.8)),
+        axis.text = element_text(size = round(fs * 0.75)),
+        legend.position = c(0.28, 0.80),
+        legend.text = element_text(size = round(fs * 0.6)),
+        legend.key.size = unit(0.32, "cm"),
+        legend.margin = margin(t = 2, r = 3, b = 2, l = 3),
+        legend.background = element_rect(fill = alpha("white", 0.8), color = NA),
+        legend.spacing.y = unit(0.04, "cm")
+      )
+    
+    # Panel C: Decision curve analysis
+    panel_c <- plot_dca_reactive() +
+      labs(
+        title = "C. Decision Curve Analysis",
+        x = "Threshold probability",
+        y = "Net benefit"
+      ) +
+      theme_classic(base_size = fs) +
+      theme(
+        plot.title = element_text(size = round(fs * 0.9), face = "bold", hjust = 0),
+        axis.title = element_text(size = round(fs * 0.8)),
+        axis.text = element_text(size = round(fs * 0.75)),
+        legend.position = c(0.70, 0.72),
+        legend.text = element_text(size = round(fs * 0.65)),
+        legend.background = element_rect(fill = alpha("white", 0.8), color = NA)
+      )
+    
+    gridExtra::arrangeGrob(
+      panel_a,
+      panel_b,
+      panel_c,
+      ncol = 3,
+      nrow = 1
+    )
+  })
+  
+  output$plot_val_panel_preview <- renderPlot({
+    grid::grid.draw(plot_validation_panel_reactive())
+  })
+  
+  output$dl_plot_val_panel <- downloadHandler(
+    filename = function() paste0("validation_panel.", current_plot_format()),
+    content = function(file) {
+      save_plot_custom(file, plot = plot_validation_panel_reactive(), width = 9.8, height = 3.6, format = current_plot_format())
+    }
+  )
+  
+  # Reactive for Synthetic Distribution Comparison Plot (Observed vs Synthetic)
+  plot_synthetic_distribution_reactive <- reactive({
+    data <- clean_data()
+    req(data)
+    sr <- synthetic_res()
+    
+    syn_df <- if (!is.null(sr)) {
+      sr$df
+    } else if (has_synthpop) {
+      set.seed(if (!is.null(input$syn_seed)) input$syn_seed else 12345)
+      syn_obj <- synthpop::syn(
+        data |> transmute(outcome = factor(outcome, levels = c(0, 1)), predicted_prob),
+        method = c("logreg", "normrank"),
+        visit.sequence = c(2, 1),
+        m = 1,
+        k = nrow(data),
+        proper = TRUE,
+        print.flag = FALSE
+      )
+      syn_obj$syn |>
+        transmute(
+          outcome = as.numeric(as.character(outcome)),
+          predicted_prob = pmin(pmax(as.numeric(predicted_prob), EPS_PROB), 1 - EPS_PROB)
+        )
+    } else {
+      NULL
+    }
+    req(syn_df)
+    
+    pri <- if (!is.null(input$col_primary)) input$col_primary else DEFAULT_PRIMARY
+    sec <- if (!is.null(input$col_secondary)) input$col_secondary else DEFAULT_SECONDARY
+    fs <- current_font_size()
+    
+    ggplot(
+      bind_rows(
+        data |>
+          transmute(
+            dataset = "Observed",
+            outcome_group = factor(outcome, levels = c(0, 1), labels = c("No event", "Event")),
+            predicted_prob
+          ),
+        syn_df |>
+          transmute(
+            dataset = "Synthetic",
+            outcome_group = factor(outcome, levels = c(0, 1), labels = c("No event", "Event")),
+            predicted_prob
+          )
+      ),
+      aes(predicted_prob, colour = dataset, fill = dataset)
+    ) +
+      geom_density(alpha = 0.15) +
+      facet_wrap(vars(outcome_group), ncol = 1) +
+      labs(
+        title = "Comparison of Observed vs. Synthetic Risk Distributions",
+        x = "Estimated risk",
+        y = "Density",
+        colour = "Dataset",
+        fill = "Dataset"
+      ) +
+      theme_classic(base_size = fs) +
+      scale_color_manual(values = c(pri, sec)) +
+      scale_fill_manual(values = c(pri, sec)) +
+      theme(
+        plot.title = element_text(size = round(fs * 0.95), face = "bold"),
+        legend.position = "top"
+      )
+  })
+  
+  output$plot_synthetic_comparison <- renderPlot({
+    plot_synthetic_distribution_reactive()
+  })
+  
+  output$dl_plot_synthetic <- downloadHandler(
+    filename = function() paste0("synthetic_distribution.", current_plot_format()),
+    content = function(file) {
+      save_plot_custom(file, plot = plot_synthetic_distribution_reactive(), width = 8, height = 5, format = current_plot_format())
+    }
+  )
+
   output$synthetic_results_ui <- renderUI({
     sr <- synthetic_res()
     if (is.null(sr)) {
@@ -1867,16 +2380,40 @@ server <- function(input, output, session) {
       tagList(
         tags$h6(class = "fw-bold text-success mt-4", icon("check-double"), " Synthetic Dataset Ready"),
         p(class = "small text-muted", "The candidate closest in discrimination, calibration, and outcome proportion was selected:"),
-        render_gt({
-          gt(sr$comparison) |>
-            fmt_number(columns = c(Target_Observed, Synthetic), decimals = input$digits) |>
-            cols_label(
-              Target_Observed = "Observed Data",
-              Synthetic = "Synthetic Data"
-            ) |>
-            opt_row_striping()
-        }),
-        downloadButton("dl_synthetic_csv", "Download synthetic_validation_data.csv", class = "btn-outline-success btn-sm mt-3")
+        layout_column_wrap(
+          width = 1/2,
+          card(
+            class = "shadow-none border",
+            card_header(tags$span(class = "fw-semibold small", "Key Metric Alignment")),
+            card_body(
+              render_gt({
+                gt(sr$comparison) |>
+                  fmt_number(columns = c(Target_Observed, Synthetic), decimals = input$digits) |>
+                  cols_label(
+                    Target_Observed = "Observed Data",
+                    Synthetic = "Synthetic Data"
+                  ) |>
+                  opt_row_striping()
+              })
+            )
+          ),
+          card(
+            class = "shadow-none border",
+            card_header(
+              div(class = "d-flex justify-content-between align-items-center",
+                  tags$span(class = "fw-semibold small", "Observed vs. Synthetic Distribution"),
+                  downloadButton("dl_plot_synthetic", "PNG", class = "btn-sm btn-outline-secondary plot-dl-btn")
+              )
+            ),
+            card_body(
+              plotOutput("plot_synthetic_comparison", height = "280px")
+            )
+          )
+        ),
+        div(
+          class = "d-flex gap-2 mt-3",
+          downloadButton("dl_synthetic_csv", "Download synthetic_validation_data.csv", class = "btn-outline-success btn-sm")
+        )
       )
     }
   })
@@ -1915,14 +2452,56 @@ server <- function(input, output, session) {
         row.names = FALSE
       )
       
+      # Synthetic Data (if available or generate fast replica)
+      sr <- synthetic_res()
+      if (is.null(sr) && has_synthpop) {
+        set.seed(if (!is.null(input$syn_seed)) input$syn_seed else 12345)
+        syn_obj <- tryCatch({
+          synthpop::syn(
+            data |> transmute(outcome = factor(outcome, levels = c(0, 1)), predicted_prob),
+            method = c("logreg", "normrank"),
+            visit.sequence = c(2, 1),
+            m = 1,
+            k = nrow(data),
+            proper = TRUE,
+            print.flag = FALSE
+          )
+        }, error = function(e) NULL)
+        if (!is.null(syn_obj)) {
+          cand_data <- syn_obj$syn |>
+            transmute(
+              outcome = as.numeric(as.character(outcome)),
+              predicted_prob = pmin(pmax(as.numeric(predicted_prob), EPS_PROB), 1 - EPS_PROB)
+            )
+          sr <- list(df = cand_data)
+        }
+      }
+      if (!is.null(sr)) {
+        write.csv(
+          sr$df[, c("outcome", "predicted_prob")] |> mutate(predicted_prob = round(predicted_prob, 4)),
+          file.path(data_dir, "synthetic_validation_data.csv"),
+          row.names = FALSE
+        )
+        if (!is.null(sr$comparison)) {
+          write.csv(sr$comparison, file.path(tables_dir, "synthetic_comparison_metrics.csv"), row.names = FALSE)
+        }
+      }
+      
       # 2. Tables
       perf_tab <- perf_df()
       write.csv(perf_tab, file.path(tables_dir, "performance_results.csv"), row.names = FALSE)
+      write.csv(perf_tab, file.path(tables_dir, "performance_results_extended.csv"), row.names = FALSE)
       gt::gtsave(build_gt_table(), file.path(tables_dir, "performance_results.html"))
       write.csv(dca_full_df(), file.path(tables_dir, "decision_curve_results.csv"), row.names = FALSE)
       
-      # 3. Figures (All formats: PNG, PDF, SVG, TIFF; ROC curve omitted per guidelines)
+      # 3. Figures (All formats: PNG, PDF, SVG, TIFF)
+      # Including:
+      # - validation_panel (Figure 1 from the main paper)
+      # - synthetic_distribution (Comparison plot of observed vs synthetic data)
+      # - Core individual plots
       plots_to_save <- list(
+        list(name = "validation_panel", plot = plot_validation_panel_reactive(), w = 9.8, h = 3.6),
+        list(name = "synthetic_distribution", plot = plot_synthetic_distribution_reactive(), w = 8, h = 5),
         list(name = "risk_distribution_histogram", plot = plot_risk_hist_reactive(), w = 8, h = 5),
         list(name = "risk_distribution_violin", plot = plot_risk_violin_reactive(), w = 8, h = 5),
         list(name = "classification_plot", plot = plot_class_reactive(), w = 8, h = 5),
@@ -1955,13 +2534,24 @@ server <- function(input, output, session) {
         "  library(dcurves)",
         "  library(ggplot2)",
         "  library(dplyr)",
+        "  library(rms)",
+        "  library(gridExtra)",
         "})",
         "",
+        "# 1. Load data",
         "df <- read.csv('data/validation_predictions_used.csv')",
         "cat('Cohort sample size:', nrow(df), '\\n')",
         "cat('Observed events:', sum(df$outcome == 1), sprintf('(%.1f%%)\\n', mean(df$outcome) * 100))",
+        "",
+        "# 2. Discrimination",
         "roc_obj <- roc(df$outcome, df$predicted_prob, quiet = TRUE)",
         "cat('AUROC:', round(as.numeric(auc(roc_obj)), 4), '\\n')",
+        "",
+        "# 3. Calibration",
+        "cal_fit <- glm(outcome ~ qlogis(predicted_prob), data = df, family = binomial())",
+        "cat('Calibration slope:', round(coef(cal_fit)[2], 4), '\\n')",
+        "",
+        "# 4. Output figures saved in figures/ folder: validation_panel (Figure 1), synthetic_distribution, etc.",
         "cat('Reproducibility validation executed successfully.\\n')"
       )
       writeLines(script_lines, file.path(tmpdir, "reproduce_validation.R"))
@@ -1976,6 +2566,650 @@ server <- function(input, output, session) {
       utils::zip(zipfile, files = files_to_zip)
     }
   )
+  
+  # ============================================================================
+  # Plot Code Copy & Export Modal Functionality
+  # ============================================================================
+  generate_plot_code <- function(plot_id) {
+    y_col <- if (!is.null(input$col_outcome) && nzchar(input$col_outcome)) input$col_outcome else "outcome"
+    p_col <- if (!is.null(input$col_risk) && nzchar(input$col_risk)) input$col_risk else "predicted_prob"
+    pri <- if (!is.null(input$col_primary)) input$col_primary else DEFAULT_PRIMARY
+    sec <- if (!is.null(input$col_secondary)) input$col_secondary else DEFAULT_SECONDARY
+    fs <- current_font_size()
+    smoother <- if (!is.null(input$cal_smoother)) input$cal_smoother else "loess"
+    scale_99 <- if (!is.null(input$cal_scale_99)) input$cal_scale_99 else TRUE
+    
+    fs_txt <- round(fs * 0.28, 1)
+    fs_annot <- round(fs * 0.26, 1)
+    fs_py <- round(fs * 0.85, 1)
+    
+    title <- ""
+    r_code <- ""
+    py_code <- ""
+    
+    if (plot_id == "eda_outcome") {
+      title <- "Observed Outcome Distribution"
+      r_code <- paste0(
+'library(ggplot2)
+library(dplyr)
+library(scales)
+
+# 1. Load data
+# df <- read.csv("your_data.csv")
+
+# 2. Calculate category counts and percentages
+df_out <- data.frame(outcome = factor(df[["', y_col, '"]], levels = c(0, 1), labels = c("No event (0)", "Event (1)"))) %>%
+  count(outcome) %>%
+  mutate(pct = n / sum(n))
+
+# 3. Create bar chart
+p <- ggplot(df_out, aes(x = outcome, y = n, fill = outcome)) +
+  geom_col(width = 0.45, alpha = 0.85, show.legend = FALSE) +
+  geom_text(aes(label = sprintf("%s\\n(%.1f%%)", format(n, big.mark = ","), pct * 100)),
+            vjust = -0.3, size = ', fs_txt, ', fontface = "bold") +
+  scale_fill_manual(values = c("', pri, '", "', sec, '")) +
+  scale_y_continuous(labels = scales::label_comma(), expand = expansion(mult = c(0, 0.2))) +
+  labs(x = NULL, y = "Participant count") +
+  theme_classic(base_size = ', fs, ')
+
+print(p)
+'      )
+      py_code <- paste0(
+'import matplotlib.pyplot as plt
+import pandas as pd
+
+# 1. Load data
+# df = pd.read_csv("your_data.csv")
+
+# 2. Calculate category counts
+counts = df["', y_col, '"].value_counts().sort_index()
+total = len(df)
+labels = ["No event (0)", "Event (1)"]
+colors = ["', pri, '", "', sec, '"]
+y_vals = [counts.get(0, 0), counts.get(1, 0)]
+
+# 3. Create bar chart
+fig, ax = plt.subplots(figsize=(6, 4))
+bars = ax.bar(labels, y_vals, color=colors, width=0.45, alpha=0.85)
+
+for bar in bars:
+    yval = bar.get_height()
+    pct = yval / total * 100
+    ax.text(
+        bar.get_x() + bar.get_width() / 2,
+        yval + (total * 0.02),
+        f"{yval:,}\\n({pct:.1f}%)",
+        ha="center", va="bottom", fontsize=', fs_py, ', fontweight="bold"
+    )
+
+ax.set_ylabel("Participant count", fontsize=', fs, ')
+ax.set_ylim(0, max(y_vals) * 1.25)
+ax.spines["top"].set_visible(False)
+ax.spines["right"].set_visible(False)
+plt.tight_layout()
+plt.show()
+'      )
+    } else if (plot_id == "eda_risk") {
+      title <- "Estimated Risk Distribution"
+      r_code <- paste0(
+'library(ggplot2)
+library(scales)
+
+# 1. Load data
+# df <- read.csv("your_data.csv")
+p_vec <- df[["', p_col, '"]]
+p_mean <- mean(p_vec, na.rm = TRUE)
+p_q99 <- as.numeric(quantile(p_vec, 0.99, na.rm = TRUE))
+
+# 2. Create histogram with mean and 99th percentile markers
+p <- ggplot(data.frame(prob = p_vec), aes(x = prob)) +
+  geom_histogram(bins = 35, fill = "', pri, '", alpha = 0.65, colour = "white") +
+  geom_vline(xintercept = p_mean, linetype = "dotted", color = "#1E293B", linewidth = 1.0) +
+  geom_vline(xintercept = p_q99, linetype = "dashed", color = "#DC2626", linewidth = 1.0) +
+  annotate("text", x = p_mean, y = Inf, label = paste0(" Mean: ", round(p_mean, 3)),
+           vjust = 2.2, hjust = -0.05, color = "#1E293B", fontface = "bold", size = ', fs_annot, ') +
+  annotate("text", x = p_q99, y = Inf, label = paste0(" 99th pct: ", round(p_q99, 3)),
+           vjust = 3.8, hjust = -0.05, color = "#DC2626", fontface = "bold", size = ', fs_annot, ') +
+  scale_x_continuous(labels = scales::label_percent()) +
+  scale_y_continuous(labels = scales::label_comma(), expand = expansion(mult = c(0, 0.15))) +
+  labs(x = "Estimated risk", y = "Count") +
+  theme_classic(base_size = ', fs, ')
+
+print(p)
+'      )
+      py_code <- paste0(
+'import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+
+# 1. Load data
+# df = pd.read_csv("your_data.csv")
+p_vec = df["', p_col, '"].dropna()
+p_mean = p_vec.mean()
+p_q99 = np.percentile(p_vec, 99)
+
+# 2. Create histogram with reference markers
+fig, ax = plt.subplots(figsize=(7, 4))
+n, bins, patches = ax.hist(p_vec, bins=35, color="', pri, '", alpha=0.65, edgecolor="white")
+
+ax.axvline(p_mean, color="#1E293B", linestyle=":", linewidth=1.5, label=f"Mean: {p_mean:.3f}")
+ax.axvline(p_q99, color="#DC2626", linestyle="--", linewidth=1.5, label=f"99th pct: {p_q99:.3f}")
+
+max_y = max(n)
+ax.text(p_mean, max_y * 0.88, f"  Mean: {p_mean:.3f}", color="#1E293B", fontweight="bold", fontsize=', fs_py, ')
+ax.text(p_q99, max_y * 0.76, f"  99th pct: {p_q99:.3f}", color="#DC2626", fontweight="bold", fontsize=', fs_py, ')
+
+ax.set_xlabel("Estimated risk", fontsize=', fs, ')
+ax.set_ylabel("Count", fontsize=', fs, ')
+ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda y, _: f"{y*100:.0f}%"))
+ax.spines["top"].set_visible(False)
+ax.spines["right"].set_visible(False)
+plt.tight_layout()
+plt.show()
+'      )
+    } else if (plot_id == "risk_hist") {
+      title <- "Mirrored Risk Histogram"
+      r_code <- paste0(
+'library(ggplot2)
+library(dplyr)
+library(scales)
+
+# 1. Prepare mirrored histogram bins
+# df <- read.csv("your_data.csv")
+hist_data <- df %>%
+  mutate(
+    outcome_group = factor(df[["', y_col, '"]], levels = c(0, 1), labels = c("No event", "Event")),
+    risk_bin = cut(
+      df[["', p_col, '"]],
+      breaks = seq(0, 1, by = 0.05),
+      labels = FALSE,
+      include.lowest = TRUE,
+      right = FALSE
+    ),
+    bin_midpoint = (risk_bin - 0.5) * 0.05
+  ) %>%
+  count(outcome_group, bin_midpoint, name = "count") %>%
+  mutate(count = if_else(outcome_group == "Event", -count, count))
+
+max_pos <- max(hist_data$count, 1)
+max_neg <- abs(min(hist_data$count, -1))
+
+# 2. Create mirrored count plot
+p <- ggplot(hist_data, aes(bin_midpoint, count, fill = outcome_group, colour = outcome_group)) +
+  geom_col(width = 0.05, alpha = 0.35, linewidth = 0.8) +
+  geom_hline(yintercept = 0, colour = "grey25") +
+  scale_x_continuous(limits = c(0, 1), labels = scales::label_percent()) +
+  scale_y_continuous(
+    limits = c(-max_neg * 1.05, max_pos * 1.05),
+    labels = function(x) abs(x),
+    expand = expansion(mult = 0.02)
+  ) +
+  labs(
+    x = "Estimated risk",
+    y = "Count (No event above, Event below)",
+    fill = "Observed outcome",
+    colour = "Observed outcome"
+  ) +
+  scale_color_manual(values = c("', pri, '", "', sec, '")) +
+  scale_fill_manual(values = c("', pri, '", "', sec, '")) +
+  theme_classic(base_size = ', fs, ') +
+  theme(legend.position = "top")
+
+print(p)
+'      )
+      py_code <- paste0(
+'import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+
+# 1. Prepare mirrored histogram bins
+# df = pd.read_csv("your_data.csv")
+bins = np.linspace(0, 1, 21)  # 0.05 step
+p_nonevents = df[df["', y_col, '"] == 0]["', p_col, '"]
+p_events = df[df["', y_col, '"] == 1]["', p_col, '"]
+
+counts_non, _ = np.histogram(p_nonevents, bins=bins)
+counts_ev, _ = np.histogram(p_events, bins=bins)
+bin_midpoints = (bins[:-1] + bins[1:]) / 2
+width = bins[1] - bins[0]
+
+# 2. Create mirrored count plot
+fig, ax = plt.subplots(figsize=(8, 5))
+ax.bar(bin_midpoints, counts_non, width=width, color="', pri, '", alpha=0.35, edgecolor="', pri, '", label="No event")
+ax.bar(bin_midpoints, -counts_ev, width=width, color="', sec, '", alpha=0.35, edgecolor="', sec, '", label="Event")
+ax.axhline(0, color="grey", linewidth=0.8)
+
+ax.set_xlabel("Estimated risk", fontsize=', fs, ')
+ax.set_ylabel("Count (No event above, Event below)", fontsize=', fs, ')
+ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda y, _: f"{y*100:.0f}%"))
+ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda y, _: f"{abs(int(y)):,}"))
+ax.legend(title="Observed outcome", loc="upper right", frameon=False)
+ax.spines["top"].set_visible(False)
+ax.spines["right"].set_visible(False)
+plt.tight_layout()
+plt.show()
+'      )
+    } else if (plot_id == "risk_violin") {
+      title <- "Violin Distribution Plot"
+      r_code <- paste0(
+'library(ggplot2)
+library(dplyr)
+library(scales)
+
+# 1. Prepare data
+# df <- read.csv("your_data.csv")
+v_data <- df %>%
+  mutate(outcome_group = factor(df[["', y_col, '"]], levels = c(0, 1), labels = c("No event", "Event")))
+
+# 2. Create violin plot
+p <- ggplot(v_data, aes(outcome_group, df[["', p_col, '"]], fill = outcome_group)) +
+  geom_violin(trim = FALSE, alpha = 0.65, colour = "grey25") +
+  scale_y_continuous(limits = c(0, 1), labels = scales::label_percent()) +
+  labs(
+    x = "Observed outcome",
+    y = "Estimated risk",
+    fill = "Observed outcome"
+  ) +
+  theme_classic(base_size = ', fs, ') +
+  scale_fill_manual(values = c("', pri, '", "', sec, '")) +
+  theme(legend.position = "none")
+
+print(p)
+'      )
+      py_code <- paste0(
+'import matplotlib.pyplot as plt
+import pandas as pd
+import seaborn as sns
+
+# 1. Prepare data
+# df = pd.read_csv("your_data.csv")
+df["outcome_group"] = df["', y_col, '"].map({0: "No event", 1: "Event"})
+
+# 2. Create violin plot
+fig, ax = plt.subplots(figsize=(8, 5))
+sns.violinplot(
+    data=df,
+    x="outcome_group",
+    y="', p_col, '",
+    palette=["', pri, '", "', sec, '"],
+    alpha=0.65,
+    cut=0,
+    inner="quartile",
+    ax=ax
+)
+
+ax.set_xlabel("Observed outcome", fontsize=', fs, ')
+ax.set_ylabel("Estimated risk", fontsize=', fs, ')
+ax.set_ylim(-0.02, 1.02)
+ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda y, _: f"{y*100:.0f}%"))
+ax.spines["top"].set_visible(False)
+ax.spines["right"].set_visible(False)
+plt.tight_layout()
+plt.show()
+'      )
+    } else if (plot_id == "classification") {
+      title <- "Sensitivity & Specificity Across Thresholds"
+      r_code <- paste0(
+'library(ggplot2)
+library(dplyr)
+library(tidyr)
+library(scales)
+
+# 1. Compute sensitivity & specificity across thresholds
+# df <- read.csv("your_data.csv")
+thresholds <- seq(0.01, 0.99, by = 0.01)
+y <- df[["', y_col, '"]]
+p <- df[["', p_col, '"]]
+n_events <- sum(y == 1)
+n_non_events <- sum(y == 0)
+
+perf <- lapply(thresholds, function(th) {
+  pred_pos <- p >= th
+  sens <- if (n_events > 0) sum(pred_pos & y == 1) / n_events else NA_real_
+  spec <- if (n_non_events > 0) sum(!pred_pos & y == 0) / n_non_events else NA_real_
+  data.frame(threshold = th, Sensitivity = sens, Specificity = spec)
+})
+perf_df <- bind_rows(perf) %>%
+  pivot_longer(cols = c(Sensitivity, Specificity), names_to = "Metric", values_to = "Value")
+
+# 2. Generate plot
+p_plot <- ggplot(perf_df, aes(x = threshold, y = Value, colour = Metric, linetype = Metric)) +
+  geom_line(linewidth = 1.1) +
+  scale_x_continuous(limits = c(0, 1), labels = scales::label_percent()) +
+  scale_y_continuous(limits = c(0, 1), labels = scales::label_percent()) +
+  labs(
+    x = "Decision threshold probability",
+    y = "Metric value",
+    colour = "Metric",
+    linetype = "Metric"
+  ) +
+  theme_classic(base_size = ', fs, ') +
+  scale_color_manual(values = c("', pri, '", "', sec, '")) +
+  theme(legend.position = "top")
+
+print(p_plot)
+'      )
+      py_code <- paste0(
+'import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+
+# 1. Compute sensitivity & specificity across thresholds
+# df = pd.read_csv("your_data.csv")
+thresholds = np.linspace(0.01, 0.99, 99)
+y = df["', y_col, '"].to_numpy()
+p = df["', p_col, '"].to_numpy()
+n_events = (y == 1).sum()
+n_non_events = (y == 0).sum()
+
+sens = [((p >= th) & (y == 1)).sum() / n_events for th in thresholds]
+spec = [((p < th) & (y == 0)).sum() / n_non_events for th in thresholds]
+
+# 2. Generate plot
+fig, ax = plt.subplots(figsize=(8, 5))
+ax.plot(thresholds, sens, label="Sensitivity", color="', pri, '", linewidth=2, linestyle="-")
+ax.plot(thresholds, spec, label="Specificity", color="', sec, '", linewidth=2, linestyle="--")
+
+ax.set_xlabel("Decision threshold probability", fontsize=', fs, ')
+ax.set_ylabel("Metric value", fontsize=', fs, ')
+ax.set_xlim(0, 1)
+ax.set_ylim(0, 1)
+ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda y, _: f"{y*100:.0f}%"))
+ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda y, _: f"{y*100:.0f}%"))
+ax.legend(title="Metric", loc="center right", frameon=False)
+ax.spines["top"].set_visible(False)
+ax.spines["right"].set_visible(False)
+plt.tight_layout()
+plt.show()
+'      )
+    } else if (plot_id == "calibration") {
+      title <- "Flexible Calibration Curve"
+      smooth_lbl <- if (smoother == "loess") "Flexible calibration (LOESS)" else "Flexible calibration (RCS)"
+      r_scale_chunk <- if (scale_99) {
+        '# 2. Scale coordinates to 99th percentile of risk
+q99 <- as.numeric(quantile(p_vec, 0.99, na.rm = TRUE))
+max_val <- min(1, max(0.05, ceiling(q99 * 100) / 100))'
+      } else {
+        '# 2. Full 0-1 coordinate limits
+max_val <- 1'
+      }
+      r_code <- paste0(
+'library(CalibrationCurves)
+library(ggplot2)
+library(scales)
+
+# 1. Load data
+# df <- read.csv("your_data.csv")
+p_vec <- df[["', p_col, '"]]
+y_vec <- df[["', y_col, '"]]
+
+', r_scale_chunk, '
+
+# 3. Fit flexible calibration curve (CalibrationCurves)
+cal_obj <- CalibrationCurves::valProbggplot(
+  p = p_vec,
+  y = y_vec,
+  smooth = "', smoother, '",
+  nr.knots = 4,
+  riskdist = FALSE,
+  logistic.cal = FALSE,
+  dostats = FALSE,
+  xlab = "Estimated risk",
+  ylab = "Observed proportion"
+)
+
+raw_df <- cal_obj$CalibrationCurves[[1]]
+curve_data <- data.frame(
+  x = raw_df$x,
+  xbeta = if ("xbeta" %in% names(raw_df)) raw_df$xbeta else raw_df$y,
+  lower = if ("lower" %in% names(raw_df)) raw_df$lower else raw_df$ymin,
+  upper = if ("upper" %in% names(raw_df)) raw_df$upper else raw_df$ymax
+)
+ideal_data <- data.frame(x = c(0, max_val), y = c(0, max_val))
+smooth_label <- "', smooth_lbl, '"
+
+# 4. Generate clean manuscript-style calibration plot
+p_cal <- ggplot(curve_data, aes(x = x)) +
+  geom_ribbon(aes(ymin = pmax(0, lower), ymax = pmin(1, upper), fill = "95% CI"), alpha = 0.22) +
+  geom_line(data = ideal_data, aes(x = x, y = y, color = "Ideal"), linetype = "solid", linewidth = 0.65) +
+  geom_line(aes(y = xbeta, color = smooth_label), linewidth = 0.75) +
+  scale_color_manual(
+    name = NULL,
+    values = c("Ideal" = "red", "', smooth_lbl, '" = "', pri, '"),
+    breaks = c("Ideal", "', smooth_lbl, '")
+  ) +
+  scale_fill_manual(
+    name = NULL,
+    values = c("95% CI" = "', pri, '")
+  ) +
+  guides(
+    color = guide_legend(order = 1, override.aes = list(linewidth = 0.65)),
+    fill = guide_legend(order = 2, override.aes = list(alpha = 0.3))
+  ) +
+  coord_cartesian(xlim = c(0, max_val), ylim = c(0, max_val), expand = FALSE) +
+  scale_x_continuous(
+    breaks = seq(0, 1, by = if (max_val <= 0.4) 0.1 else 0.2),
+    labels = scales::label_number(accuracy = 0.01)
+  ) +
+  scale_y_continuous(
+    breaks = seq(0, 1, by = if (max_val <= 0.4) 0.1 else 0.2),
+    labels = scales::label_number(accuracy = 0.01)
+  ) +
+  labs(
+    x = "Estimated risk",
+    y = "Observed proportion"
+  ) +
+  theme_classic(base_size = ', fs, ') +
+  theme(
+    axis.title = element_text(size = ', fs, '),
+    axis.text = element_text(size = round(', fs, ' * 0.88)),
+    legend.position = c(0.28, 0.82),
+    legend.text = element_text(size = round(', fs, ' * 0.8)),
+    legend.background = element_rect(fill = alpha("white", 0.8), color = NA),
+    legend.margin = margin(t = 2, r = 3, b = 2, l = 3),
+    legend.key.size = unit(0.35, "cm"),
+    legend.spacing.y = unit(0.04, "cm"),
+    aspect.ratio = 1
+  )
+
+print(p_cal)
+'      )
+      py_scale_chunk <- if (scale_99) {
+        '# 2. Scale coordinates to 99th percentile of risk
+max_val = min(1.0, max(0.05, float(np.ceil(np.percentile(p, 99) * 100) / 100)))'
+      } else {
+        '# 2. Full 0-1 coordinate limits
+max_val = 1.0'
+      }
+      py_code <- paste0(
+'import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from statsmodels.nonparametric.smoothers_lowess import lowess
+
+# 1. Load data
+# df = pd.read_csv("your_data.csv")
+p = df["', p_col, '"].to_numpy()
+y = df["', y_col, '"].to_numpy()
+
+', py_scale_chunk, '
+
+# 3. Fit smooth curve (LOESS)
+order = np.argsort(p)
+p_sort = p[order]
+y_sort = y[order]
+smoothed = lowess(y_sort, p_sort, frac=0.67, it=0)
+p_eval = smoothed[:, 0]
+y_eval = smoothed[:, 1]
+res = y_sort - y_eval
+sigma = np.std(res)
+ci_band = 1.96 * sigma / np.sqrt(len(p)) * 2
+
+# 4. Generate clean manuscript-style calibration plot
+fig, ax = plt.subplots(figsize=(6, 6))
+ax.plot([0, max_val], [0, max_val], color="red", linestyle="-", linewidth=1.2, label="Ideal")
+ax.fill_between(p_eval, np.clip(y_eval - ci_band, 0, 1), np.clip(y_eval + ci_band, 0, 1), color="', pri, '", alpha=0.22, label="95% CI")
+ax.plot(p_eval, y_eval, color="', pri, '", linewidth=1.5, label="', smooth_lbl, '")
+
+ax.set_xlim(0, max_val)
+ax.set_ylim(0, max_val)
+step = 0.1 if max_val <= 0.4 else 0.2
+ticks = np.arange(0, max_val + 1e-5, step)
+ax.set_xticks(ticks)
+ax.set_yticks(ticks)
+ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:.2f}"))
+ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:.2f}"))
+ax.set_xlabel("Estimated risk", fontsize=', fs, ')
+ax.set_ylabel("Observed proportion", fontsize=', fs, ')
+ax.legend(loc=(0.04, 0.70), frameon=True, facecolor="white", edgecolor="none", framealpha=0.8, fontsize=', fs_py, ')
+ax.spines["top"].set_visible(False)
+ax.spines["right"].set_visible(False)
+ax.set_box_aspect(1)
+plt.tight_layout()
+plt.show()
+'      )
+    } else if (plot_id == "dca") {
+      title <- "Decision Curve Analysis"
+      r_code <- paste0(
+'library(dcurves)
+library(ggplot2)
+
+# 1. Compute Decision Curve Analysis
+# df <- read.csv("your_data.csv")
+dca_res <- dca(
+  as.formula(paste("', y_col, ' ~ ', p_col, '")),
+  data = df,
+  thresholds = seq(0.01, 0.99, by = 0.01)
+)
+
+# 2. Generate plot
+p_dca <- plot(dca_res, smooth = TRUE) +
+  labs(x = "Threshold probability", y = "Net benefit") +
+  theme_classic(base_size = ', fs, ') +
+  scale_color_manual(values = c("#F8766D", "#00BA38", "', pri, '"))
+
+print(p_dca)
+'      )
+      py_code <- paste0(
+'import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+
+# 1. Decision Curve Analysis calculation
+# df = pd.read_csv("your_data.csv")
+y = df["', y_col, '"].to_numpy()
+p = df["', p_col, '"].to_numpy()
+n = len(y)
+prev = y.mean()
+
+thresholds = np.linspace(0.01, 0.99, 99)
+nb_model = []
+nb_all = []
+nb_none = [0.0] * len(thresholds)
+
+for th in thresholds:
+    w = th / (1 - th)
+    tp = ((p >= th) & (y == 1)).sum()
+    fp = ((p >= th) & (y == 0)).sum()
+    nb_model.append((tp - fp * w) / n)
+    nb_all.append(prev - (1 - prev) * w)
+
+# 2. Generate plot
+fig, ax = plt.subplots(figsize=(8, 5))
+ax.plot(thresholds, nb_all, label="Treat All", color="#F8766D", linewidth=1.5)
+ax.plot(thresholds, nb_none, label="Treat None", color="#00BA38", linewidth=1.5)
+ax.plot(thresholds, nb_model, label="Model", color="', pri, '", linewidth=2)
+
+ax.set_xlim(0, max(thresholds))
+ax.set_ylim(-0.05, max(max(nb_model), prev) * 1.1)
+ax.set_xlabel("Threshold probability", fontsize=', fs, ')
+ax.set_ylabel("Net benefit", fontsize=', fs, ')
+ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda y, _: f"{y*100:.0f}%"))
+ax.legend(frameon=False, fontsize=', fs_py, ')
+ax.spines["top"].set_visible(False)
+ax.spines["right"].set_visible(False)
+plt.tight_layout()
+plt.show()
+'      )
+    }
+    
+    list(title = title, r_code = r_code, py_code = py_code)
+  }
+  
+  show_plot_code_modal <- function(plot_id) {
+    info <- generate_plot_code(plot_id)
+    r_id <- paste0("code_r_", plot_id)
+    py_id <- paste0("code_py_", plot_id)
+    
+    # Attempt direct clipboard copy for instant paste readiness
+    session$sendCustomMessage("copy_code_direct", info$r_code)
+    
+    showModal(
+      modalDialog(
+        title = div(
+          class = "d-flex justify-content-between align-items-center w-100",
+          div(
+            tags$span(class = "fw-bold", icon("code", class = "text-primary me-2"), paste0("Code to Generate: ", info$title)),
+            tags$div(class = "text-muted small fw-normal mt-1", "Self-contained reproducible code using your current configuration.")
+          )
+        ),
+        size = "xl",
+        easyClose = TRUE,
+        footer = modalButton("Close"),
+        tabsetPanel(
+          id = paste0("tabset_code_", plot_id),
+          tabPanel(
+            title = tagList(icon("r-project", class = "text-primary me-1"), "R (ggplot2)"),
+            div(
+              class = "mt-3",
+              div(
+                class = "d-flex justify-content-between align-items-center mb-2",
+                tags$span(class = "text-muted small", "Executable standalone script in R"),
+                tags$button(
+                  class = "btn btn-sm btn-outline-secondary",
+                  type = "button",
+                  onclick = sprintf("copyCodeToClipboard('%s', this);", r_id),
+                  icon("copy", class = "me-1"), "Copy R Code"
+                )
+              ),
+              tags$pre(
+                class = "code-modal-pre",
+                tags$code(id = r_id, info$r_code)
+              )
+            )
+          ),
+          tabPanel(
+            title = tagList(icon("python", class = "text-warning me-1"), "Python (matplotlib)"),
+            div(
+              class = "mt-3",
+              div(
+                class = "d-flex justify-content-between align-items-center mb-2",
+                tags$span(class = "text-muted small", "Executable standalone script in Python"),
+                tags$button(
+                  class = "btn btn-sm btn-outline-secondary",
+                  type = "button",
+                  onclick = sprintf("copyCodeToClipboard('%s', this);", py_id),
+                  icon("copy", class = "me-1"), "Copy Python Code"
+                )
+              ),
+              tags$pre(
+                class = "code-modal-pre",
+                tags$code(id = py_id, info$py_code)
+              )
+            )
+          )
+        )
+      )
+    )
+  }
+  
+  observeEvent(input$btn_code_eda_outcome, { show_plot_code_modal("eda_outcome") })
+  observeEvent(input$btn_code_eda_risk, { show_plot_code_modal("eda_risk") })
+  observeEvent(input$btn_code_hist, { show_plot_code_modal("risk_hist") })
+  observeEvent(input$btn_code_violin, { show_plot_code_modal("risk_violin") })
+  observeEvent(input$btn_code_class, { show_plot_code_modal("classification") })
+  observeEvent(input$btn_code_cal, { show_plot_code_modal("calibration") })
+  observeEvent(input$btn_code_dca, { show_plot_code_modal("dca") })
 }
 
 # ==============================================================================

@@ -18,7 +18,12 @@ Last updated: 2026-10-29
 
 - Entry point: `Rscript run_all.R` (HTML + PDF render with `--cache-refresh`).
 
+- README badges link to the deployed Shiny app and clean Quarto notebook template; the article DOI badge is marked forthcoming until a DOI is assigned.
+- Updated the app, notebook, and DOI badge colors to a coordinated blue, gold, and slate palette consistent with the project styling.
+
 ## Done
+
+- **2026-10-29 – README project badges:** Added a launch badge for the deployed Shiny app, a notebook badge linking to `template_validation_workflow.qmd`, and a non-linked forthcoming DOI badge.
 
 - **2026-10-29 – Harmonized Calibration Curves, 99th-Percentile Scaling & Validation Visualizations:**
   - Modernized Panel B (flexible RCS calibration curve) in both `binary_prediction_model_evaluation_R_only.qmd` and `template_validation_workflow.qmd` to achieve full visual harmony with Panels A and C using `theme_classic()`.
