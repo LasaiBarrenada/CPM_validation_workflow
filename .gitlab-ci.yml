@@ -85,7 +85,7 @@ render-template:
         p <- plogis(rnorm(n, -1, 1))
         write.csv(data.frame(y = rbinom(n, 1, p), risk = p),
                   "process_data/intermediate_validation_results.csv", row.names = FALSE)'
-    - quarto render template_validation_workflow.qmd --to html --cache-refresh
+    - quarto render template_validation_workflow.qmd --to html --cache-refresh -P run_python:true
     - test -s template_validation_workflow.html
     - test -s tables/discrimination_results.csv
     - test -s tables/calibration_results.csv

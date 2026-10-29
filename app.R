@@ -42,6 +42,24 @@ find_col_match <- function(cols, candidates) {
   return(NULL)
 }
 
+# Helper to save ggplot objects across requested formats (png, pdf, svg, tiff)
+save_plot_custom <- function(file, plot, width, height, format = "png", dpi = 300) {
+  format <- tolower(format)
+  if (format == "svg") {
+    if (requireNamespace("svglite", quietly = TRUE)) {
+      ggplot2::ggsave(file, plot = plot, width = width, height = height, device = "svg")
+    } else {
+      ggplot2::ggsave(file, plot = plot, width = width, height = height, device = grDevices::svg)
+    }
+  } else if (format == "tiff") {
+    ggplot2::ggsave(file, plot = plot, width = width, height = height, dpi = dpi, device = "tiff", compression = "lzw")
+  } else if (format == "pdf") {
+    ggplot2::ggsave(file, plot = plot, width = width, height = height, device = "pdf")
+  } else {
+    ggplot2::ggsave(file, plot = plot, width = width, height = height, dpi = dpi, device = "png")
+  }
+}
+
 # Helper to render a space-saving compact KPI metric pill on top (minimalist)
 compact_kpi_card <- function(title, output_id, icon_name = NULL) {
   div(
@@ -112,12 +130,43 @@ ui <- page_navbar(
       uiOutput("col_validation_info")
     ),
     
+    div(
+      class = "mb-3",
+      tags$h6(class = "fw-bold text-dark mb-1", icon("file-export", class = "text-muted me-1"), " Step 3: Plot Export & Style"),
+      selectInput(
+        "plot_format",
+        "Plot file format:",
+        choices = c(
+          "PNG (.png)" = "png",
+          "PDF (.pdf)" = "pdf",
+          "SVG (.svg)" = "svg",
+          "TIFF (.tiff)" = "tiff"
+        ),
+        selected = "png"
+      ),
+      sliderInput(
+        "plot_font_size",
+        "Plot font size (pt):",
+        min = 8,
+        max = 24,
+        value = 13,
+        step = 1
+      ),
+      helpText("Format and typography for all plots and export bundle.")
+    ),
+    
     accordion(
       open = FALSE,
       accordion_panel(
         title = "Optional Settings",
         icon = icon("gear"),
         value = "settings_panel",
+        
+        checkboxInput(
+          "cal_scale_99",
+          "Scale calibration axes to 99% of data",
+          value = TRUE
+        ),
         
         textInput(
           "tbl_thresholds",
@@ -228,34 +277,6 @@ ui <- page_navbar(
           font-size: 0.88rem !important;
         }
 
-        /* Full-page mode for Getting Started: hide sidebar and collapse button */
-        body.is-home-tab #app_sidebar,
-        body.is-home-tab .collapse-toggle,
-        body:has(#main_nav a.active[data-value='tab_home']) #app_sidebar,
-        body:has(#main_nav a.active[data-value='tab_home']) .collapse-toggle {
-          display: none !important;
-          visibility: hidden !important;
-          width: 0 !important;
-          min-width: 0 !important;
-          max-width: 0 !important;
-          pointer-events: none !important;
-        }
-
-        body.is-home-tab .bslib-sidebar-layout,
-        body:has(#main_nav a.active[data-value='tab_home']) .bslib-sidebar-layout {
-          --_sidebar-width: 0px !important;
-          grid-template-columns: 1fr !important;
-        }
-
-        body.is-home-tab .bslib-sidebar-layout > .main,
-        body:has(#main_nav a.active[data-value='tab_home']) .bslib-sidebar-layout > .main {
-          grid-column: 1 / -1 !important;
-          width: 100% !important;
-          max-width: 100% !important;
-          min-width: 0 !important;
-          padding: 1.25rem !important;
-        }
-
         /* Minimalist styling for Getting Started step indicator */
         .landing-step-num {
           width: 28px;
@@ -298,7 +319,6 @@ ui <- page_navbar(
           white-space: nowrap !important;
         }
         .card-header span,
-        .card-header div,
         .card-header h5,
         .card-header h6 {
           white-space: nowrap !important;
@@ -311,56 +331,45 @@ ui <- page_navbar(
         }
       ")),
       tags$script(HTML("
-        function updateTabHomeView(is_home) {
-          var sb = document.getElementById('app_sidebar');
-          var tg = document.querySelector('.collapse-toggle');
-          var layout = document.querySelector('.bslib-sidebar-layout');
-          if (is_home) {
-            document.body.classList.add('is-home-tab');
-            if (sb) { sb.style.setProperty('display', 'none', 'important'); }
-            if (tg) { tg.style.setProperty('display', 'none', 'important'); }
-            if (layout) {
-              layout.style.setProperty('--_sidebar-width', '0px', 'important');
-              layout.style.setProperty('grid-template-columns', '1fr', 'important');
-            }
-          } else {
-            document.body.classList.remove('is-home-tab');
-            if (sb) { sb.style.removeProperty('display'); }
-            if (tg) { tg.style.removeProperty('display'); }
-            if (layout) {
-              layout.style.removeProperty('--_sidebar-width');
-              layout.style.removeProperty('grid-template-columns');
-            }
-          }
+        function updatePlotDlLabels(fmt) {
+          if (!fmt) return;
+          var upperFmt = fmt.toUpperCase();
+          $('.plot-dl-btn').each(function() {
+            var icon = $(this).find('i');
+            $(this).html((icon.length ? icon.prop('outerHTML') + ' ' : '') + upperFmt);
+          });
         }
 
-        Shiny.addCustomMessageHandler('set_tab_home', function(is_home) {
-          updateTabHomeView(is_home);
+        Shiny.addCustomMessageHandler('update_plot_dl_labels', function(fmt) {
+          updatePlotDlLabels(fmt);
         });
 
-        $(document).on('shown.bs.tab', 'a[data-toggle=\"tab\"], a[data-bs-toggle=\"tab\"]', function(e) {
-          var targetVal = $(e.target).attr('data-value');
-          updateTabHomeView(targetVal === 'tab_home');
+        $(document).on('change', '#plot_format', function() {
+          updatePlotDlLabels($(this).val());
         });
 
-        $(document).ready(function() {
-          setTimeout(function() {
-            var activeTab = $('#main_nav a.active, .nav-link.active').first().attr('data-value');
-            if (!activeTab || activeTab === 'tab_home') {
-              updateTabHomeView(true);
+        Shiny.addCustomMessageHandler('set_metrics_btn_state', function(active) {
+          var btn = document.getElementById('btn_toggle_cal_metrics');
+          if (btn) {
+            if (active) {
+              btn.classList.remove('btn-outline-secondary');
+              btn.classList.add('btn-primary');
+            } else {
+              btn.classList.remove('btn-primary');
+              btn.classList.add('btn-outline-secondary');
             }
-          }, 50);
+          }
         });
       "))
     ),
     conditionalPanel(
-      condition = "input.main_nav != 'tab_home'",
+      condition = "input.main_nav != 'tab_data'",
       div(
         class = "kpi-ribbon-container mb-3",
         compact_kpi_card("Sample Size", "kpi_n", "users"),
         compact_kpi_card("Events / Rate", "kpi_events", "heart-pulse"),
         compact_kpi_card("AUROC [95% CI]", "kpi_auroc", "chart-area"),
-        compact_kpi_card("CITL [95% CI]", "kpi_citl", "bullseye"),
+        compact_kpi_card("CAL INT [95% CI]", "kpi_citl", "bullseye"),
         compact_kpi_card("Cal Slope [95% CI]", "kpi_slope", "ruler-combined"),
         compact_kpi_card("O/E Ratio [95% CI]", "kpi_oe", "scale-balanced")
       )
@@ -368,235 +377,145 @@ ui <- page_navbar(
   ),
   
   # ============================================================================
-  # TAB 0: GETTING STARTED (Full Page Landing Guide - No Sidebar, No Topbar)
+  # TAB 1: DATA EXPLORATION & COLUMN MAPPING
   # ============================================================================
   nav_panel(
-    title = "Getting Started",
-    icon = icon("compass"),
-    value = "tab_home",
+    title = "Data Exploration",
+    icon = icon("table"),
+    value = "tab_data",
+    
     div(
-      class = "container py-3",
-      style = "max-width: 1040px;",
+      class = "container-fluid px-0 py-2",
       
-      # Header / Banner (Clean Minimalist)
-      div(
-        class = "p-3 p-md-4 mb-3 rounded-3 border bg-white shadow-none",
-        style = "border-color: #E2E8F0 !important;",
-        div(
-          class = "d-flex justify-content-between align-items-center flex-wrap gap-3",
-          div(
-            style = "max-width: 680px;",
-            tags$span(
-              class = "badge bg-light text-secondary border mb-2 px-2 py-1",
-              style = "font-size: 0.75rem; font-weight: 500;",
-              "Prediction Model Validation"
-            ),
-            tags$h2(class = "fw-bold text-dark mb-1 text-truncate", style = "letter-spacing: -0.5px; font-size: 1.65rem;",
-                    "CPM Validation Suite"),
-            tags$p(class = "text-muted mb-0", style = "font-size: 0.95rem; line-height: 1.5;",
-                   "An interactive, reproducible workbench for the external validation of binary clinical prediction models.")
-          ),
-          div(
-            class = "d-flex flex-column gap-2",
-            actionButton(
-              "btn_hero_demo",
-              "Explore with Example Data",
-              icon = icon("play"),
-              class = "btn btn-dark btn-md fw-semibold shadow-none"
-            ),
-            actionButton(
-              "btn_hero_upload",
-              "Upload Your Dataset",
-              icon = icon("upload"),
-              class = "btn btn-outline-secondary btn-sm shadow-none"
-            )
-          )
-        )
-      ),
-
-      # 1. Step-by-Step Validation Guide (FIRST THING)
-      div(
-        class = "card border bg-white shadow-none mb-3",
-        style = "border-color: #E2E8F0 !important;",
-        div(
-          class = "card-body p-4",
-          tags$h5(class = "fw-bold text-dark mb-3 text-truncate", icon("route", class = "text-muted me-1"), " Step-by-Step Guide"),
-          
-          div(
-            class = "d-flex flex-column gap-3",
-            
-            # Step 1
+      # 1. Dataset Source & Column Mapping Card
+      card(
+        class = "shadow-none border mb-3",
+        card_header(
+          class = "d-flex justify-content-between align-items-center",
+          tags$span(class = "fw-bold text-dark", icon("database", class = "text-muted me-1"), " Dataset & Column Selection"),
+          uiOutput("eda_active_dataset_badge", inline = TRUE)
+        ),
+        card_body(
+          layout_column_wrap(
+            width = 1/2,
+            # Left: Data source import controls
             div(
-              class = "d-flex gap-3 align-items-start",
-              div(class = "landing-step-num", "1"),
+              tags$label(class = "form-label fw-semibold small mb-1", "Upload Dataset (CSV, TSV, or RDS):"),
+              fileInput(
+                "tab_file_upload",
+                label = NULL,
+                accept = c(".csv", ".tsv", ".txt", ".rds"),
+                buttonLabel = "Browse...",
+                placeholder = "Upload CSV / RDS"
+              ),
               div(
-                class = "flex-grow-1 overflow-hidden",
-                tags$h6(class = "fw-bold text-dark mb-1 text-truncate", "Load Data or Example Cohort"),
-                tags$p(class = "text-muted small mb-0",
-                       "Click 'Explore with Example Data' to instantly evaluate a 1,000-patient external validation cohort, or switch to the Performance Table to upload your own CSV, TSV, or RDS dataset in the left sidebar.")
-              )
-            ),
-            
-            # Step 2
-            div(
-              class = "d-flex gap-3 align-items-start",
-              div(class = "landing-step-num", "2"),
-              div(
-                class = "flex-grow-1 overflow-hidden",
-                tags$h6(class = "fw-bold text-dark mb-1 text-truncate", "Confirm Columns & Settings"),
-                tags$p(class = "text-muted small mb-0",
-                       "On any analysis tab, a dedicated sidebar appears on the left. Verify the auto-detected outcome column (0/1) and predicted risk column (0-1), or select custom decision thresholds (e.g., 10%, 20%, 30%).")
-              )
-            ),
-            
-            # Step 3
-            div(
-              class = "d-flex gap-3 align-items-start",
-              div(class = "landing-step-num", "3"),
-              div(
-                class = "flex-grow-1 overflow-hidden",
-                tags$h6(class = "fw-bold text-dark mb-1 text-truncate", "Inspect Results Across Tabs"),
-                tags$p(class = "text-muted small mb-0",
-                       "Review the consolidated performance summary table containing all discrimination, calibration, and net benefit metrics. Navigate the top tabs to explore interactive plots for Risk Distribution, Discrimination, Calibration Curves, and DCA.")
-              )
-            ),
-            
-            # Step 4
-            div(
-              class = "d-flex gap-3 align-items-start",
-              div(class = "landing-step-num", "4"),
-              div(
-                class = "flex-grow-1 overflow-hidden",
-                tags$h6(class = "fw-bold text-dark mb-1 text-truncate", "Export Figures & Archive"),
-                tags$p(class = "text-muted small mb-0",
-                       "Download individual 300 DPI publication plots, CSV/HTML tables, privacy-preserving synthetic validation data (synthpop), or the complete one-click reproducibility ZIP archive.")
-              )
-            )
-          ),
-          
-          tags$hr(class = "my-4", style = "border-color: #E2E8F0;"),
-          
-          div(
-            class = "d-flex gap-3 flex-wrap justify-content-center",
-            actionButton("btn_start_demo", "Load Example Data & Start", icon = icon("play"), class = "btn btn-dark shadow-none px-4 py-2"),
-            actionButton("btn_start_table", "Open Performance Table", icon = icon("table-list"), class = "btn btn-outline-secondary shadow-none px-4 py-2")
-          )
-        )
-      ),
-
-      # 2. Required Data Format (Only 2 Columns Needed)
-      div(
-        class = "card border bg-white shadow-none mb-3",
-        style = "border-color: #E2E8F0 !important;",
-        div(
-          class = "card-body p-4",
-          tags$h5(class = "fw-bold text-dark mb-2 text-truncate", icon("database", class = "text-muted me-1"), " Required Data Format (2 Columns)"),
-          tags$p(
-            class = "text-muted mb-3",
-            "The application is completely model-agnostic. You do not need to upload predictor variables or model formulas—only the validation outcomes and model-predicted risks. Your file (CSV, TSV, or RDS) needs one row per participant and two columns:"
-          ),
-          
-          div(
-            class = "row g-3 mb-3",
-            div(
-              class = "col-md-6",
-              div(
-                class = "p-3 rounded border bg-light h-100",
-                style = "border-color: #E2E8F0 !important;",
-                tags$h6(class = "fw-bold text-dark mb-1", icon("check-circle", class = "text-muted me-1"), " 1. Observed Binary Outcome"),
-                tags$p(class = "small text-muted mb-2", "A numeric indicator of whether the clinical event occurred:"),
-                tags$ul(
-                  class = "small text-muted mb-0 ps-3",
-                  tags$li(tags$strong("1:"), " Event occurred (case / complication / diagnosis)."),
-                  tags$li(tags$strong("0:"), " Event did not occur (non-event / control)."),
-                  tags$li("Accepted names: ", tags$code("outcome"), ", ", tags$code("y"), ", ", tags$code("event"), ", ", tags$code("status"), ", ", tags$code("target"))
-                )
-              )
-            ),
-            div(
-              class = "col-md-6",
-              div(
-                class = "p-3 rounded border bg-light h-100",
-                style = "border-color: #E2E8F0 !important;",
-                tags$h6(class = "fw-bold text-dark mb-1", icon("percent", class = "text-muted me-1"), " 2. Estimated Risk / Probability"),
-                tags$p(class = "small text-muted mb-2", "The model-predicted probability for each individual:"),
-                tags$ul(
-                  class = "small text-muted mb-0 ps-3",
-                  tags$li("Values must be strictly between ", tags$strong("0.0 and 1.0"), " (e.g., 0.15 for 15% risk)."),
-                  tags$li("Can stem from any algorithm (logistic regression, gradient boosting, risk scores)."),
-                  tags$li("Accepted names: ", tags$code("predicted_prob"), ", ", tags$code("risk"), ", ", tags$code("prob"), ", ", tags$code("p"))
-                )
-              )
-            )
-          ),
-          
-          # Mini preview table (clean minimalist styling)
-          div(
-            class = "table-responsive bg-white rounded border p-2 mb-0",
-            style = "border-color: #E2E8F0 !important;",
-            tags$table(
-              class = "table table-sm table-borderless mb-0 text-center small",
-              tags$thead(
-                class = "border-bottom text-muted",
-                tags$tr(
-                  tags$th(class = "text-start ps-3 fw-semibold", "Participant ID"),
-                  tags$th(class = "fw-semibold", "Observed Outcome (0 / 1)"),
-                  tags$th(class = "fw-semibold", "Estimated Probability (0 to 1)"),
-                  tags$th(class = "text-end pe-3 fw-semibold", "Clinical Meaning")
+                class = "d-flex gap-2",
+                actionButton(
+                  "tab_btn_load_demo",
+                  "Load Example Cohort (GUSTO-I)",
+                  icon = icon("table"),
+                  class = "btn btn-outline-secondary btn-sm shadow-none flex-grow-1"
                 )
               ),
-              tags$tbody(
-                tags$tr(
-                  tags$td(class = "text-start ps-3 font-monospace", "PT_001"),
-                  tags$td(tags$span(class = "badge bg-light text-dark border", "1 (Event)")),
-                  tags$td(class = "font-monospace fw-bold", "0.428"),
-                  tags$td(class = "text-end pe-3 text-muted", "42.8% estimated risk; event occurred")
+              tags$p(class = "text-muted small mt-2 mb-0",
+                     "Upload validation data with observed outcomes and model-predicted risks, or test the suite with the pre-loaded example cohort.")
+            ),
+            # Right: Column selection and live validation
+            div(
+              div(
+                class = "row g-2",
+                div(
+                  class = "col-md-6",
+                  selectInput(
+                    "tab_col_outcome",
+                    "Observed Outcome (0 / 1):",
+                    choices = NULL
+                  )
                 ),
-                tags$tr(
-                  tags$td(class = "text-start ps-3 font-monospace", "PT_002"),
-                  tags$td(tags$span(class = "badge bg-light text-muted border", "0 (No event)")),
-                  tags$td(class = "font-monospace fw-bold", "0.035"),
-                  tags$td(class = "text-end pe-3 text-muted", "3.5% estimated risk; event did not occur")
-                ),
-                tags$tr(
-                  tags$td(class = "text-start ps-3 font-monospace", "PT_003"),
-                  tags$td(tags$span(class = "badge bg-light text-muted border", "0 (No event)")),
-                  tags$td(class = "font-monospace fw-bold", "0.112"),
-                  tags$td(class = "text-end pe-3 text-muted", "11.2% estimated risk; event did not occur")
+                div(
+                  class = "col-md-6",
+                  selectInput(
+                    "tab_col_prob",
+                    "Estimated Risk / Prob (0 to 1):",
+                    choices = NULL
+                  )
                 )
+              ),
+              uiOutput("eda_validation_badge"),
+              actionButton(
+                "btn_eda_to_table",
+                "Proceed to Performance Evaluation",
+                icon = icon("arrow-right"),
+                class = "btn btn-dark btn-sm w-100 shadow-none mt-2 fw-semibold"
               )
             )
           )
         )
       ),
-
-      # 3. Purpose & Clinical Rationale Card
-      div(
-        class = "card border bg-white shadow-none mb-3",
-        style = "border-color: #E2E8F0 !important;",
-        div(
-          class = "card-body p-4",
-          tags$h5(class = "fw-bold text-dark mb-2", icon("bullseye", class = "text-muted me-1"), " Purpose of the Application"),
-          tags$p(
-            class = "text-secondary mb-2",
-            "Clinical risk prediction algorithms—whether developed using classical multivariable logistic regression, machine learning (e.g., XGBoost, Random Forests), or neural networks—frequently perform optimistically in the cohort on which they were derived. When tested in new clinical centers or different patient populations, performance often drops substantially due to differences in patient case-mix, disease prevalence, or measurement procedures."
+      
+      # 2. Cohort Summary KPIs
+      uiOutput("eda_kpis_ui"),
+      
+      # 3. Exploratory Distribution Visualizations
+      layout_column_wrap(
+        width = 1/2,
+        card(
+          class = "shadow-none border mb-3",
+          card_header(
+            tags$span(class = "fw-semibold text-truncate", icon("chart-pie", class = "text-muted me-1"), " Observed Outcome Distribution")
           ),
-          tags$p(
-            class = "text-secondary mb-0",
-            tags$strong("The purpose of this application"), " is to provide clinicians, biostatisticians, and data scientists with a zero-code, end-to-end evaluation pipeline that executes comprehensive external validation recommended by current international methodological standards (",
-            tags$em("Van Calster et al., 2025"),
-            "). In seconds, it produces a single consolidated summary table, publication-ready high-resolution figures, and an open-science reproducibility archive."
+          card_body(
+            plotOutput("plot_eda_outcome", height = "280px")
+          )
+        ),
+        card(
+          class = "shadow-none border mb-3",
+          card_header(
+            tags$span(class = "fw-semibold text-truncate", icon("chart-bar", class = "text-muted me-1"), " Estimated Risk Distribution")
+          ),
+          card_body(
+            plotOutput("plot_eda_risk", height = "280px")
           )
         )
       ),
-
-      div(
-        class = "alert alert-warning d-flex align-items-start gap-2 mb-3",
-        role = "note",
-        icon("robot", class = "mt-1"),
-        div(
-          tags$strong("AI-generated application. "),
-          "This app was generated with generative AI based on the template provided and human oversight."
+      
+      # 4. Interactive Dataset Preview Table
+      card(
+        class = "shadow-none border mb-3",
+        card_header(
+          class = "d-flex justify-content-between align-items-center",
+          tags$span(class = "fw-semibold text-truncate", icon("table-cells", class = "text-muted me-1"), " Interactive Dataset Explorer"),
+          tags$span(class = "text-muted small", "First 100 rows preview with interactive search, sorting, and pagination")
+        ),
+        card_body(
+          gt_output("eda_table_gt")
+        )
+      ),
+      
+      # 5. Methodological Reference Accordion
+      accordion(
+        open = FALSE,
+        class = "shadow-none mb-3",
+        accordion_panel(
+          title = "Validation Guidance & Data Requirements (Click to expand)",
+          icon = icon("circle-question"),
+          value = "eda_guide_panel",
+          div(
+            class = "small text-muted",
+            tags$h6(class = "fw-bold text-dark mb-1", "Required Data Format"),
+            tags$p("The application requires two essential columns per participant in an external validation cohort:"),
+            tags$ul(
+              tags$li(tags$strong("Observed Outcome (0 / 1): "), "A binary indicator where 1 = clinical event occurred and 0 = non-event (control)."),
+              tags$li(tags$strong("Estimated Risk (0 to 1): "), "The model-predicted probability strictly between 0.0 and 1.0.")
+            ),
+            tags$h6(class = "fw-bold text-dark mt-3 mb-1", "Evaluation Framework (Van Calster et al., 2025)"),
+            tags$p("A comprehensive evaluation of a binary clinical prediction model assesses:"),
+            tags$ol(
+              tags$li(tags$strong("Discrimination: "), "Ability to differentiate events from non-events, quantified by the concordance index (AUROC) and classification curves across decision thresholds."),
+              tags$li(tags$strong("Calibration: "), "Agreement between predicted probabilities and observed proportions, assessed via Calibration intercept (CAL INT), Calibration slope, O/E ratio, and flexible calibration curves (restricted cubic splines or LOESS) scaled to the 99th percentile."),
+              tags$li(tags$strong("Clinical Utility: "), "Decision Curve Analysis (DCA) comparing the net benefit of model-guided interventions against default treat-all and treat-none strategies across clinical thresholds.")
+            )
+          )
         )
       )
     )
@@ -623,7 +542,7 @@ ui <- page_navbar(
         tags$div(
           class = "small text-muted",
           tags$p(
-            tags$strong("CITL vs O/E:"),
+            tags$strong("CAL INT vs O/E:"),
             " exp(intercept) is the conditional odds ratio given the linear predictor; the O/E ratio is the unconditional event ratio."
           ),
           tags$p(
@@ -651,7 +570,7 @@ ui <- page_navbar(
         card_header(
           div(class = "d-flex justify-content-between align-items-center",
               tags$span(class = "fw-semibold text-truncate", "Mirrored Risk Histogram"),
-              downloadButton("dl_plot_hist", "PNG", class = "btn-sm btn-outline-secondary"))
+              downloadButton("dl_plot_hist", "PNG", class = "btn-sm btn-outline-secondary plot-dl-btn"))
         ),
         card_body(
           plotOutput("plot_risk_histogram", height = "400px"),
@@ -663,12 +582,12 @@ ui <- page_navbar(
         card_header(
           div(class = "d-flex justify-content-between align-items-center",
               tags$span(class = "fw-semibold text-truncate", "Violin Distribution Plot"),
-              downloadButton("dl_plot_violin", "PNG", class = "btn-sm btn-outline-secondary"))
+              downloadButton("dl_plot_violin", "PNG", class = "btn-sm btn-outline-secondary plot-dl-btn"))
         ),
         card_body(
           plotOutput("plot_risk_violin", height = "400px"),
           p(class = "text-muted small mt-2",
-            "Violin distribution with jittered individual observations stratified by observed outcome.")
+            "Violin distribution of estimated risks stratified by observed outcome.")
         )
       )
     )
@@ -678,14 +597,14 @@ ui <- page_navbar(
   # TAB 3: Discrimination
   # ============================================================================
   nav_panel(
-    title = "Discrimination",
+    title = "Classification",
     icon = icon("chart-line"),
     value = "tab_discrimination",
     card(
       card_header(
         div(class = "d-flex justify-content-between align-items-center",
             tags$span(class = "fw-semibold text-truncate", "Sensitivity & Specificity Plot"),
-            downloadButton("dl_plot_class", "PNG", class = "btn-sm btn-outline-secondary"))
+            downloadButton("dl_plot_class", "PNG", class = "btn-sm btn-outline-secondary plot-dl-btn"))
       ),
       card_body(
         plotOutput("plot_classification", height = "460px"),
@@ -705,17 +624,30 @@ ui <- page_navbar(
     value = "tab_calibration",
     card(
       card_header(
-        div(class = "d-flex justify-content-between align-items-center",
+        div(class = "d-flex justify-content-between align-items-center flex-wrap gap-2",
             tags$span(class = "fw-semibold text-truncate", "Flexible Calibration Curve"),
-            downloadButton("dl_plot_cal", "PNG", class = "btn-sm btn-outline-secondary"))
+            div(class = "d-flex align-items-center gap-2",
+                actionButton(
+                  "btn_toggle_cal_metrics",
+                  "Show Metrics",
+                  icon = icon("chart-line"),
+                  class = "btn-sm btn-outline-secondary shadow-none"
+                ),
+                downloadButton("dl_plot_cal", "PNG", class = "btn-sm btn-outline-secondary plot-dl-btn")
+            )
+        )
       ),
       card_body(
-        plotOutput("plot_calibration", height = "520px"),
+        div(
+          style = "position: relative; width: 100%;",
+          plotOutput("plot_calibration", height = "520px"),
+          uiOutput("cal_metrics_overlay")
+        ),
         tags$div(
           class = "alert alert-light border mt-3 small",
           icon("info-circle"),
           " Flexible calibration plot produced via ", tags$code("CalibrationCurves::valProbggplot"),
-          ". The diagonal grey line indicates perfect calibration. Spikes below indicate the distribution of estimated risks by outcome. Metrics (CITL, slope, c-statistic) are embedded at calibrated size to prevent clipping."
+          ". The diagonal grey line indicates perfect calibration. Spikes below indicate the distribution of estimated risks by outcome. Coordinates are scaled to the 99th percentile of estimated risks (square aspect ratio). Numerical metrics (CAL INT, slope, c-statistic) can be displayed directly on the plot via the 'Show Metrics' button above without regenerating the curve."
         )
       )
     )
@@ -734,7 +666,7 @@ ui <- page_navbar(
         card_header(
           div(class = "d-flex justify-content-between align-items-center",
               tags$span(class = "fw-semibold text-truncate", "Decision Curve Analysis"),
-              downloadButton("dl_plot_dca", "PNG", class = "btn-sm btn-outline-secondary"))
+              downloadButton("dl_plot_dca", "PNG", class = "btn-sm btn-outline-secondary plot-dl-btn"))
         ),
         card_body(
           plotOutput("plot_dca", height = "420px"),
@@ -766,7 +698,7 @@ ui <- page_navbar(
       card_header(tags$span(class = "fw-semibold text-truncate", "Generate Synthetic Dataset")),
       card_body(
         p("When patient-level validation data cannot be shared publicly due to privacy regulations, a synthetic dataset can be generated with ",
-          tags$code("synthpop"), " to replicate key performance metrics (AUROC, CITL, calibration slope, event rate) without containing real patient records."),
+          tags$code("synthpop"), " to replicate key performance metrics (AUROC, CAL INT, calibration slope, event rate) without containing real patient records."),
         layout_column_wrap(
           width = 1/3,
           numericInput("syn_replicates", "Candidate replicates:", value = 10, min = 2, max = 50),
@@ -789,8 +721,17 @@ ui <- page_navbar(
     card(
       card_header(tags$span(class = "fw-semibold text-truncate", "Export Reproducibility Bundle")),
       card_body(
-        p("Download a complete ZIP package containing analysis-ready data, performance tables (CSV and HTML), publication-ready high-resolution figures (PNG at 300 DPI), and an R reproduction script."),
-        downloadButton("dl_bundle_zip", "Download validation_reproducible.zip", class = "btn-success btn-lg mb-0", icon = icon("file-zipper"))
+        p("Download a complete ZIP package containing analysis-ready data, performance tables (CSV and HTML), publication-ready high-resolution figures in all formats (PNG, PDF, SVG, TIFF at 300 DPI), and an R reproduction script."),
+        div(
+          class = "d-flex gap-2 flex-wrap mb-3",
+          tags$span(class = "badge bg-secondary-subtle text-secondary border", icon("file-image"), " PNG (300 DPI)"),
+          tags$span(class = "badge bg-secondary-subtle text-secondary border", icon("file-pdf"), " PDF (Vector)"),
+          tags$span(class = "badge bg-secondary-subtle text-secondary border", icon("bezier-curve"), " SVG (Vector)"),
+          tags$span(class = "badge bg-secondary-subtle text-secondary border", icon("image"), " TIFF (LZW lossless)")
+        ),
+        p(class = "text-muted small mb-3",
+          "Figures included across all 4 formats: Mirrored risk histogram, violin distribution, sensitivity & specificity curves, square calibration curve (99th percentile scaled), and decision curves. (ROC curve is excluded in adherence to TRIPOD+AI & Van Calster et al., 2025 guidelines)."),
+        downloadButton("dl_bundle_zip", "Download validation_reproducible.zip (All Formats)", class = "btn-success btn-lg mb-0", icon = icon("file-zipper"))
       )
     )
   )
@@ -805,20 +746,28 @@ server <- function(input, output, session) {
   loaded_data <- reactiveVal(NULL)
   data_source_name <- reactiveVal("None")
   
-  # Toggle full-page home view (hide sidebar and collapse toggle on Getting Started)
-  observeEvent(input$main_nav, {
-    session$sendCustomMessage("set_tab_home", input$main_nav == "tab_home")
-  })
-  
-  # Load example dataset when button clicked or on first startup if available
-  observeEvent(input$btn_load_demo, {
-    example_path <- file.path("process_data", "intermediate_validation_results.csv")
-    if (file.exists(example_path)) {
-      df <- read.csv(example_path, stringsAsFactors = FALSE)
+  # Helper to load demo dataset (capped at 2,000 rows to optimize online performance)
+  load_demo_data <- function() {
+    sample_path <- file.path("process_data", "validation_sample_2000.csv")
+    full_path <- file.path("process_data", "intermediate_validation_results.csv")
+    
+    if (file.exists(sample_path)) {
+      df <- read.csv(sample_path, stringsAsFactors = FALSE)
+      if (nrow(df) > 2000) {
+        set.seed(20261008)
+        df <- df[sample(nrow(df), 2000), ]
+      }
       loaded_data(df)
-      data_source_name("Example validation dataset")
+      data_source_name("Example validation dataset (N = 2,000)")
+    } else if (file.exists(full_path)) {
+      df <- read.csv(full_path, stringsAsFactors = FALSE)
+      if (nrow(df) > 2000) {
+        set.seed(20261008)
+        df <- df[sample(nrow(df), 2000), ]
+      }
+      loaded_data(df)
+      data_source_name("Example validation dataset (subsample N = 2,000)")
     } else {
-      # Fallback simulation if file is missing
       set.seed(42)
       n_sim <- 500
       true_lp <- rnorm(n_sim, mean = -1.2, sd = 1.1)
@@ -828,39 +777,22 @@ server <- function(input, output, session) {
       loaded_data(df)
       data_source_name("Simulated example dataset")
     }
-  })
+  }
+  
+  # Load example dataset from sidebar or from first tab
+  observeEvent(input$btn_load_demo, { load_demo_data() })
+  observeEvent(input$tab_btn_load_demo, { load_demo_data() })
   
   # Initialize with demo dataset on launch
   observe({
     if (is.null(loaded_data())) {
-      example_path <- file.path("process_data", "intermediate_validation_results.csv")
-      if (file.exists(example_path)) {
-        df <- read.csv(example_path, stringsAsFactors = FALSE)
-        loaded_data(df)
-        data_source_name("Example validation dataset")
-      }
+      load_demo_data()
     }
   })
   
-  # Landing page action buttons: load demo & navigate
-  load_demo_and_jump <- function() {
-    example_path <- file.path("process_data", "intermediate_validation_results.csv")
-    if (file.exists(example_path)) {
-      df <- read.csv(example_path, stringsAsFactors = FALSE)
-      loaded_data(df)
-      data_source_name("Example validation dataset")
-    }
-    nav_select("main_nav", "tab_table")
-  }
-  
-  observeEvent(input$btn_hero_demo, { load_demo_and_jump() })
-  observeEvent(input$btn_hero_upload, { nav_select("main_nav", "tab_table") })
-  observeEvent(input$btn_start_demo, { load_demo_and_jump() })
-  observeEvent(input$btn_start_table, { nav_select("main_nav", "tab_table") })
-  
-  # Handle user file upload
-  observeEvent(input$file_upload, {
-    file_info <- input$file_upload
+  # Helper for file upload processing (caps at 2,000 rows to ensure online responsiveness)
+  handle_file_upload <- function(file_info) {
+    req(file_info)
     ext <- tolower(tools::file_ext(file_info$name))
     
     df <- tryCatch({
@@ -877,10 +809,24 @@ server <- function(input, output, session) {
     })
     
     if (!is.null(df) && is.data.frame(df) && nrow(df) > 0) {
+      if (nrow(df) > 2000) {
+        orig_n <- nrow(df)
+        set.seed(20261008)
+        df <- df[sample(orig_n, 2000), ]
+        showNotification(
+          paste0("Uploaded dataset contained ", format(orig_n, big.mark = ","), 
+                 " rows. A representative subsample of 2,000 rows was loaded to optimize online performance."),
+          type = "warning",
+          duration = 8
+        )
+      }
       loaded_data(df)
       data_source_name(file_info$name)
     }
-  })
+  }
+  
+  observeEvent(input$file_upload, { handle_file_upload(input$file_upload) })
+  observeEvent(input$tab_file_upload, { handle_file_upload(input$tab_file_upload) })
   
   # Update column selectors dynamically upon new data
   observe({
@@ -901,6 +847,56 @@ server <- function(input, output, session) {
     
     updateSelectInput(session, "col_outcome", choices = cols, selected = outcome_guess)
     updateSelectInput(session, "col_prob", choices = cols, selected = prob_guess)
+    updateSelectInput(session, "tab_col_outcome", choices = cols, selected = outcome_guess)
+    updateSelectInput(session, "tab_col_prob", choices = cols, selected = prob_guess)
+  })
+  
+  # Synchronize column selectors between first tab and sidebar
+  observeEvent(input$tab_col_outcome, {
+    if (nzchar(input$tab_col_outcome) && input$tab_col_outcome != input$col_outcome) {
+      updateSelectInput(session, "col_outcome", selected = input$tab_col_outcome)
+    }
+  }, ignoreInit = TRUE)
+  
+  observeEvent(input$col_outcome, {
+    if (nzchar(input$col_outcome) && input$col_outcome != input$tab_col_outcome) {
+      updateSelectInput(session, "tab_col_outcome", selected = input$col_outcome)
+    }
+  }, ignoreInit = TRUE)
+  
+  observeEvent(input$tab_col_prob, {
+    if (nzchar(input$tab_col_prob) && input$tab_col_prob != input$col_prob) {
+      updateSelectInput(session, "col_prob", selected = input$tab_col_prob)
+    }
+  }, ignoreInit = TRUE)
+  
+  observeEvent(input$col_prob, {
+    if (nzchar(input$col_prob) && input$col_prob != input$tab_col_prob) {
+      updateSelectInput(session, "tab_col_prob", selected = input$col_prob)
+    }
+  }, ignoreInit = TRUE)
+  
+  observeEvent(input$btn_eda_to_table, {
+    nav_select("main_nav", "tab_table")
+  })
+  
+  # Calibration metrics display state & synchronization
+  # Calibration metrics overlay toggle state (on-plot only, no plot regeneration)
+  cal_show_metrics <- reactiveVal(FALSE)
+  
+  observeEvent(input$btn_toggle_cal_metrics, {
+    cal_show_metrics(!cal_show_metrics())
+  })
+  
+  observe({
+    show <- cal_show_metrics()
+    updateActionButton(
+      session,
+      "btn_toggle_cal_metrics",
+      label = if (show) "Hide Metrics" else "Show Metrics",
+      icon = icon(if (show) "eye-slash" else "chart-line")
+    )
+    session$sendCustomMessage("set_metrics_btn_state", show)
   })
   
   # Upload status UI
@@ -989,6 +985,171 @@ server <- function(input, output, session) {
       if (n_excluded > 0) p(icon("triangle-exclamation"), paste0(" Excluded ", n_excluded, " missing rows.")),
       if (bounded_count > 0) p(icon("circle-info"), paste0(" Bounded ", bounded_count, " probabilities at limits [1e-4, 1-1e-4]."))
     )
+  })
+  
+  # ----------------------------------------------------------------------------
+  # Data Exploration Tab (Tab 1) Outputs
+  # ----------------------------------------------------------------------------
+  
+  output$eda_active_dataset_badge <- renderUI({
+    df <- loaded_data()
+    if (is.null(df)) {
+      tags$span(class = "badge bg-warning text-dark", "No data loaded")
+    } else {
+      tags$span(
+        class = "badge bg-success-subtle text-success border border-success-subtle",
+        icon("check-circle"), paste0(" Active: ", data_source_name(), " (", format(nrow(df), big.mark = ","), " rows × ", ncol(df), " cols)")
+      )
+    }
+  })
+  
+  output$eda_validation_badge <- renderUI({
+    df <- loaded_data()
+    if (is.null(df)) {
+      return(tags$div(class = "alert alert-warning py-1 px-2 small mb-0 mt-2", icon("triangle-exclamation"), " Upload data or load the example dataset to begin."))
+    }
+    y_col <- input$tab_col_outcome
+    p_col <- input$tab_col_prob
+    if (is.null(y_col) || !nzchar(y_col) || is.null(p_col) || !nzchar(p_col)) {
+      return(tags$div(class = "alert alert-info py-1 px-2 small mb-0 mt-2", icon("info-circle"), " Select outcome and estimated risk columns above."))
+    }
+    if (y_col == p_col) {
+      return(tags$div(class = "alert alert-danger py-1 px-2 small mb-0 mt-2", icon("circle-xmark"), " Outcome and predicted risk cannot be the same column."))
+    }
+    
+    cd <- tryCatch(clean_data(), error = function(e) e)
+    if (inherits(cd, "error") || is.null(cd)) {
+      err_msg <- if (inherits(cd, "error")) conditionMessage(cd) else "Invalid column selection."
+      return(tags$div(class = "alert alert-danger py-1 px-2 small mb-0 mt-2", icon("circle-xmark"), " ", err_msg))
+    }
+    
+    n_tot <- nrow(df)
+    n_used <- nrow(cd)
+    n_excl <- n_tot - n_used
+    ev_n <- sum(cd$outcome == 1)
+    ev_rt <- ev_n / n_used
+    
+    tags$div(
+      class = "alert alert-success py-1 px-2 small mb-0 mt-2",
+      icon("circle-check", class = "me-1"),
+      tags$strong("Columns validated: "),
+      sprintf("%s complete cases (%s events, %.1f%%). ", format(n_used, big.mark = ","), format(ev_n, big.mark = ","), ev_rt * 100),
+      if (n_excl > 0) sprintf("(%s excluded rows with missing/invalid values).", format(n_excl, big.mark = ",")) else "No missing values."
+    )
+  })
+  
+  output$eda_kpis_ui <- renderUI({
+    cd <- tryCatch(clean_data(), error = function(e) NULL)
+    if (is.null(cd)) return(NULL)
+    div(
+      class = "kpi-ribbon-container mb-3",
+      compact_kpi_card("Sample Size (N)", "eda_kpi_n", "users"),
+      compact_kpi_card("Events / Rate", "eda_kpi_events", "heart-pulse"),
+      compact_kpi_card("Non-Events", "eda_kpi_nonevents", "user-check"),
+      compact_kpi_card("Median Risk [IQR]", "eda_kpi_median", "chart-column"),
+      compact_kpi_card("99th Pct Risk", "eda_kpi_q99", "arrow-up-right-dots")
+    )
+  })
+  
+  output$eda_kpi_n <- renderText({
+    cd <- tryCatch(clean_data(), error = function(e) NULL)
+    if (is.null(cd)) "--" else format(nrow(cd), big.mark = ",")
+  })
+  
+  output$eda_kpi_events <- renderText({
+    cd <- tryCatch(clean_data(), error = function(e) NULL)
+    if (is.null(cd)) "--" else {
+      ev <- sum(cd$outcome == 1)
+      paste0(format(ev, big.mark = ","), " (", sprintf("%.1f%%", (ev / nrow(cd)) * 100), ")")
+    }
+  })
+  
+  output$eda_kpi_nonevents <- renderText({
+    cd <- tryCatch(clean_data(), error = function(e) NULL)
+    if (is.null(cd)) "--" else {
+      nev <- sum(cd$outcome == 0)
+      paste0(format(nev, big.mark = ","), " (", sprintf("%.1f%%", (nev / nrow(cd)) * 100), ")")
+    }
+  })
+  
+  output$eda_kpi_median <- renderText({
+    cd <- tryCatch(clean_data(), error = function(e) NULL)
+    if (is.null(cd)) "--" else {
+      d <- if (!is.null(input$digits)) input$digits else 3
+      q <- stats::quantile(cd$predicted_prob, c(0.25, 0.5, 0.75), na.rm = TRUE)
+      paste0(round(q[2], d), " [", round(q[1], d), "-", round(q[3], d), "]")
+    }
+  })
+  
+  output$eda_kpi_q99 <- renderText({
+    cd <- tryCatch(clean_data(), error = function(e) NULL)
+    if (is.null(cd)) "--" else {
+      d <- if (!is.null(input$digits)) input$digits else 3
+      round(stats::quantile(cd$predicted_prob, 0.99, na.rm = TRUE), d)
+    }
+  })
+  
+  output$plot_eda_outcome <- renderPlot({
+    cd <- tryCatch(clean_data(), error = function(e) NULL)
+    req(cd)
+    pri <- if (!is.null(input$col_primary)) input$col_primary else DEFAULT_PRIMARY
+    sec <- if (!is.null(input$col_secondary)) input$col_secondary else DEFAULT_SECONDARY
+    fs <- current_font_size()
+    
+    df_out <- data.frame(outcome = factor(cd$outcome, levels = c(0, 1), labels = c("No event (0)", "Event (1)"))) |>
+      count(outcome) |>
+      mutate(pct = n / sum(n))
+    
+    ggplot(df_out, aes(x = outcome, y = n, fill = outcome)) +
+      geom_col(width = 0.45, alpha = 0.85, show.legend = FALSE) +
+      geom_text(aes(label = sprintf("%s\n(%.1f%%)", format(n, big.mark = ","), pct * 100)),
+                vjust = -0.3, size = round(fs * 0.28, 1), fontface = "bold") +
+      scale_fill_manual(values = c(pri, sec)) +
+      scale_y_continuous(labels = scales::label_comma(), expand = expansion(mult = c(0, 0.2))) +
+      labs(x = NULL, y = "Participant count") +
+      theme_classic(base_size = fs)
+  })
+  
+  output$plot_eda_risk <- renderPlot({
+    cd <- tryCatch(clean_data(), error = function(e) NULL)
+    req(cd)
+    pri <- if (!is.null(input$col_primary)) input$col_primary else DEFAULT_PRIMARY
+    fs <- current_font_size()
+    
+    p_vec <- cd$predicted_prob
+    p_q99 <- as.numeric(stats::quantile(p_vec, 0.99, na.rm = TRUE))
+    p_mean <- mean(p_vec, na.rm = TRUE)
+    
+    ggplot(data.frame(prob = p_vec), aes(x = prob)) +
+      geom_histogram(bins = 35, fill = pri, alpha = 0.65, colour = "white") +
+      geom_vline(xintercept = p_mean, linetype = "dotted", color = "#1E293B", linewidth = 1.0) +
+      geom_vline(xintercept = p_q99, linetype = "dashed", color = "#DC2626", linewidth = 1.0) +
+      annotate("text", x = p_mean, y = Inf, label = paste0(" Mean: ", round(p_mean, 3)),
+               vjust = 2.2, hjust = -0.05, color = "#1E293B", fontface = "bold", size = round(fs * 0.26, 1)) +
+      annotate("text", x = p_q99, y = Inf, label = paste0(" 99th pct: ", round(p_q99, 3)),
+               vjust = 3.8, hjust = -0.05, color = "#DC2626", fontface = "bold", size = round(fs * 0.26, 1)) +
+      scale_x_continuous(labels = scales::label_percent()) +
+      scale_y_continuous(labels = scales::label_comma(), expand = expansion(mult = c(0, 0.15))) +
+      labs(x = "Estimated risk", y = "Count") +
+      theme_classic(base_size = fs)
+  })
+  
+  output$eda_table_gt <- render_gt({
+    df <- loaded_data()
+    req(df)
+    
+    preview_df <- head(df, 100)
+    
+    gt(preview_df) |>
+      opt_interactive(
+        use_pagination = TRUE,
+        page_size_default = 10,
+        use_search = TRUE,
+        use_sorting = TRUE
+      ) |>
+      tab_options(
+        table.font.size = px(13)
+      )
   })
   
   # Core performance calculations reactive
@@ -1134,7 +1295,7 @@ server <- function(input, output, session) {
     
     cal_df <- data.frame(
       category = "Calibration",
-      measure = c("Calibration-in-the-large", "Calibration slope", "O/E ratio"),
+      measure = c("Calibration intercept (CAL INT)", "Calibration slope", "O/E ratio"),
       estimate = c(res$citl_est, res$slope_est, res$oe_ratio),
       lower_95 = c(res$citl_ci[1], res$slope_ci[1], res$oe_ci[1]),
       upper_95 = c(res$citl_ci[2], res$slope_ci[2], res$oe_ci[2])
@@ -1195,11 +1356,33 @@ server <- function(input, output, session) {
   # Plot Generators
   # ----------------------------------------------------------------------------
   
+  current_plot_format <- reactive({
+    if (!is.null(input$plot_format) && nzchar(input$plot_format)) {
+      tolower(input$plot_format)
+    } else {
+      "png"
+    }
+  })
+  
+  current_font_size <- reactive({
+    if (!is.null(input$plot_font_size) && is.numeric(input$plot_font_size)) {
+      input$plot_font_size
+    } else {
+      13
+    }
+  })
+  
+  observe({
+    fmt <- toupper(current_plot_format())
+    session$sendCustomMessage("update_plot_dl_labels", fmt)
+  })
+  
   # Plot: Mirrored Risk Count Histogram
   plot_risk_hist_reactive <- reactive({
     data <- clean_data()
     pri <- if (!is.null(input$col_primary)) input$col_primary else DEFAULT_PRIMARY
     sec <- if (!is.null(input$col_secondary)) input$col_secondary else DEFAULT_SECONDARY
+    fs <- current_font_size()
     
     hist_data <- data |>
       mutate(
@@ -1234,7 +1417,7 @@ server <- function(input, output, session) {
         fill = "Observed outcome",
         colour = "Observed outcome"
       ) +
-      theme_classic(base_size = 13) +
+      theme_classic(base_size = fs) +
       scale_color_manual(values = c(pri, sec)) +
       scale_fill_manual(values = c(pri, sec)) +
       theme(legend.position = "top")
@@ -1245,31 +1428,31 @@ server <- function(input, output, session) {
   })
   
   output$dl_plot_hist <- downloadHandler(
-    filename = function() "risk_distribution_histogram.png",
+    filename = function() paste0("risk_distribution_histogram.", current_plot_format()),
     content = function(file) {
-      ggsave(file, plot = plot_risk_hist_reactive(), width = 8, height = 5, dpi = 300)
+      save_plot_custom(file, plot = plot_risk_hist_reactive(), width = 8, height = 5, format = current_plot_format())
     }
   )
   
-  # Plot: Violin Plot with Individual Data
+  # Plot: Violin Distribution Plot
   plot_risk_violin_reactive <- reactive({
     data <- clean_data()
     pri <- if (!is.null(input$col_primary)) input$col_primary else DEFAULT_PRIMARY
     sec <- if (!is.null(input$col_secondary)) input$col_secondary else DEFAULT_SECONDARY
+    fs <- current_font_size()
     
     v_data <- data |>
       mutate(outcome_group = factor(outcome, levels = c(0, 1), labels = c("No event", "Event")))
     
     ggplot(v_data, aes(outcome_group, predicted_prob, fill = outcome_group)) +
-      geom_violin(trim = FALSE, alpha = 0.45, colour = "grey35") +
-      geom_jitter(width = 0.12, height = 0, alpha = 0.35, size = 1.0, colour = "black") +
+      geom_violin(trim = FALSE, alpha = 0.65, colour = "grey25") +
       scale_y_continuous(limits = c(0, 1), labels = scales::label_percent()) +
       labs(
         x = "Observed outcome",
         y = "Estimated risk",
         fill = "Observed outcome"
       ) +
-      theme_classic(base_size = 13) +
+      theme_classic(base_size = fs) +
       scale_fill_manual(values = c(pri, sec)) +
       theme(legend.position = "none")
   })
@@ -1279,9 +1462,9 @@ server <- function(input, output, session) {
   })
   
   output$dl_plot_violin <- downloadHandler(
-    filename = function() "risk_distribution_violin.png",
+    filename = function() paste0("risk_distribution_violin.", current_plot_format()),
     content = function(file) {
-      ggsave(file, plot = plot_risk_violin_reactive(), width = 8, height = 5, dpi = 300)
+      save_plot_custom(file, plot = plot_risk_violin_reactive(), width = 8, height = 5, format = current_plot_format())
     }
   )
   
@@ -1290,6 +1473,7 @@ server <- function(input, output, session) {
     data <- clean_data()
     pri <- if (!is.null(input$col_primary)) input$col_primary else DEFAULT_PRIMARY
     sec <- if (!is.null(input$col_secondary)) input$col_secondary else DEFAULT_SECONDARY
+    fs <- current_font_size()
     
     thresholds <- seq(0.01, 0.99, by = 0.01)
     y <- data$outcome
@@ -1316,7 +1500,7 @@ server <- function(input, output, session) {
         colour = "Metric",
         linetype = "Metric"
       ) +
-      theme_classic(base_size = 13) +
+      theme_classic(base_size = fs) +
       scale_color_manual(values = c(pri, sec)) +
       theme(legend.position = "top")
   })
@@ -1326,9 +1510,9 @@ server <- function(input, output, session) {
   })
   
   output$dl_plot_class <- downloadHandler(
-    filename = function() "classification_plot.png",
+    filename = function() paste0("classification_plot.", current_plot_format()),
     content = function(file) {
-      ggsave(file, plot = plot_class_reactive(), width = 8, height = 5, dpi = 300)
+      save_plot_custom(file, plot = plot_class_reactive(), width = 8, height = 5, format = current_plot_format())
     }
   )
   
@@ -1337,6 +1521,7 @@ server <- function(input, output, session) {
     res <- results()
     pri <- if (!is.null(input$col_primary)) input$col_primary else DEFAULT_PRIMARY
     d <- if (!is.null(input$digits)) input$digits else 3
+    fs <- current_font_size()
     
     roc_obj <- res$roc_obj
     roc_df <- data.frame(
@@ -1358,9 +1543,9 @@ server <- function(input, output, session) {
         "label",
         x = 0.65, y = 0.25,
         label = paste0("AUROC = ", round(res$auroc, d), "\n95% CI: [", round(res$auroc_ci[1], d), ", ", round(res$auroc_ci[3], d), "]"),
-        fill = "white", color = "black", size = 4
+        fill = "white", color = "black", size = round(fs * 0.3, 1)
       ) +
-      theme_classic(base_size = 13)
+      theme_classic(base_size = fs)
   })
   
   output$plot_roc_curve <- renderPlot({
@@ -1368,9 +1553,9 @@ server <- function(input, output, session) {
   })
   
   output$dl_plot_roc <- downloadHandler(
-    filename = function() "roc_curve.png",
+    filename = function() paste0("roc_curve.", current_plot_format()),
     content = function(file) {
-      ggsave(file, plot = plot_roc_reactive(), width = 8, height = 5, dpi = 300)
+      save_plot_custom(file, plot = plot_roc_reactive(), width = 8, height = 5, format = current_plot_format())
     }
   )
   
@@ -1387,36 +1572,146 @@ server <- function(input, output, session) {
     )
   })
   
-  # Plot: Flexible Calibration Plot (CalibrationCurves)
+  # Plot: Flexible Calibration Plot (CalibrationCurves) - does NOT regenerate on metrics toggle
   plot_cal_reactive <- reactive({
     data <- clean_data()
     pri <- if (!is.null(input$col_primary)) input$col_primary else DEFAULT_PRIMARY
     smoother <- if (!is.null(input$cal_smoother)) input$cal_smoother else "loess"
+    scale_99 <- if (!is.null(input$cal_scale_99)) input$cal_scale_99 else TRUE
+    fs <- current_font_size()
     
-    # valProbggplot call with dostats=TRUE and size=2.3 as in manuscript
-    cal_res <- CalibrationCurves::valProbggplot(
-      p = data$predicted_prob,
-      y = data$outcome,
-      smooth = smoother,
-      col.smooth = pri,
-      CL.smooth = "fill",
-      logistic.cal = FALSE,
-      dostats = TRUE,
-      size = 2.3,
-      xlab = "Estimated risk",
-      ylab = "Observed proportion"
-    )
-    cal_res$ggPlot + theme(text = element_text(family = "sans"))
+    p_vec <- data$predicted_prob
+    y_vec <- data$outcome
+    
+    if (scale_99) {
+      q99 <- as.numeric(stats::quantile(p_vec, 0.99, na.rm = TRUE))
+      max_val <- min(1, max(0.05, ceiling(q99 * 100) / 100))
+      
+      cal_res <- CalibrationCurves::valProbggplot(
+        p = p_vec,
+        y = y_vec,
+        smooth = smoother,
+        col.smooth = pri,
+        CL.smooth = "fill",
+        logistic.cal = FALSE,
+        xlim = c(-0.02 * max_val, max_val),
+        ylim = c(-0.15 * max_val, max_val),
+        line.bins = -0.05 * max_val,
+        dist.label = 0.01 * max_val,
+        dist.label2 = 0.04 * max_val,
+        length.seg = 0.85 * max_val,
+        dostats = FALSE,
+        xlab = "Estimated risk",
+        ylab = "Observed proportion"
+      )
+    } else {
+      cal_res <- CalibrationCurves::valProbggplot(
+        p = p_vec,
+        y = y_vec,
+        smooth = smoother,
+        col.smooth = pri,
+        CL.smooth = "fill",
+        logistic.cal = FALSE,
+        dostats = FALSE,
+        xlab = "Estimated risk",
+        ylab = "Observed proportion"
+      )
+    }
+    
+    p_cal <- cal_res$ggPlot
+    
+    # Rename 'CL flexible' legend entry to '95% confidence interval'
+    for (i in seq_along(p_cal$scales$scales)) {
+      s <- p_cal$scales$scales[[i]]
+      if ("colour" %in% s$aesthetics && !is.null(s$breaks)) {
+        p_cal$scales$scales[[i]]$labels <- ifelse(
+          s$breaks == "CL flexible",
+          "95% confidence interval",
+          s$breaks
+        )
+      }
+    }
+    
+    p_cal + 
+      theme(
+        text = element_text(family = "sans", size = fs),
+        axis.text = element_text(size = round(fs * 0.88)),
+        axis.title = element_text(size = fs),
+        legend.text = element_text(size = round(fs * 0.85)),
+        legend.title = element_text(size = fs),
+        aspect.ratio = 1
+      )
   })
   
   output$plot_calibration <- renderPlot({
     plot_cal_reactive()
   })
   
+  # Calibration metrics overlay directly on plot (does not regenerate plot)
+  output$cal_metrics_overlay <- renderUI({
+    req(cal_show_metrics())
+    res <- tryCatch(results(), error = function(e) NULL)
+    req(res)
+    d <- if (!is.null(input$digits)) input$digits else 3
+    
+    tags$div(
+      id = "cal_metrics_overlay_box",
+      style = paste0(
+        "position: absolute; ",
+        "top: 18px; left: 68px; ",
+        "background: rgba(255, 255, 255, 0.94); ",
+        "backdrop-filter: blur(4px); ",
+        "-webkit-backdrop-filter: blur(4px); ",
+        "border: 1px solid #cbd5e1; ",
+        "border-radius: 8px; ",
+        "padding: 10px 14px; ",
+        "box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08); ",
+        "z-index: 10; ",
+        "max-width: 310px; ",
+        "font-size: 0.80rem;"
+      ),
+      div(
+        class = "d-flex justify-content-between align-items-center mb-1 pb-1 border-bottom",
+        tags$span(class = "fw-bold text-dark", icon("calculator", class = "text-primary me-1"), " Calibration Metrics"),
+        tags$button(
+          type = "button",
+          class = "btn-close",
+          style = "font-size: 0.65rem; margin-left: 8px;",
+          onclick = "Shiny.setInputValue('btn_toggle_cal_metrics', Math.random());"
+        )
+      ),
+      tags$div(
+        class = "lh-sm",
+        tags$div(class = "text-muted fw-bold text-uppercase mt-1 mb-1", style = "font-size: 0.65rem; letter-spacing: 0.5px;", "Calibration"),
+        tags$div(
+          tags$span(class = "text-muted", "CAL INT: "),
+          tags$strong(round(res$citl_est, d)),
+          tags$span(class = "text-muted small", paste0(" (", round(res$citl_ci[1], d), " to ", round(res$citl_ci[2], d), ")"))
+        ),
+        tags$div(
+          tags$span(class = "text-muted", "Slope: "),
+          tags$strong(round(res$slope_est, d)),
+          tags$span(class = "text-muted small", paste0(" (", round(res$slope_ci[1], d), " to ", round(res$slope_ci[2], d), ")"))
+        ),
+        tags$div(
+          tags$span(class = "text-muted", "O/E ratio: "),
+          tags$strong(round(res$oe_ratio, d)),
+          tags$span(class = "text-muted small", paste0(" (", round(res$oe_ci[1], d), " to ", round(res$oe_ci[2], d), ")"))
+        ),
+        tags$div(class = "text-muted fw-bold text-uppercase mt-2 mb-1", style = "font-size: 0.65rem; letter-spacing: 0.5px;", "Discrimination"),
+        tags$div(
+          tags$span(class = "text-muted", "c-statistic (AUROC): "),
+          tags$strong(round(res$auroc, d)),
+          tags$span(class = "text-muted small", paste0(" (", round(res$auroc_ci[1], d), " to ", round(res$auroc_ci[3], d), ")"))
+        )
+      )
+    )
+  })
+  
   output$dl_plot_cal <- downloadHandler(
-    filename = function() "calibration_plot.png",
+    filename = function() paste0("calibration_plot.", current_plot_format()),
     content = function(file) {
-      ggsave(file, plot = plot_cal_reactive(), width = 8, height = 5.5, dpi = 300)
+      save_plot_custom(file, plot = plot_cal_reactive(), width = 7, height = 7, format = current_plot_format())
     }
   )
   
@@ -1424,10 +1719,11 @@ server <- function(input, output, session) {
   plot_dca_reactive <- reactive({
     res <- results()
     pri <- if (!is.null(input$col_primary)) input$col_primary else DEFAULT_PRIMARY
+    fs <- current_font_size()
     
     p <- plot(res$dca_results, smooth = TRUE) +
       labs(x = "Threshold probability", y = "Net benefit") +
-      theme_classic(base_size = 13) +
+      theme_classic(base_size = fs) +
       scale_color_manual(values = c("#F8766D", "#00BA38", pri))
     p
   })
@@ -1437,9 +1733,9 @@ server <- function(input, output, session) {
   })
   
   output$dl_plot_dca <- downloadHandler(
-    filename = function() "decision_curve.png",
+    filename = function() paste0("decision_curve.", current_plot_format()),
     content = function(file) {
-      ggsave(file, plot = plot_dca_reactive(), width = 8, height = 5, dpi = 300)
+      save_plot_custom(file, plot = plot_dca_reactive(), width = 8, height = 5, format = current_plot_format())
     }
   )
   
@@ -1560,7 +1856,7 @@ server <- function(input, output, session) {
       best_candidate <- candidates[[best_idx]]
       
       comp_df <- data.frame(
-        Measure = c("AUROC (c-statistic)", "Calibration intercept (CITL)", "Calibration slope", "Event rate"),
+        Measure = c("AUROC (c-statistic)", "Calibration intercept (CAL INT)", "Calibration slope", "Event rate"),
         Target_Observed = unname(target_perf),
         Synthetic = unname(best_candidate$perf)
       )
@@ -1636,13 +1932,50 @@ server <- function(input, output, session) {
       gt::gtsave(build_gt_table(), file.path(tables_dir, "performance_results.html"))
       write.csv(dca_full_df(), file.path(tables_dir, "decision_curve_results.csv"), row.names = FALSE)
       
-      # 3. Figures
-      ggsave(file.path(figures_dir, "risk_distribution_histogram.png"), plot = plot_risk_hist_reactive(), width = 8, height = 5, dpi = 300)
-      ggsave(file.path(figures_dir, "risk_distribution_violin.png"), plot = plot_risk_violin_reactive(), width = 8, height = 5, dpi = 300)
-      ggsave(file.path(figures_dir, "classification_plot.png"), plot = plot_class_reactive(), width = 8, height = 5, dpi = 300)
-      ggsave(file.path(figures_dir, "roc_curve.png"), plot = plot_roc_reactive(), width = 8, height = 5, dpi = 300)
-      ggsave(file.path(figures_dir, "calibration_plot.png"), plot = plot_cal_reactive(), width = 8, height = 5.5, dpi = 300)
-      ggsave(file.path(figures_dir, "decision_curve.png"), plot = plot_dca_reactive(), width = 8, height = 5, dpi = 300)
+      # 3. Figures (All formats: PNG, PDF, SVG, TIFF; ROC curve omitted per guidelines)
+      plots_to_save <- list(
+        list(name = "risk_distribution_histogram", plot = plot_risk_hist_reactive(), w = 8, h = 5),
+        list(name = "risk_distribution_violin", plot = plot_risk_violin_reactive(), w = 8, h = 5),
+        list(name = "classification_plot", plot = plot_class_reactive(), w = 8, h = 5),
+        list(name = "calibration_plot", plot = plot_cal_reactive(), w = 7, h = 7),
+        list(name = "decision_curve", plot = plot_dca_reactive(), w = 8, h = 5)
+      )
+      
+      all_formats <- c("png", "pdf", "svg", "tiff")
+      for (fmt_item in all_formats) {
+        ext <- paste0(".", fmt_item)
+        for (p_item in plots_to_save) {
+          save_plot_custom(
+            file.path(figures_dir, paste0(p_item$name, ext)),
+            plot = p_item$plot,
+            width = p_item$w,
+            height = p_item$h,
+            format = fmt_item
+          )
+        }
+      }
+      
+      # 4. Reproduction Script
+      script_lines <- c(
+        "# ==============================================================================",
+        "# Clinical Prediction Model Validation - Reproduction Script",
+        "# ==============================================================================",
+        "suppressPackageStartupMessages({",
+        "  library(pROC)",
+        "  library(CalibrationCurves)",
+        "  library(dcurves)",
+        "  library(ggplot2)",
+        "  library(dplyr)",
+        "})",
+        "",
+        "df <- read.csv('data/validation_predictions_used.csv')",
+        "cat('Cohort sample size:', nrow(df), '\\n')",
+        "cat('Observed events:', sum(df$outcome == 1), sprintf('(%.1f%%)\\n', mean(df$outcome) * 100))",
+        "roc_obj <- roc(df$outcome, df$predicted_prob, quiet = TRUE)",
+        "cat('AUROC:', round(as.numeric(auc(roc_obj)), 4), '\\n')",
+        "cat('Reproducibility validation executed successfully.\\n')"
+      )
+      writeLines(script_lines, file.path(tmpdir, "reproduce_validation.R"))
       
       # Zip directory
       old_wd <- setwd(tmpdir)

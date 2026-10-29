@@ -1,5 +1,5 @@
 ---
-title: "Minimal Template for External Validation of a Binary Clinical Prediction Model"
+title: "Notebook for External Validation of a Binary Clinical Prediction Model"
 author:
   - name: Lasai Barreñada
     orcid: 0000-0001-8020-0210
@@ -22,7 +22,7 @@ params:
   generate_synthetic_data: false
   synthetic_replicates: 100
   synthetic_seed: 20261016
-  run_python: true
+  run_python: false
 format:
   html:
     theme: journal
@@ -32,7 +32,7 @@ format:
     embed-resources: true
     code-tools: true
     code-copy: false
-
+lightbox: auto
 execute:
   echo: true
   warning: false
@@ -46,7 +46,7 @@ This document is a ready-to-use template for externally validating a clinical pr
 
 ### New to Quarto or RStudio? Read this first
 
-- **What is a Quarto (`.qmd`) file?** A Quarto document combines plain-English explanations and runnable statistical code in a single file. When you open `template_validation_workflow.qmd` in **RStudio**, you can either:
+- **What is a Quarto (`.qmd`) file?** A Quarto document combines plain explanations and runnable statistical code in a single file. When you open `template_validation_workflow.qmd` in **RStudio**, you can either:
   1. Click the **Render** button (the blue arrow at the top of the RStudio editor) to run the entire analysis from top to bottom and produce a self-contained web report (`template_validation_workflow.html`), or
   2. Run the analysis step-by-step by clicking the green **"Play" triangle** at the top-right corner of each grey code block.
 - **What is the YAML header?** The block of settings at the very top of this file (lines 1–41, enclosed between two `---` lines) is called the **YAML header**. Think of it as the control panel for the template: you can change the file path to your dataset, the number of decimal places (`digits: 2`), or your clinical decision thresholds (`threshold_min`, `threshold_max`) right there without editing any R or Python code.
@@ -69,7 +69,7 @@ This document is a ready-to-use template for externally validating a clinical pr
 ::: {.callout-important title="What this template does vs. what you must do yourself (TRIPOD+AI compliance)"}
 To adhere to the international **TRIPOD+AI** reporting guideline for external validation studies, please note the division of labour between this template and the investigator:
 
-- **Automated by this template:** Data format verification; sample size adequacy check ($\ge 100$ events and $\ge 100$ non-events); baseline predictor summary table (when predictor columns are included in the CSV); risk distribution plots by outcome; AUROC discrimination; calibration-in-the-large, calibration slope, O/E ratio, and flexible calibration curves; Decision Curve Analysis; a consolidated performance table (@tbl-performance-measures); and optional privacy-preserving synthetic data (`generate_synthetic_data: true`).
+- **Automated by this template:** Data format verification; sample size adequacy check (>= 100 events and >= 100 non-events); baseline predictor summary table (when predictor columns are included in the CSV); risk distribution plots by outcome; AUROC discrimination; calibration-in-the-large, calibration slope, O/E ratio, and flexible calibration curves; Decision Curve Analysis; a consolidated validation panel figure with summary metrics (@fig-validation-panel); an extended performance measures table across discrimination, calibration, overall performance, clinical utility, and classification with 95% confidence intervals (@tbl-performance-measures-extended in the Appendix); and optional privacy-preserving synthetic data (`generate_synthetic_data: true`).
 - **Must be done by the investigator outside this template:**
   1. *Missing data (TRIPOD+AI Item 11):* This template expects complete pairs of observed outcomes and predicted probabilities. If your raw clinical cohort has missing predictor values, report the extent of missingness and perform multiple imputation *before* calculating the predicted probabilities.
   2. *Comparison with the development cohort (TRIPOD+AI Items 16, 20b & 20c):* Compare the eligibility criteria, clinical setting, predictor distributions (@tbl-predictors), and event rate of your validation cohort against those reported in the original model development paper.
@@ -150,6 +150,7 @@ This first step loads the required software packages and imports your validation
 ```{r setup}
 #| code-summary: "Load libraries and read validation dataset"
 #| message: false
+#| cache: false
 
 if (file.exists("renv.lock")) {
   renv::restore(prompt = FALSE)
@@ -1480,6 +1481,169 @@ format_results_table(
   )
 ```
 
+::: {#fig-validation-panel}
+
+```{r}
+#| label: validation-panel-plots
+#| echo: false
+#| fig-width: 9.8
+#| fig-height: 3.6
+#| out-width: "100%"
+#| cache: false
+
+library(ggplot2)
+
+# Panel A: Risk Distribution (Violin plot)
+panel_a <- ggplot(risk_distribution_data, aes(outcome_group, predicted_prob, fill = outcome_group)) +
+  geom_violin(trim = FALSE, alpha = 0.65, colour = "grey25") +
+  scale_y_continuous(labels = scales::label_percent()) +
+  labs(
+    title = "A. Distribution of Estimated Risks",
+    x = "Observed outcome",
+    y = "Estimated risk"
+  ) +
+  theme_classic() +
+  scale_fill_manual(values = c(primary_color, secondary_color)) +
+  theme(
+    plot.title = element_text(size = 10.5, face = "bold", hjust = 0),
+    axis.title = element_text(size = 9),
+    axis.text = element_text(size = 8),
+    legend.position = "none"
+  )
+
+# Panel B: Flexible calibration curve (RCS with upper-left legend)
+cal_panel_obj <- CalibrationCurves::valProbggplot(
+  p = validation_data$predicted_prob,
+  y = validation_data$outcome,
+  smooth = "rcs",
+  col.smooth = primary_color,
+  CL.smooth = "fill",
+  logistic.cal = FALSE,
+  dostats = FALSE,
+  size = 1.9,
+  lwd.smooth = 0.65,
+  lwd.ideal = 0.65,
+  xlab = "Estimated risk",
+  ylab = "Observed proportion"
+)
+
+p_cal <- cal_panel_obj$ggPlot
+for (i in seq_along(p_cal$layers)) {
+  if (inherits(p_cal$layers[[i]]$geom, "GeomLine")) {
+    if (!is.null(p_cal$layers[[i]]$aes_params$linewidth) && p_cal$layers[[i]]$aes_params$linewidth >= 1) {
+      p_cal$layers[[i]]$aes_params$linewidth <- 0.65
+    }
+  }
+}
+
+p_cal <- p_cal +
+  scale_color_manual(
+    name = NULL,
+    values = c(
+      "Ideal" = "red",
+      "Flexible calibration (RCS)" = primary_color,
+      "CL flexible" = primary_color
+    ),
+    breaks = c("Ideal", "Flexible calibration (RCS)", "CL flexible"),
+    labels = c(
+      "Ideal" = "Ideal",
+      "Flexible calibration (RCS)" = "Flexible calibration (RCS)",
+      "CL flexible" = "95% CI"
+    )
+  ) +
+  guides(
+    colour = guide_legend(
+      title = NULL,
+      override.aes = list(
+        linetype = c(1, 1, 2),
+        linewidth = c(0.65, 0.65, 0.65)
+      )
+    )
+  )
+
+panel_b <- p_cal +
+  labs(title = "B. Flexible Calibration Curve (RCS)") +
+  theme(
+    plot.title = element_text(size = 10.5, face = "bold", hjust = 0),
+    axis.title = element_text(size = 9),
+    axis.text = element_text(size = 8),
+    legend.position = c(0.40, 0.82),
+    legend.text = element_text(size = 6.8),
+    legend.key.size = unit(0.35, "cm"),
+    legend.key.height = unit(0.32, "cm"),
+    legend.margin = margin(t = 2, r = 3, b = 2, l = 3),
+    legend.background = element_rect(fill = alpha("white", 0.8), color = NA)
+  )
+
+# Panel C: Decision curve analysis
+panel_c <- p_decision_curve +
+  labs(
+    title = "C. Decision Curve Analysis",
+    x = "Threshold probability",
+    y = "Net benefit"
+  ) +
+  scale_color_manual(
+    values = c("#F8766D", "#00BA38", primary_color),
+    labels = c("Treat All", "Treat None", "Model")
+  ) +
+  theme(
+    plot.title = element_text(size = 10.5, face = "bold", hjust = 0),
+    axis.title = element_text(size = 9),
+    axis.text = element_text(size = 8),
+    legend.position = c(0.70, 0.72),
+    legend.text = element_text(size = 7.5),
+    legend.background = element_rect(fill = alpha("white", 0.8), color = NA)
+  )
+
+# Assemble 3-panel validation row
+validation_panel <- gridExtra::arrangeGrob(
+  panel_a,
+  panel_b,
+  panel_c,
+  ncol = 3,
+  nrow = 1
+)
+
+ggsave(
+  file.path(figures_dir, "validation_panel.png"),
+  plot = validation_panel,
+  width = 9.8,
+  height = 3.6,
+  dpi = 300
+)
+ggsave(
+  file.path(figures_dir, "validation_panel.pdf"),
+  plot = validation_panel,
+  width = 9.8,
+  height = 3.6
+)
+
+grid::grid.draw(validation_panel)
+```
+
+```{r}
+#| label: validation-panel-table
+#| echo: false
+#| cache: false
+
+nb_10_est <- dca_summary$net_benefit[round(dca_summary$threshold, 2) == 0.10][1]
+
+tbl_validation_summary <- data.frame(
+  `Validation Metric` = c("AUROC (c-statistic)", "Net Benefit (at 10% threshold)"),
+  Estimate = c(sprintf("%.2f", auroc), sprintf("%.3f", nb_10_est)),
+  `95% CI` = c(sprintf("[%.2f, %.2f]", auroc_ci[1], auroc_ci[3]), "—"),
+  check.names = FALSE
+)
+
+knitr::kable(tbl_validation_summary, booktabs = TRUE)
+```
+
+Consolidated external validation panel integrating (A) distribution of estimated risks by observed outcome, (B) flexible calibration curve with 95% confidence interval, (C) decision curve analysis across decision thresholds, and key performance metrics summary table (below).
+:::
+
+Full quantitative estimates with analytical and bootstrap confidence intervals across all primary and secondary evaluation domains are detailed in @tbl-performance-measures-extended in the Appendix.
+
+
 ### Python
 
 ```{python}
@@ -1526,6 +1690,78 @@ format_results_table(
     caption="Summary of key model performance measures across discrimination, calibration, and clinical utility",
 )
 ```
+
+```{python}
+#| label: fig-validation-panel-py
+#| fig-cap: "Consolidated external validation panel integrating (A) distribution of estimated risks by observed outcome, (B) flexible calibration curve with 95% confidence interval, and (C) decision curve analysis across decision thresholds."
+#| code-summary: "Generate consolidated 3-panel validation figure in Python"
+#| eval: !expr params$run_python
+#| cache: false
+
+fig, axes = plt.subplots(1, 3, figsize=(15, 4.5))
+
+# Panel A: Risk Distribution
+violins = axes[0].violinplot(risk_by_group, positions=[1, 2], showextrema=False)
+for body, (_, _, color) in zip(violins["bodies"], outcome_groups):
+    body.set(facecolor=color, edgecolor="#404040", alpha=0.65)
+axes[0].yaxis.set_major_formatter(PercentFormatter(1))
+axes[0].set(
+    xticks=[1, 2],
+    xticklabels=[label for _, label, _ in outcome_groups],
+    ylim=(0, 1),
+    xlabel="Observed outcome",
+    ylabel="Estimated risk",
+    title="A. Distribution of Estimated Risks",
+)
+
+# Panel B: Flexible Calibration Curve
+axes[1].plot([0, 1], [0, 1], color="red", linestyle="-", linewidth=0.8, label="Ideal")
+axes[1].fill_between(
+    calibration_grid,
+    expit(rcs_linear_predictor - 1.96 * rcs_se),
+    expit(rcs_linear_predictor + 1.96 * rcs_se),
+    color=primary_color,
+    alpha=0.2,
+    label="95% CI",
+)
+axes[1].plot(
+    calibration_grid,
+    expit(rcs_linear_predictor),
+    color=primary_color,
+    linewidth=1.2,
+    label="Flexible calibration (RCS)",
+)
+axes[1].set(
+    xlim=(0, 1),
+    ylim=(0, 1),
+    xlabel="Estimated risk",
+    ylabel="Observed proportion",
+    title="B. Flexible Calibration Curve (RCS)",
+)
+axes[1].legend(loc="upper left", framealpha=0.8, fontsize=8)
+
+# Panel C: Decision Curve Analysis
+for col, lbl, clr in [
+    ("treat_all", "Treat All", "#F8766D"),
+    ("treat_none", "Treat None", "#00BA38"),
+    ("model", "Model", primary_color),
+]:
+    axes[2].plot(thresholds, decision_curve[col], color=clr, label=lbl)
+max_nb = decision_curve[["model", "treat_all"]].to_numpy().max()
+axes[2].set(
+    ylim=(-0.05 * max_nb, max_nb),
+    xlabel="Threshold probability",
+    ylabel="Net benefit",
+    title="C. Decision Curve Analysis",
+)
+axes[2].legend(loc="upper right", framealpha=0.8, fontsize=8)
+
+plt.tight_layout()
+fig.savefig(figures_dir / "validation_panel.png", dpi=300)
+fig.savefig(figures_dir / "validation_panel.pdf")
+plt.show()
+```
+
 
 :::
 
@@ -1718,11 +1954,11 @@ bundle_dir <- "validation_reproducible"
 unlink(bundle_dir, recursive = TRUE)
 figure_files <- c(
   "risk_distribution.png", "risk_distribution_violin.png",
-  "calibration.png", "calibration2.png", "decision_curve.png"
+  "calibration.png", "calibration2.png", "decision_curve.png", "validation_panel.png"
 )
 table_files <- c(
   "cohort_summary.csv", "cohort_summary.html",
-  "performance_results.csv", "performance_results.html",
+  "performance_results.csv", "performance_results.html", "performance_results_extended.csv", "performance_results_extended.html",
   "discrimination_results.csv",
   "calibration_results.csv",
   "decision_curve_results.csv"
@@ -1754,6 +1990,7 @@ bundle_files <- c(
 for (target in names(bundle_files)) {
   src <- bundle_files[[target]]
   if (!file.exists(src)) {
+    if (grepl("extended", src)) next
     stop(paste("Required bundle file does not exist:", src))
   }
   dir.create(
@@ -1829,6 +2066,315 @@ for item in [f"{bundle_dir}/"] + tree_lines(bundle_dir):
 :::
 
 ## Appendix {.appendix}
+
+### Extended performance measures (Van Calster et al., 2025)
+
+To provide a comprehensive evaluation adhering to recent methodological guidance [@vancalsterEvaluationPerformanceMeasures2025a], @tbl-performance-measures-extended reports performance measures across all five evaluation domains: discrimination, calibration (intercept, slope, O/E ratio, and moderate calibration indices), overall performance (Brier score, log-likelihood, and pseudo R-squared statistics), clinical utility, and descriptive classification at the 10% risk threshold. Core measures recommended for primary reporting are highlighted as Essential.
+
+::: {.panel-tabset group="language"}
+
+### R
+
+```{r}
+#| label: tbl-performance-measures-extended
+#| tbl-cap: "Extended performance measures across evaluation domains according to Van Calster et al. (2025)"
+#| code-summary: "Calculate and generate extended performance measures table with 95% confidence intervals"
+#| cache: false
+
+# 1. Point estimates for moderate calibration (rms::lrm)
+val_rcs_fit <- rms::lrm(outcome ~ rms::rcs(logit_prediction, 5), data = validation_data, x = TRUE, y = TRUE)
+p_cal_rcs <- predict(val_rcs_fit, type = "fitted")
+ici_est <- mean(abs(validation_data$predicted_prob - p_cal_rcs))
+emax_est <- max(abs(validation_data$predicted_prob - p_cal_rcs))
+e90_est <- as.numeric(quantile(abs(validation_data$predicted_prob - p_cal_rcs), 0.90))
+
+# ECI (ratio to null model variance)
+n_val <- nrow(validation_data)
+prev_val <- mean(validation_data$outcome)
+eci_est <- mean((validation_data$predicted_prob - p_cal_rcs)^2) / mean((validation_data$predicted_prob - prev_val)^2)
+
+# ECE (10 equal-frequency risk deciles)
+decile_bins <- cut(
+  validation_data$predicted_prob,
+  breaks = quantile(validation_data$predicted_prob, probs = seq(0, 1, 0.1)),
+  include.lowest = TRUE
+)
+ece_est <- sum(tapply(seq_len(n_val), decile_bins, function(idx) {
+  length(idx) / n_val * abs(mean(validation_data$predicted_prob[idx]) - mean(validation_data$outcome[idx]))
+}))
+
+# 2. Point estimates for overall performance
+ll_model_est <- sum(
+  validation_data$outcome * log(validation_data$predicted_prob) +
+  (1 - validation_data$outcome) * log(1 - validation_data$predicted_prob)
+)
+ll_null_est <- sum(
+  validation_data$outcome * log(prev_val) +
+  (1 - validation_data$outcome) * log(1 - prev_val)
+)
+log_loss_est <- -ll_model_est / n_val
+brier_est <- mean((validation_data$predicted_prob - validation_data$outcome)^2)
+brier_null_est <- prev_val * (1 - prev_val)
+brier_scaled_est <- 1 - (brier_est / brier_null_est)
+r2_mcfadden_est <- 1 - (ll_model_est / ll_null_est)
+r2_coxsnell_est <- 1 - exp((2 / n_val) * (ll_null_est - ll_model_est))
+max_coxsnell <- 1 - exp((2 / n_val) * ll_null_est)
+r2_nagelkerke_est <- r2_coxsnell_est / max_coxsnell
+
+# 3. Point estimates for clinical utility & descriptive classification (t = 0.10)
+t_eval <- 0.10
+c_fn <- 1 - t_eval
+c_fp <- t_eval
+tp_10 <- sum(validation_data$predicted_prob >= t_eval & validation_data$outcome == 1)
+fp_10 <- sum(validation_data$predicted_prob >= t_eval & validation_data$outcome == 0)
+fn_10 <- sum(validation_data$predicted_prob < t_eval & validation_data$outcome == 1)
+tn_10 <- sum(validation_data$predicted_prob < t_eval & validation_data$outcome == 0)
+
+nb_10 <- (tp_10 / n_val) - (fp_10 / n_val) * (t_eval / (1 - t_eval))
+snb_10 <- nb_10 / prev_val
+ec_10 <- (fn_10 / n_val) * c_fn + (fp_10 / n_val) * c_fp
+
+sens_10 <- tp_10 / (tp_10 + fn_10)
+spec_10 <- tn_10 / (tn_10 + fp_10)
+ppv_10 <- tp_10 / (tp_10 + fp_10)
+npv_10 <- tn_10 / (tn_10 + fn_10)
+
+# 4. Calculate 95% Confidence Intervals for all methods via bootstrap
+rcs_basis_mat <- cbind(1, rms::rcs(validation_data$logit_prediction, 5))
+y_vec <- validation_data$outcome
+p_vec <- validation_data$predicted_prob
+lp_vec <- validation_data$logit_prediction
+B_reps <- 200
+set.seed(20261029)
+
+boot_mat <- matrix(NA, nrow = B_reps, ncol = 19)
+colnames(boot_mat) <- c(
+  "ici", "emax", "e90", "eci", "ece",
+  "brier", "bss", "ll", "logloss", "mfr2", "csr2", "nr2",
+  "nb10", "snb10", "ec10",
+  "sens10", "spec10", "ppv10", "npv10"
+)
+
+for (b in seq_len(B_reps)) {
+  b_idx <- sample.int(n_val, replace = TRUE)
+  yb <- y_vec[b_idx]
+  pb <- p_vec[b_idx]
+  Xb <- rcs_basis_mat[b_idx, ]
+  prev_b <- mean(yb)
+  
+  # Calibration curve via fast glm.fit
+  b_fit <- glm.fit(Xb, yb, family = binomial())
+  pb_cal <- plogis(Xb %*% b_fit$coefficients)
+  diff_b <- abs(pb - pb_cal)
+  ici_b <- mean(diff_b)
+  emax_b <- max(diff_b)
+  e90_b <- as.numeric(quantile(diff_b, 0.90))
+  eci_b <- mean((pb - pb_cal)^2) / mean((pb - prev_b)^2)
+  
+  bins_b <- cut(pb, breaks = quantile(pb, probs = seq(0, 1, 0.1)), include.lowest = TRUE)
+  ece_b <- sum(tapply(seq_len(n_val), bins_b, function(i) {
+    length(i) / n_val * abs(mean(pb[i]) - mean(yb[i]))
+  }))
+  
+  # Overall performance
+  ll_b <- sum(yb * log(pb) + (1 - yb) * log(1 - pb))
+  ll0_b <- sum(yb * log(prev_b) + (1 - yb) * log(1 - prev_b))
+  logloss_b <- -ll_b / n_val
+  brier_b <- mean((pb - yb)^2)
+  bss_b <- 1 - (brier_b / (prev_b * (1 - prev_b)))
+  mfr2_b <- 1 - (ll_b / ll0_b)
+  csr2_b <- 1 - exp((2 / n_val) * (ll0_b - ll_b))
+  nr2_b <- csr2_b / (1 - exp((2 / n_val) * ll0_b))
+  
+  # Clinical utility & classification
+  tp_b <- sum(pb >= t_eval & yb == 1)
+  fp_b <- sum(pb >= t_eval & yb == 0)
+  fn_b <- sum(pb < t_eval & yb == 1)
+  tn_b <- sum(pb < t_eval & yb == 0)
+  
+  nb_b <- (tp_b / n_val) - (fp_b / n_val) * (t_eval / (1 - t_eval))
+  snb_b <- nb_b / prev_b
+  ec_b <- (fn_b / n_val) * c_fn + (fp_b / n_val) * c_fp
+  sens_b <- tp_b / (tp_b + fn_b)
+  spec_b <- tn_b / (tn_b + fp_b)
+  ppv_b <- tp_b / (tp_b + fp_b)
+  npv_b <- tn_b / (tn_b + fn_b)
+  
+  boot_mat[b, ] <- c(
+    ici_b, emax_b, e90_b, eci_b, ece_b,
+    brier_b, bss_b, ll_b, logloss_b, mfr2_b, csr2_b, nr2_b,
+    nb_b, snb_b, ec_b,
+    sens_b, spec_b, ppv_b, npv_b
+  )
+}
+
+boot_ci_all <- apply(boot_mat, 2, quantile, probs = c(0.025, 0.975), na.rm = TRUE)
+
+fmt_val <- function(x, d = digits) {
+  if (is.na(x)) return("-")
+  sprintf(paste0("%.", d, "f"), x)
+}
+
+fmt_ci_val <- function(l, u, d = digits) {
+  if (is.na(l) || is.na(u)) return("-")
+  paste0("[", fmt_val(l, d), ", ", fmt_val(u, d), "]")
+}
+
+performance_results_extended <- dplyr::tribble(
+  ~category, ~measure, ~estimate, ~ci_95, ~target_value,
+  # Discrimination
+  "Discrimination", "AUROC / concordance (c) statistic", fmt_val(auroc), fmt_ci_val(auroc_ci[1], auroc_ci[3]), "1.00",
+  
+  # Calibration
+  "Calibration", "Observed-to-Expected (O/E) ratio", fmt_val(oe_ratio), fmt_ci_val(oe_ci[1], oe_ci[2]), "1.00",
+  "Calibration", "Calibration intercept (CAL INT)", fmt_val(citl_est), fmt_ci_val(citl_ci[1], citl_ci[2]), "0.00",
+  "Calibration", "Calibration slope", fmt_val(slope_est), fmt_ci_val(slope_ci[1], slope_ci[2]), "1.00",
+  "Calibration", "Integrated Calibration Index (ICI / Eavg)", fmt_val(ici_est), fmt_ci_val(boot_ci_all["2.5%", "ici"], boot_ci_all["97.5%", "ici"]), "0.00",
+  "Calibration", "Emax (Maximum calibration error)", fmt_val(emax_est), fmt_ci_val(boot_ci_all["2.5%", "emax"], boot_ci_all["97.5%", "emax"]), "0.00",
+  "Calibration", "E90 (90th percentile calibration error)", fmt_val(e90_est), fmt_ci_val(boot_ci_all["2.5%", "e90"], boot_ci_all["97.5%", "e90"]), "0.00",
+  "Calibration", "Estimated Calibration Index (ECI)", fmt_val(eci_est), fmt_ci_val(boot_ci_all["2.5%", "eci"], boot_ci_all["97.5%", "eci"]), "0.00",
+  "Calibration", "Expected Calibration Error (ECE, 10 deciles)", fmt_val(ece_est), fmt_ci_val(boot_ci_all["2.5%", "ece"], boot_ci_all["97.5%", "ece"]), "0.00",
+  
+  # Overall performance
+  "Overall performance", "Brier score", fmt_val(brier_est), fmt_ci_val(boot_ci_all["2.5%", "brier"], boot_ci_all["97.5%", "brier"]), "0.00",
+  "Overall performance", "Scaled Brier score (IPA / BSS)", fmt_val(brier_scaled_est), fmt_ci_val(boot_ci_all["2.5%", "bss"], boot_ci_all["97.5%", "bss"]), "1.00",
+  "Overall performance", "Log-likelihood", fmt_val(ll_model_est, 1), fmt_ci_val(boot_ci_all["2.5%", "ll"], boot_ci_all["97.5%", "ll"], d = 1), "0.0",
+  "Overall performance", "Log loss / cross-entropy", fmt_val(log_loss_est), fmt_ci_val(boot_ci_all["2.5%", "logloss"], boot_ci_all["97.5%", "logloss"]), "0.00",
+  "Overall performance", "McFadden R-squared", fmt_val(r2_mcfadden_est), fmt_ci_val(boot_ci_all["2.5%", "mfr2"], boot_ci_all["97.5%", "mfr2"]), "1.00",
+  "Overall performance", "Cox-Snell R-squared", fmt_val(r2_coxsnell_est), fmt_ci_val(boot_ci_all["2.5%", "csr2"], boot_ci_all["97.5%", "csr2"]), "< 1.00",
+  "Overall performance", "Nagelkerke R-squared", fmt_val(r2_nagelkerke_est), fmt_ci_val(boot_ci_all["2.5%", "nr2"], boot_ci_all["97.5%", "nr2"]), "1.00",
+  
+  # Clinical utility (single threshold t = 10%)
+  "Clinical utility", "Net benefit (threshold = 10%)", fmt_val(nb_10), fmt_ci_val(boot_ci_all["2.5%", "nb10"], boot_ci_all["97.5%", "nb10"]), fmt_val(prev_val),
+  "Clinical utility", "Standardized net benefit (threshold = 10%)", fmt_val(snb_10), fmt_ci_val(boot_ci_all["2.5%", "snb10"], boot_ci_all["97.5%", "snb10"]), "1.00",
+  "Clinical utility", "Expected cost (threshold = 10%, cost 9:1)", fmt_val(ec_10), fmt_ci_val(boot_ci_all["2.5%", "ec10"], boot_ci_all["97.5%", "ec10"]), "0.00",
+  
+  # Classification (descriptive paired, single threshold t = 10%)
+  "Classification (descriptive pairs)", "Sensitivity & Specificity (threshold = 10%)", paste0(fmt_val(sens_10), " & ", fmt_val(spec_10)), paste0(fmt_ci_val(boot_ci_all["2.5%", "sens10"], boot_ci_all["97.5%", "sens10"]), " & ", fmt_ci_val(boot_ci_all["2.5%", "spec10"], boot_ci_all["97.5%", "spec10"])), "1.00 & 1.00",
+  "Classification (descriptive pairs)", "PPV & NPV (threshold = 10%)", paste0(fmt_val(ppv_10), " & ", fmt_val(npv_10)), paste0(fmt_ci_val(boot_ci_all["2.5%", "ppv10"], boot_ci_all["97.5%", "ppv10"]), " & ", fmt_ci_val(boot_ci_all["2.5%", "npv10"], boot_ci_all["97.5%", "npv10"])), "1.00 & 1.00"
+)
+
+write.csv(
+  performance_results_extended,
+  file.path(tables_dir, "performance_results_extended.csv"),
+  row.names = FALSE
+)
+
+tbl_extended_gt <- gt(performance_results_extended, groupname_col = "category") |> 
+  sub_missing(missing_text = "-") |> 
+  opt_row_striping() |> 
+  tab_options(
+    table.font.size = px(12),
+    table.border.top.width = px(2),
+    table.border.top.color = "#1f4e5f",
+    table.border.bottom.width = px(2),
+    table.border.bottom.color = "#1f4e5f",
+    row_group.font.weight = "bold",
+    row_group.background.color = "#f4f7f8"
+  ) |> 
+  cols_label(
+    measure = "Performance Measure",
+    estimate = "Estimate",
+    ci_95 = "95% CI",
+    target_value = "Ideal Target"
+  ) |> 
+  tab_style(
+    style = list(
+      cell_fill(color = "#e8f4f8"),
+      cell_text(weight = "bold")
+    ),
+    locations = cells_body(
+      rows = measure %in% c(
+        "AUROC / concordance (c) statistic",
+        "Observed-to-Expected (O/E) ratio",
+        "Net benefit (threshold = 10%)"
+      )
+    )
+  ) |> 
+  tab_source_note(
+    source_note = gt::md(
+      "**Highlighted in blue (Essential):** Core validation measures recommended for primary reporting in clinical prediction model evaluations (Van Calster et al., 2025). Note: 95% confidence intervals are calculated using analytical methods (DeLong for AUROC, Poisson log for O/E ratio, Wald for calibration intercept and slope) and percentile bootstrap (200 resamples) for moderate calibration, overall performance, clinical utility, and descriptive classification measures."
+    )
+  )
+gt::gtsave(tbl_extended_gt, file.path(tables_dir, "performance_results_extended.html"))
+if (dir.exists(bundle_dir)) {
+  file.copy(file.path(tables_dir, "performance_results_extended.csv"), file.path(bundle_dir, "tables", "performance_results_extended.csv"), overwrite = TRUE)
+  file.copy(file.path(tables_dir, "performance_results_extended.html"), file.path(bundle_dir, "tables", "performance_results_extended.html"), overwrite = TRUE)
+}
+tbl_extended_gt
+```
+
+### Python
+
+```{python}
+#| label: tbl-performance-measures-extended-py
+#| code-summary: "Generate extended performance measures table in Python"
+#| eval: !expr params$run_python
+#| cache: false
+
+prev_val = validation_data["outcome"].mean()
+n_val = len(validation_data)
+y_arr = validation_data["outcome"].to_numpy()
+p_arr = validation_data["predicted_prob"].to_numpy()
+
+brier_val = np.mean((p_arr - y_arr) ** 2)
+brier_null = prev_val * (1 - prev_val)
+bss_val = 1 - (brier_val / brier_null)
+
+eps = 1e-15
+p_clipped = np.clip(p_arr, eps, 1 - eps)
+ll_model = np.sum(y_arr * np.log(p_clipped) + (1 - y_arr) * np.log(1 - p_clipped))
+ll_null = np.sum(y_arr * np.log(prev_val) + (1 - y_arr) * np.log(1 - prev_val))
+log_loss_val = -ll_model / n_val
+r2_mcfadden = 1 - (ll_model / ll_null)
+r2_coxsnell = 1 - np.exp((2 / n_val) * (ll_null - ll_model))
+max_cs = 1 - np.exp((2 / n_val) * ll_null)
+r2_nagelkerke = r2_coxsnell / max_cs
+
+t_eval = 0.10
+tp_10 = int(np.sum((p_arr >= t_eval) & (y_arr == 1)))
+fp_10 = int(np.sum((p_arr >= t_eval) & (y_arr == 0)))
+fn_10 = int(np.sum((p_arr < t_eval) & (y_arr == 1)))
+tn_10 = int(np.sum((p_arr < t_eval) & (y_arr == 0)))
+
+nb_10_val = (tp_10 / n_val) - (fp_10 / n_val) * (t_eval / (1 - t_eval))
+snb_10_val = nb_10_val / prev_val
+ec_10_val = (fn_10 / n_val) * (1 - t_eval) + (fp_10 / n_val) * t_eval
+sens_10 = tp_10 / (tp_10 + fn_10) if (tp_10 + fn_10) > 0 else np.nan
+spec_10 = tn_10 / (tn_10 + fp_10) if (tn_10 + fp_10) > 0 else np.nan
+ppv_10 = tp_10 / (tp_10 + fp_10) if (tp_10 + fp_10) > 0 else np.nan
+npv_10 = tn_10 / (tn_10 + fn_10) if (tn_10 + fn_10) > 0 else np.nan
+
+extended_rows = [
+    {"category": "Discrimination", "measure": "AUROC / concordance (c) statistic", "estimate": f"{auroc:.2f}", "ci_95": f"[{auroc_ci[0]:.2f}, {auroc_ci[1]:.2f}]", "target_value": "1.00"},
+    {"category": "Calibration", "measure": "Observed-to-Expected (O/E) ratio", "estimate": f"{oe_ratio:.2f}", "ci_95": f"[{oe_ci[0]:.2f}, {oe_ci[1]:.2f}]", "target_value": "1.00"},
+    {"category": "Calibration", "measure": "Calibration intercept (CAL INT)", "estimate": f"{citl_est:.2f}", "ci_95": f"[{citl_ci[0]:.2f}, {citl_ci[1]:.2f}]", "target_value": "0.00"},
+    {"category": "Calibration", "measure": "Calibration slope", "estimate": f"{slope_est:.2f}", "ci_95": f"[{slope_ci[0]:.2f}, {slope_ci[1]:.2f}]", "target_value": "1.00"},
+    {"category": "Overall performance", "measure": "Brier score", "estimate": f"{brier_val:.{digits}f}", "ci_95": "-", "target_value": "0.00"},
+    {"category": "Overall performance", "measure": "Scaled Brier score (IPA / BSS)", "estimate": f"{bss_val:.{digits}f}", "ci_95": "-", "target_value": "1.00"},
+    {"category": "Overall performance", "measure": "Log loss / cross-entropy", "estimate": f"{log_loss_val:.{digits}f}", "ci_95": "-", "target_value": "0.00"},
+    {"category": "Overall performance", "measure": "McFadden R-squared", "estimate": f"{r2_mcfadden:.{digits}f}", "ci_95": "-", "target_value": "1.00"},
+    {"category": "Overall performance", "measure": "Nagelkerke R-squared", "estimate": f"{r2_nagelkerke:.{digits}f}", "ci_95": "-", "target_value": "1.00"},
+    {"category": "Clinical utility", "measure": "Net benefit (threshold = 10%)", "estimate": f"{nb_10_val:.{digits+1}f}", "ci_95": "-", "target_value": f"{prev_val:.{digits}f}"},
+    {"category": "Clinical utility", "measure": "Standardized net benefit (threshold = 10%)", "estimate": f"{snb_10_val:.{digits}f}", "ci_95": "-", "target_value": "1.00"},
+    {"category": "Clinical utility", "measure": "Expected cost (threshold = 10%, cost 9:1)", "estimate": f"{ec_10_val:.{digits}f}", "ci_95": "-", "target_value": "0.00"},
+    {"category": "Classification (descriptive pairs)", "measure": "Sensitivity & Specificity (threshold = 10%)", "estimate": f"{sens_10:.{digits}f} & {spec_10:.{digits}f}", "ci_95": "-", "target_value": "1.00 & 1.00"},
+    {"category": "Classification (descriptive pairs)", "measure": "PPV & NPV (threshold = 10%)", "estimate": f"{ppv_10:.{digits}f} & {npv_10:.{digits}f}", "ci_95": "-", "target_value": "1.00 & 1.00"}
+]
+perf_ext_py = pd.DataFrame(extended_rows)
+perf_ext_py.to_csv(tables_dir / "performance_results_extended.csv", index=False)
+
+format_results_table(
+    perf_ext_py,
+    file_name="performance_results_extended.html",
+    labels={"category": "Category", "measure": "Performance Measure", "estimate": "Estimate", "ci_95": "95% CI", "target_value": "Ideal Target"},
+    caption="Extended performance measures across evaluation domains according to Van Calster et al. (2025)"
+)
+```
+
+:::
+
+### Session information
 
 ::: {.panel-tabset group="language"}
 
