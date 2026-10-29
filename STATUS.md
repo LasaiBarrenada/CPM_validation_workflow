@@ -20,6 +20,25 @@ Last updated: 2026-10-29
 
 ## Done
 
+- **2026-10-29 – Harmonized Calibration Curves, 99th-Percentile Scaling & Validation Visualizations:**
+  - Modernized Panel B (flexible RCS calibration curve) in both `binary_prediction_model_evaluation_R_only.qmd` and `template_validation_workflow.qmd` to achieve full visual harmony with Panels A and C using `theme_classic()`.
+  - Removed rugged spike rug (`riskdist = FALSE`) and replaced dashed 95% confidence interval lines with a semi-transparent shaded ribbon (`geom_ribbon(..., alpha = 0.22)`).
+  - Implemented dynamic coordinate scaling bounded by the 99th percentile of observed predicted risks (`max_val <- min(1, max(0.05, ceiling(q99 * 100) / 100))`) matching the Shiny application.
+  - Changed the Ideal reference diagonal ($y = x$) to a solid red line.
+  - Updated Panel A violin plots to format estimated risk y-axis strictly in standard decimal format (`0.0` to `1.0`, breaks every 0.2) without percentage symbols.
+  - Re-rendered primary manuscript (`binary_prediction_model_evaluation_R_only.qmd`) via `run_all.R`, generating updated HTML (1.99 MB) and PDF (237 KB, 24 pages) with 0 errors.
+
+- **2026-10-29 – Shiny Application Selective Subsampling & Deployment Configuration:**
+  - Optimized `load_demo_data()` in `app.R` to load a 2,000-row representative subsample (`process_data/validation_sample_2000.csv`) to prevent container memory exhaustion and deployment timeouts on Posit Cloud / shinyapps.io.
+  - Preserved complete, unconstrained dataset loading for all user file uploads.
+  - Added dedicated `deploy_shiny.R` deployment script for `connect.posit.cloud` with `quarto = FALSE`.
+
+- **2026-10-29 – CI tlmgr Auto-Update & LaTeX Package Resiliency:**
+  - Added `gnupg` to initial apt setup and incorporated `tlmgr update --self` (with fallback to `update-tlmgr-latest.sh`) before installing LaTeX dependencies (`luatexbase`, `ctablestack`, `fvextra`, `lineno`) in `.gitlab-ci.yml`, preventing CTAN version-lock failures.
+
+- **2026-10-29 – Documentation Update:**
+  - Extensively updated `README.md` to document the 4 validation pillars, modernized 3-panel and 5-panel composite figures, Shiny app improvements, CI/CD pipeline, and expanded artifact exports.
+
 - **2026-10-29 – CI TinyTeX repository matching:** fixed the remaining article PDF failure where `fvextra.sty` was unavailable. The CI job now detects the installed TinyTeX TeX Live year, uses the matching historic CTAN repository for older installations, fails visibly if package installation fails, and verifies all required LaTeX style files before rendering.
 
 - **2026-10-29 – CI follow-up failures:** fixed two newly exposed render errors. The article bundle was checking extended-performance files before the later chunk generated them; the premature checks were removed, and the later extended-performance chunk now copies both generated files into the already-created bundle. The template Python extended-performance table referenced the R-style `auroc_ci` name instead of Python's `auroc_lower`/`auroc_upper`; the correct Python names are now used.

@@ -1,8 +1,8 @@
 # Reproducible Workflow for Validating a Binary Clinical Prediction Model
 
-This repository provides an executable, end-to-end reproducible workflow and manuscript template in [Quarto](https://quarto.org/) and [R](https://www.r-project.org/) for externally validating clinical prediction models with a binary outcome.
+This repository provides an executable, end-to-end reproducible workflow, interactive web application, and manuscript template in [Quarto](https://quarto.org/) and [R](https://www.r-project.org/) for externally validating clinical prediction models with a binary outcome.
 
-The workflow follows methodological guidance from [TRIPOD+AI](https://doi.org/10.1136/bmj-2023-078378), [PROBAST+AI](https://doi.org/10.1136/bmj-2024-082505), and [Van Calster et al. (2025)](https://doi.org/10.1016/j.landig.2025.100916), covering discrimination, calibration (with closed-form analytical confidence intervals), clinical utility (decision curve analysis), and shareable synthetic data generation using `synthpop`.
+The workflow follows methodological guidance from [TRIPOD+AI](https://doi.org/10.1136/bmj-2023-078378), [PROBAST+AI](https://doi.org/10.1136/bmj-2024-082505), and [Van Calster et al. (2025)](https://doi.org/10.1016/j.landig.2025.100916), covering the four core validation pillars: predicted risk distribution, discrimination, calibration (with closed-form analytical confidence intervals), and clinical utility (decision curve analysis), complemented by shareable synthetic data generation using `synthpop`.
 
 ---
 
@@ -11,20 +11,22 @@ The workflow follows methodological guidance from [TRIPOD+AI](https://doi.org/10
 ```text
 .
 ├── binary_prediction_model_evaluation_R_only.qmd  # Primary executable manuscript document
-├── binary_prediction_model_evaluation_R_only.html / .pdf  # Rendered article (tracked)
-├── template_validation_workflow.qmd               # Clean, standalone template for custom data (all choices are YAML params)
+├── binary_prediction_model_evaluation_R_only.html # Rendered article HTML (tracked)
+├── binary_prediction_model_evaluation_R_only.pdf  # Rendered article PDF via LuaLaTeX (tracked)
+├── template_validation_workflow.qmd               # Clean, standalone template for custom data (YAML params, R & Python tabs)
 ├── app.R                                          # Interactive Shiny application for point-and-click validation
-├── run_all.R                                      # Entry-point script to regenerate all outputs
-├── .gitlab-ci.yml                                 # CI: clean-R render of the article (HTML+PDF) and the template
-├── reproducible.bib                               # Bibliography used by the article (bibliography metadata)
-├── code-comparison.css                            # Styling for HTML report
+├── deploy_shiny.R                                 # Deployment script for Posit Cloud / rsconnect
+├── run_all.R                                      # Entry-point script to regenerate all manuscript outputs
+├── .gitlab-ci.yml                                 # CI: dual-pipeline validating manuscript (HTML+PDF) and template (R+Python)
+├── reproducible.bib                               # Bibliography metadata used by the manuscript
+├── code-comparison.css                            # Styling for HTML reports and tabbed code comparison
 ├── README.md  LICENSE  ReproducibleTemplate.Rproj # Documentation, license, RStudio project
 ├── STATUS.md                                      # Project status and development log
 ├── manuscript_reproducible/                       # Shareable article bundle (data, figures, tables), rebuilt on every render
-├── renv.lock / renv/ / .Rprofile                  # Locked package environment
-├── requirements.txt                              # Python dependencies for the template Python tab
-├── .github/                                       # Copilot instructions and Quarto authoring skill
-
+├── process_data/                                  # Intermediate analysis datasets & demo validation samples
+├── renv.lock / renv/ / .Rprofile                  # Locked R package environment
+├── requirements.txt                              # Locked Python dependencies for template Python tabs
+└── .github/                                       # Copilot instructions and Quarto authoring skills
 ```
 
 ---
@@ -33,9 +35,9 @@ The workflow follows methodological guidance from [TRIPOD+AI](https://doi.org/10
 
 ### 1. Requirements
 
-- **R** (>= 4.3 recommended)
+- **R** (>= 4.3 recommended, verified with R 4.5.2)
 - **Quarto CLI** (>= 1.4)
-- **LaTeX / TinyTeX** (if rendering to PDF)
+- **LaTeX / TinyTeX** (required for PDF compilation via LuaLaTeX)
 
 Required R packages:
 ```r
@@ -48,12 +50,13 @@ install.packages(c(
   "dcurves",
   "CalibrationCurves",
   "synthpop",
+  "patchwork",
   "renv",
   "reticulate"
 ))
 ```
 
-- **Python** (optional, >= 3.10; used for the Python tab in `template_validation_workflow.qmd`):
+- **Python** (optional, >= 3.10; used for the linked Python tab in `template_validation_workflow.qmd`):
   Set up a virtual environment in the project directory:
   ```bash
   python -m venv .venv
@@ -73,7 +76,7 @@ When `renv.lock` is present, the workflow automatically runs `renv::restore(prom
 
 ### 2. Reproduce the Full Manuscript
 
-To regenerate all results, figures, tables, and the manuscript from scratch:
+To regenerate all results, figures, tables, and the complete manuscript (both HTML and PDF) from scratch:
 
 ```bash
 Rscript run_all.R
@@ -87,7 +90,7 @@ quarto render binary_prediction_model_evaluation_R_only.qmd --cache-refresh
 
 ### 3. Interactive Web Application (`app.R`)
 
-To validate models interactively via a point-and-click graphical interface in your browser:
+To validate prediction models interactively via a point-and-click graphical interface in your browser:
 
 ```r
 shiny::runApp("app.R")
@@ -95,17 +98,50 @@ shiny::runApp("app.R")
 ```
 
 The Shiny application provides:
-- **Full-page Getting Started guide**: A distraction-free, step-by-step landing page explaining how to format data and navigate the 4 evaluation pillars, with no sidebar or topbar.
-- **Zero-code file upload**: Easy upload for custom validation datasets (CSV, TSV, or RDS) with automatic column guessing.
-- A **"Load Example Dataset"** one-click button to explore with the study validation cohort immediately.
-- **Compact Top Metric Ribbon**: A space-saving ribbon displaying real-time summary indicators (Sample Size, Event Rate, AUROC, CITL, Calibration Slope, O/E Ratio) on all analysis tabs.
-- **Consolidated Performance Summary Table** matching recommended validation standards (Van Calster et al., 2025) with CSV and HTML exports.
-- **Mirrored Estimated-Risk Histograms** and violin plots with individual observations.
-- **Discrimination Plots**: Classification curves (Sensitivity and Specificity across thresholds) and ROC curves.
-- **Flexible Calibration Curves**: LOESS and Restricted Cubic Splines (RCS) using `CalibrationCurves::valProbggplot` with embedded metrics (`size = 2.3`, `dostats = TRUE`).
-- **Decision Curve Analysis (DCA)**: Net benefit curves against treat-all / treat-none strategies and detailed threshold tables.
-- **Optional Synthetic Data Synthesis**: Generate shareable, privacy-preserving proxy datasets using `synthpop`.
-- **Reproducibility Export Suite**: Download a complete `validation_reproducible.zip` bundle with analysis data, tables, and 300 DPI publication figures.
+- **Full-page Getting Started Guide**: A distraction-free landing page detailing required data structure (observed binary outcome and predicted probabilities) and navigating the 4 evaluation pillars.
+- **Unconstrained User File Upload**: Upload custom validation datasets (CSV, TSV, or RDS) with automatic column-name detection; user-uploaded datasets are analyzed in full without truncation.
+- **Fast One-Click Demo Dataset**: Instant exploration using a representative 2,000-row validation cohort (`process_data/validation_sample_2000.csv`) to prevent container memory or timeout limits on cloud hosting.
+- **Compact Top Metric Ribbon**: A persistent summary ribbon displaying sample size ($N$), event rate, AUROC, CITL, Calibration Slope, and O/E Ratio across all analysis tabs.
+- **Harmonized Visualizations**:
+  - Mirrored predicted-risk histograms and violin plots formatted strictly with decimal limits `0.0`–`1.0`.
+  - Flexible calibration curves (LOESS and restricted cubic splines) styled with `theme_classic()`, solid ideal line ($y=x$), semi-transparent shaded 95% confidence bands (`alpha = 0.22`), and no distracting spike rugs.
+  - Coordinate zoom toggle focusing dynamically on the 99th percentile of predicted risks while maintaining a clean square aspect ratio.
+  - Decision Curve Analysis (DCA) with net benefit curves against treat-all and treat-none strategies.
+- **Consolidated Performance Summary**: Tables matching Van Calster et al. (2025) standards with downloadable CSV and HTML formats.
+- **Privacy-Preserving Synthetic Data**: Optional synthesis of validation datasets using `synthpop` for secure data sharing.
+- **Reproducibility Export Suite**: Download a complete `validation_reproducible.zip` bundle containing analysis datasets, formatted tables, and 300 DPI publication-ready figures.
+- **Cloud Deployment Ready**: Accompanied by [`deploy_shiny.R`](./deploy_shiny.R) for direct deployment to Posit Cloud (`connect.posit.cloud`) and shinyapps.io.
+
+---
+
+## Validation Framework & Modernized Visualizations
+
+The workflow implements modern clinical validation standards across four foundational pillars:
+
+```text
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                           4 VALIDATION PILLARS                              │
+├───────────────────────┬────────────────────────┬────────────────────────────┤
+│ 1. Risk Distribution  │ 2. Discrimination      │ 3. Calibration             │
+│ - Mirrored Histograms │ - AUROC (DeLong 95% CI)│ - Calibration-in-the-large │
+│ - Violin Plots [0, 1] │ - Sensitivity / Spec.  │ - Calibration Slope        │
+│                       │   Classification Curves│ - Observed/Expected Ratio  │
+│                       │                        │ - Flexible RCS Curve       │
+├───────────────────────┴────────────────────────┴────────────────────────────┤
+│ 4. Clinical Utility: Decision Curve Analysis (Net Benefit vs. Treat All/None)│
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+### Composite Multi-Panel Figures
+
+1. **Integrated 3-Panel Validation Figure (`Figure 2` / `validation_panel.png`, `validation_panel.pdf`)**:
+   - **Panel A (Predicted Risk Distribution)**: Mirrored count histograms and violin plots stratified by observed outcome, with estimated risk scaled strictly in standard decimal format (`0.0` to `1.0`, without percentage signs).
+   - **Panel B (Flexible Calibration Curve)**: Restricted cubic splines (RCS) model with 4 knots, styled via `theme_classic()`. Features a semi-transparent shaded 95% confidence ribbon (`geom_ribbon(alpha = 0.22)`), a solid red ideal diagonal line ($y=x$), rugged spikes removed, and plot coordinates dynamically bounded to the 99th percentile of predicted risks (`max_val`) for visual focus on the relevant clinical range.
+   - **Panel C (Clinical Utility)**: Decision curve analysis displaying net benefit across threshold probabilities ($0.01$ to $0.99$), overlaid with treat-all and treat-none reference strategies.
+
+2. **Unified 5-Panel Synthetic Evaluation Figure (`Figure 4` / `synthetic_panel.png`)**:
+   - Multi-panel composite replacing standalone static tables, comparing the observed validation cohort with the privacy-preserving synthetic cohort generated via `synthpop` (CART method).
+   - Panels integrate predicted-risk density overlays, comparative flexible calibration curves, decision curves, and an embedded summary table of discrimination and calibration metrics.
 
 ---
 
@@ -136,7 +172,7 @@ If you want to validate your own clinical prediction model on your dataset:
 
    The template provides **linked R and Python tabs** across every analysis step; selecting a language in any tab synchronizes the entire document.
 
-   **One-line runner (R)** (needs [Quarto](https://quarto.org/docs/get-started/) installed, and `install.packages("quarto")` in R):
+   **One-line runner (R)** (requires Quarto installed, and `install.packages("quarto")` in R):
    ```r
    quarto::quarto_render(
      "template_validation_workflow.qmd",
@@ -169,44 +205,64 @@ If you want to validate your own clinical prediction model on your dataset:
    print("Results (R):", Path("validation_reproducible").resolve())
    print("Results (Python):", Path("validation_reproducible_python").resolve())
    ```
+
 4. **Understand the automatic input checks** (the run stops with an informative error if they fail):
-   - Outcome and probability columns are detected through the aliases above; missing, ambiguous or duplicated candidate columns raise an error.
+   - Outcome and probability columns are detected through supported aliases; missing, ambiguous, or duplicate candidate columns raise an error.
    - Both columns are normalised to `outcome` and `predicted_prob`.
    - Rows with missing values are excluded (complete-case, with a warning reporting how many).
    - The outcome must be coded 0/1 and contain both classes.
    - Probabilities outside (0, 1) are bounded to [1e-4, 1 - 1e-4] with a warning.
-5. **Adjust the analysis settings** where needed:
-   - `digits` and the decision-curve threshold range are parameters (step 3); `primary_color` and `secondary_color` are in the aesthetics chunk.
-   - Calibration plot options in the calibration chunk (`logistic.cal = TRUE` for smaller datasets, `CL.smooth = "lines"`); both LOESS and restricted cubic spline curves are produced.
+5. **Adjust analysis settings where needed**:
+   - `digits` and the decision-curve threshold range are parameters (step 3); `primary_color` and `secondary_color` are configured in the aesthetics chunk.
+   - Flexible calibration curves (LOESS and RCS) are produced with shaded confidence intervals and standardized coordinates.
 6. **Render or run**:
    ```bash
    quarto render template_validation_workflow.qmd
    ```
-   Use `--cache-refresh` to recompute everything without cached results. Outputs are written to `process_data/`, `tables/` and `figures/`, and collected in the shareable folder `validation_reproducible/` (`data/`, `figures/`, `tables/`), which is rebuilt on every run and shown in the section "Where the results are saved" (see [Generated Artifacts](#generated-artifacts)).
-7. **Interpret and report**: the template covers the predicted-risk distribution, discrimination, calibration and decision-curve analysis. It does not replace TRIPOD+AI/PROBAST+AI reporting, and clustered data need specialised methods that are not included.
+   Use `--cache-refresh` to recompute everything without cached results. Outputs are written to `process_data/`, `tables/`, and `figures/`, and collected in the shareable folder `validation_reproducible/` (and `validation_reproducible_python/`).
+7. **Interpret and report**: The template covers predicted-risk distribution, discrimination, calibration, and clinical utility. It does not replace TRIPOD+AI/PROBAST+AI reporting, and clustered data require specialized methods.
 
-The template includes an optional synthetic-data (`synthpop`) section, enabled with `generate_synthetic_data: true`; it is illustrative only and not a privacy guarantee. The `synthetic_*` files below are only produced when it is enabled (and by the main manuscript).
+---
+
+## Continuous Integration & Automated Testing
+
+The repository includes a comprehensive GitLab CI pipeline ([`.gitlab-ci.yml`](./.gitlab-ci.yml)) running on `rocker/r-ver:4.5.2`:
+
+- **Job `render-article`**:
+  - Restores project dependencies using `renv.lock`.
+  - Configures TinyTeX and runs `tlmgr update --self` (with fallback to `update-tlmgr-latest.sh`) to eliminate version-lock issues against rolling CTAN mirrors.
+  - Verifies all required LaTeX packages (`luatexbase`, `ctablestack`, `fvextra`, `lineno`).
+  - Executes `Rscript run_all.R`, verifying clean compilation of both `binary_prediction_model_evaluation_R_only.html` and `binary_prediction_model_evaluation_R_only.pdf` via LuaLaTeX, and checks all artifacts in `manuscript_reproducible/`.
+- **Job `render-template`**:
+  - Provisions Python dependencies via `requirements.txt`.
+  - Renders `template_validation_workflow.qmd` with `-P run_python:true`.
+  - Verifies that both R (`validation_reproducible/`) and Python (`validation_reproducible_python/`) output tables and figures are generated and match.
 
 ---
 
 ## Generated Artifacts
 
 When rendered, the workflow exports:
+
 - **Performance Tables** (`tables/`):
-  - `cohort_summary.csv` & `.html`
-  - `discrimination_results.csv` & `.html` (AUROC with 95% DeLong CI)
-  - `calibration_results.csv` & `.html` (CITL, slope, O/E ratio with closed-form 95% CIs)
-  - `decision_curve_results.csv` (Net benefit across decision thresholds)
-  - `synthetic_performance_comparison.csv` & `.html`
+  - `cohort_summary.csv` & `.html`: Cohort size, event rate, predictor characteristics.
+  - `discrimination_results.csv`: AUROC with DeLong 95% confidence intervals.
+  - `calibration_results.csv` & `.html`: CITL, slope, and O/E ratio with closed-form 95% CIs.
+  - `performance_results.csv` & `.html`: Consolidated summary of discrimination and calibration.
+  - `performance_results_extended.csv` & `.html`: Full performance measures adhering to Van Calster et al. (2025) across discrimination, calibration, overall performance (Brier score), clinical utility, and classification with analytical and bootstrap 95% CIs.
+  - `decision_curve_results.csv`: Net benefit across decision thresholds.
+  - `synthetic_performance_comparison.csv` & `.html`: Comparison between observed and synthetic validation cohorts.
 - **Figures** (`figures/`):
-  - `risk_distribution.png` & `risk_distribution_violin.png` (Predicted-risk distribution by outcome)
-  - `calibration.png` & `calibration2.png` (Flexible calibration curves with LOESS and restricted cubic spline smoothing)
-  - `decision_curve.png` (Decision curve analysis comparing model vs. treat-all vs. treat-none)
-  - `synthetic_distribution.png` (Density comparison of observed vs. synthetic data)
+  - `validation_panel.png` & `validation_panel.pdf`: Harmonized 3-panel validation figure (risk distribution, RCS calibration curve, DCA).
+  - `synthetic_panel.png`: Unified 5-panel synthetic evaluation companion.
+  - `risk_distribution.png` & `risk_distribution_violin.png`: Predicted-risk distributions and violin plots (0.0 to 1.0 decimal scale).
+  - `calibration.png` & `calibration2.png`: Flexible calibration curves (LOESS and RCS).
+  - `decision_curve.png`: Decision curve analysis comparing model vs. treat-all vs. treat-none.
+  - `synthetic_distribution.png`, `synthetic_calibration.png`, `synthetic_dca.png`: Comparative observed vs. synthetic plots.
 - **Shareable Reproducibility Bundles**:
-  - `manuscript_reproducible/` (primary article, tracked)
-  - `validation_reproducible/` (template R validation run, ignored in git)
-  - `validation_reproducible_python/` (template Python validation run, ignored in git)
+  - `manuscript_reproducible/` (primary article bundle: data, figures, tables; tracked in repository)
+  - `validation_reproducible/` (standalone template R validation bundle, rebuilt on each run)
+  - `validation_reproducible_python/` (standalone template Python validation bundle, rebuilt on each run)
 - **Python Equivalents**:
   - Python performance tables are written to `tables/python/`
   - Python figures are written to `figures/python/`
