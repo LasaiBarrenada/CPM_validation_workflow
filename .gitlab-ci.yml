@@ -23,7 +23,7 @@ cache:
 .setup: &setup
   - apt-get update -qq
   - >
-    apt-get install -y -qq --no-install-recommends curl ca-certificates
+    apt-get install -y -qq --no-install-recommends curl ca-certificates gnupg
     libcurl4-openssl-dev libssl-dev libxml2-dev libfontconfig1-dev libharfbuzz-dev
     libfribidi-dev libfreetype6-dev libpng-dev libtiff5-dev libjpeg-dev libicu-dev
     libgit2-dev libglpk-dev libcairo2-dev zlib1g-dev perl xz-utils
@@ -57,6 +57,18 @@ render-article:
       fi
       echo "Using TeX Live repository: $TEXLIVE_REPOSITORY"
       tlmgr option repository "$TEXLIVE_REPOSITORY"
+      case "$TEXLIVE_REPOSITORY" in
+        *historic*|*tlnet-final*)
+          echo "Historic repository in use, skipping self-update"
+          ;;
+        *)
+          echo "Updating tlmgr itself..."
+          tlmgr update --self || {
+            curl -fsSL -o /tmp/update-tlmgr-latest.sh https://mirror.ctan.org/systems/texlive/tlnet/update-tlmgr-latest.sh
+            sh /tmp/update-tlmgr-latest.sh -- --update
+          }
+          ;;
+      esac
       tlmgr install luatexbase ctablestack fvextra lineno
       for TEX_FILE in luatexbase.sty ctablestack.sty fvextra.sty lineno.sty; do
         test -n "$(kpsewhich "$TEX_FILE")"
