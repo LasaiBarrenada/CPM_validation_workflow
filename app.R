@@ -790,7 +790,7 @@ server <- function(input, output, session) {
     }
   })
   
-  # Helper for file upload processing (caps at 2,000 rows to ensure online responsiveness)
+  # Helper for file upload processing (loads full uploaded user dataset)
   handle_file_upload <- function(file_info) {
     req(file_info)
     ext <- tolower(tools::file_ext(file_info$name))
@@ -809,17 +809,6 @@ server <- function(input, output, session) {
     })
     
     if (!is.null(df) && is.data.frame(df) && nrow(df) > 0) {
-      if (nrow(df) > 2000) {
-        orig_n <- nrow(df)
-        set.seed(20261008)
-        df <- df[sample(orig_n, 2000), ]
-        showNotification(
-          paste0("Uploaded dataset contained ", format(orig_n, big.mark = ","), 
-                 " rows. A representative subsample of 2,000 rows was loaded to optimize online performance."),
-          type = "warning",
-          duration = 8
-        )
-      }
       loaded_data(df)
       data_source_name(file_info$name)
     }
