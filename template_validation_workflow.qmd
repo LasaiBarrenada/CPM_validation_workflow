@@ -2346,7 +2346,7 @@ ppv_10 = tp_10 / (tp_10 + fp_10) if (tp_10 + fp_10) > 0 else np.nan
 npv_10 = tn_10 / (tn_10 + fn_10) if (tn_10 + fn_10) > 0 else np.nan
 
 extended_rows = [
-    {"category": "Discrimination", "measure": "AUROC / concordance (c) statistic", "estimate": f"{auroc:.2f}", "ci_95": f"[{auroc_ci[0]:.2f}, {auroc_ci[1]:.2f}]", "target_value": "1.00"},
+    {"category": "Discrimination", "measure": "AUROC / concordance (c) statistic", "estimate": f"{auroc:.2f}", "ci_95": f"[{auroc_lower:.2f}, {auroc_upper:.2f}]", "target_value": "1.00"},
     {"category": "Calibration", "measure": "Observed-to-Expected (O/E) ratio", "estimate": f"{oe_ratio:.2f}", "ci_95": f"[{oe_ci[0]:.2f}, {oe_ci[1]:.2f}]", "target_value": "1.00"},
     {"category": "Calibration", "measure": "Calibration intercept (CAL INT)", "estimate": f"{citl_est:.2f}", "ci_95": f"[{citl_ci[0]:.2f}, {citl_ci[1]:.2f}]", "target_value": "0.00"},
     {"category": "Calibration", "measure": "Calibration slope", "estimate": f"{slope_est:.2f}", "ci_95": f"[{slope_ci[0]:.2f}, {slope_ci[1]:.2f}]", "target_value": "1.00"},

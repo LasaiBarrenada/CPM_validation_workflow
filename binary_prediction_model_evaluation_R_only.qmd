@@ -1707,7 +1707,6 @@ figure_files <- c(
 table_files <- c(
   "cohort_summary.csv", "cohort_summary.html",
   "performance_results.csv", "performance_results.html",
-  "performance_results_extended.csv", "performance_results_extended.html",
   "discrimination_results.csv",
   "calibration_results.csv",
   "decision_curve_results.csv",
@@ -2013,6 +2012,18 @@ tbl_extended_gt <- gt(performance_results_extended, groupname_col = "category") 
     )
   )
 gt::gtsave(tbl_extended_gt, file.path(tables_dir, "performance_results_extended.html"))
+if (dir.exists(bundle_dir)) {
+  file.copy(
+    file.path(tables_dir, "performance_results_extended.csv"),
+    file.path(bundle_dir, "tables", "performance_results_extended.csv"),
+    overwrite = TRUE
+  )
+  file.copy(
+    file.path(tables_dir, "performance_results_extended.html"),
+    file.path(bundle_dir, "tables", "performance_results_extended.html"),
+    overwrite = TRUE
+  )
+}
 tbl_extended_gt
 ```
 
