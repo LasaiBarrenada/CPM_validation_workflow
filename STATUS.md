@@ -20,6 +20,8 @@ Last updated: 2026-10-29
 
 ## Done
 
+- **2026-10-29 – CI TinyTeX repository matching:** fixed the remaining article PDF failure where `fvextra.sty` was unavailable. The CI job now detects the installed TinyTeX TeX Live year, uses the matching historic CTAN repository for older installations, fails visibly if package installation fails, and verifies all required LaTeX style files before rendering.
+
 - **2026-10-29 – CI follow-up failures:** fixed two newly exposed render errors. The article bundle was checking extended-performance files before the later chunk generated them; the premature checks were removed, and the later extended-performance chunk now copies both generated files into the already-created bundle. The template Python extended-performance table referenced the R-style `auroc_ci` name instead of Python's `auroc_lower`/`auroc_upper`; the correct Python names are now used.
 
 - **2026-10-29 – Workspace cleanup:** removed local-only Quarto/RStudio/Python state and render intermediates (`.quarto/`, `.Rproj.user/`, `.venv/`, both Quarto cache/support directories, and the LaTeX `.fdb_latexmk` file). Source files, locked R dependencies, data, current rendered outputs, reproducibility bundles, and deployment metadata were preserved.
