@@ -50,7 +50,7 @@ params:
   synthetic_seed: 20261016
 lightbox: auto
 abstract: |
-  Before a prediction model can be safely used in clinical practice, it requires external validation. However, external validation is often neglected, and when performed, key performance measures are frequently missing. This is especially concerning given that prediction models, whether derived from classical multivariable logistic regression, machine learning, or deep neural networks, output probabilistic predictions whose external validation is identical. To facilitate rigorous and accessible evaluation, we present a reproducible workflow and methodological guide for validating binary clinical prediction models. The workflow can be implemented in three ways depending on the user's coding skills: (1) as a standalone R script, (2) as a Quarto modular notebook, and (3) as a Shiny web application. The workflow accepts a dataset containing observed binary outcomes and model-predicted risks, performs automated input and sample size checks, and executes the four core validation pillars recommended in a recent overview: (1) visualization of estimated-risk distributions by outcome, (2) discrimination (AUROC), (3) flexible calibration, and (4) clinical utility (decision-curve analysis). The workflow exports consolidated summary tables and publication-ready figures. For settings where raw patient data cannot be shared due to privacy regulations, the workflow shows how a privacy-preserving synthetic dataset can be generated with the synthpop R package to replicate key validation statistics. The workflow is illustrated using the GUSTO-I trial and is designed in accordance with the TRIPOD+AI reporting guideline for external validation of clinical prediction models.
+  Before a prediction model can be safely used in clinical practice, it requires external validation. However, external validation is often neglected, and when performed, key performance measures are frequently missing. This is especially concerning given that prediction models, whether derived from classical multivariable logistic regression, machine learning, or deep neural networks, output probabilistic predictions whose external validation is identical. To facilitate rigorous and accessible evaluation, we present a reproducible workflow and methodological guide for validating binary clinical prediction models. The workflow can be implemented in three ways depending on the user's coding skills: (1) as a standalone R script, (2) as a Quarto notebook, and (3) as a Shiny web application. The workflow accepts a dataset containing observed binary outcomes and model-predicted risks, performs automated input and sample size checks, and executes the four core validation pillars recommended in a recent overview: (1) visualization of estimated-risk distributions by outcome, (2) discrimination (AUROC), (3) flexible calibration, and (4) clinical utility (decision-curve analysis). The workflow exports consolidated summary tables and publication-ready figures. For settings where raw patient data cannot be shared due to privacy regulations, the workflow shows how a privacy-preserving synthetic dataset can be generated with the synthpop R package to replicate key validation statistics. The workflow is illustrated using the GUSTO-I trial and is designed in accordance with the TRIPOD+AI reporting guideline for external validation of clinical prediction models.
 keywords:
   - clinical prediction models
   - external validation
@@ -184,7 +184,7 @@ While full programmatic control is available via Quarto (including R and Python)
 The workflow is distributed through three complementary access pathways:
 
 1.  *Interactive Web Application (Zero-Code):* An interactive CPM Validation Suite (Shiny application) allowing clinicians to drag-and-drop their validation dataset (CSV or RDS format), inspect all figures interactively, and download 300 DPI publication plots and summary tables without writing code. The app can be accessed at [https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud](https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud). We do not collect any user data, and the app is hosted on a secure server but we recommend only uploading minimally necessary data (e.g., outcome and predicted probabilities).
-2.  *Standalone Quarto Notebook:* A clean, downloadable notebook ([`template_validation_workflow.qmd`](https://gitlab.kuleuven.be/sdpm/binary_validation_template/-/blob/main/template_validation_workflow.qmd)) that can be executed interactively with plain-language parameter options.
+2.  *Standalone Quarto Notebook:* A clean, downloadable notebook ([`notebook_validation.qmd`](https://gitlab.kuleuven.be/sdpm/binary_validation_template/-/blob/main/notebook_validation.qmd)) that can be executed interactively with plain-language parameter options.
 3.  *Version-Controlled Repository:* A public repository for computational reproducibility and continuous integration.
 
 Depending on the user's technical proficiency, they can choose the most suitable access pathway.
@@ -261,13 +261,13 @@ This requires specialized methods for discrimination, calibration and decision-c
 <!-- #| echo: false -->
 <!-- #| output: asis -->
 <!-- #| cache: false -->
-<!-- template_uri <- xfun::base64_uri("template_validation_workflow.qmd") -->
+<!-- template_uri <- xfun::base64_uri("notebook_validation.qmd") -->
 <!-- cat(sprintf( -->
 <!--   paste0( -->
 <!--     '<a href="%s" class="btn btn-outline-primary" role="button" ', -->
-<!--     'download="template_validation_workflow.qmd">', -->
+<!--     'download="notebook_validation.qmd">', -->
 <!--     '<i class="bi bi-download"></i> ', -->
-<!--     'Download template_validation_workflow.qmd</a>' -->
+<!--     'Download notebook_validation.qmd</a>' -->
 <!--   ), -->
 <!--   template_uri -->
 <!-- )) -->
@@ -881,7 +881,13 @@ calibration_curve <- CalibrationCurves::valProbggplot(
   ylab = "Observed proportion"
 )
 
-curve_data <- calibration_curve$ggPlot$layers[[2]]$data
+raw_df <- calibration_curve$CalibrationCurves[[1]]
+curve_data <- data.frame(
+  x = raw_df$x,
+  xbeta = if ("xbeta" %in% names(raw_df)) raw_df$xbeta else raw_df$y,
+  lower = if ("lower" %in% names(raw_df)) raw_df$lower else raw_df$ymin,
+  upper = if ("upper" %in% names(raw_df)) raw_df$upper else raw_df$ymax
+)
 ideal_data <- data.frame(x = c(0, max_val), y = c(0, max_val))
 
 # Homogeneous calibration plot matching Panels A and C (theme_classic, shaded 95% CI, 99th percentile scaling)
@@ -1396,7 +1402,13 @@ make_cal_plot <- function(data, title_text) {
     ylab = "Observed proportion"
   )
 
-  c_data <- cal_curve$ggPlot$layers[[2]]$data
+  raw_c_df <- cal_curve$CalibrationCurves[[1]]
+  c_data <- data.frame(
+    x = raw_c_df$x,
+    xbeta = if ("xbeta" %in% names(raw_c_df)) raw_c_df$xbeta else raw_c_df$y,
+    lower = if ("lower" %in% names(raw_c_df)) raw_c_df$lower else raw_c_df$ymin,
+    upper = if ("upper" %in% names(raw_c_df)) raw_c_df$upper else raw_c_df$ymax
+  )
   i_data <- data.frame(x = c(0, max_val), y = c(0, max_val))
 
   p <- ggplot(c_data, aes(x = x)) +
@@ -1695,14 +1707,14 @@ In accordance with the *Journal of Reproducible Statistics* reproducibility-pack
 
 - **Article type:** Applied / Software
 - **Repository & bundle location:** <https://gitlab.kuleuven.be/sdpm/binary_validation_template> (self-contained output bundle built at `manuscript_reproducible/`)
-- **Single entry-point command:** `Rscript run_all.R` (executes `quarto render binary_prediction_model_evaluation_R_only.qmd --cache-refresh` from the project root to rebuild all figures, tables, synthetic surrogate data, the `manuscript_reproducible/` bundle, and the HTML/PDF manuscript from scratch)
+- **Single entry-point command:** `Rscript run_all.R` (executes `quarto render reproducible_workflow.qmd --cache-refresh` from the project root to rebuild all figures, tables, synthetic surrogate data, the `manuscript_reproducible/` bundle, and the HTML/PDF manuscript from scratch)
 - **Pinned computing environment:** R package versions are locked in `renv.lock` and restored automatically via `renv::restore(prompt = FALSE)` (Python 3 equivalents for the dual-language notebook are pinned in `requirements.txt`); complete session information is reported in the appendix.
 - **Determinism & seeds:** All analytical performance estimators (DeLong AUROC, logistic recalibration intercept/slope, and Poisson log-scale O/E ratio) are deterministic; stochastic steps employ fixed, documented random seeds (`20261008` for the illustrative example data and `20261016` for synthetic data generation).
 
 Recognizing that clinical investigators and healthcare researchers possess varied technical backgrounds, access to the validation tools is organized into three flexible tiers: 
 
 1.  **Interactive Web Application (Zero-Code):** For non-technical users seeking immediate, code-free external validation, the [CPM Validation Suite](https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud) provides an interactive browser interface to upload CSV or RDS datasets, verify column mappings, customize decision thresholds, and export publication-ready 300 DPI figures and tables without software installation. The [application source code](https://gitlab.kuleuven.be/sdpm/binary_validation_template/-/blob/main/app.R) is available on GitLab.
-2.  **Direct Notebook Download:** Investigators working in RStudio can download the standalone executable Quarto document (`template_validation_workflow.qmd`) directly from this article with a single click, or access the [template source on GitLab](https://gitlab.kuleuven.be/sdpm/binary_validation_template/-/blob/main/template_validation_workflow.qmd), configure their local file path in the YAML header, and render the entire validation workflow locally.
+2.  **Direct Notebook Download:** Investigators working in RStudio can download the standalone executable Quarto document (`notebook_validation.qmd`) directly from this article with a single click, or access the [notebook source on GitLab](https://gitlab.kuleuven.be/sdpm/binary_validation_template/-/blob/main/notebook_validation.qmd), configure their local file path in the YAML header, and render the entire validation workflow locally.
 3.  **Open-source Gitlab Repository:** For computational researchers, biostatisticians, and pipeline integration, the complete version-controlled [GitLab repository](https://gitlab.kuleuven.be/sdpm/binary_validation_template) is hosted publicly for cloning, adaptation, and collaborative development.
 
 The code creates a folder (`manuscript_reproducible/`) that collects everything needed for manuscript transparency and reproducibility (observed estimated risks with outcomes, the synthetic companion dataset, and the figures and tables of the main validation); it is rebuilt on every run, and its structure is shown below.
@@ -1791,7 +1803,7 @@ cat(
 ## Disclosures
 
 - **Data availability:** The clinical case study uses publicly accessible de-identified trial data from the GUSTO-I trial [@steyerbergClinicalPredictionModels2019], available from the [Vanderbilt Biostatistics repository](https://hbiostat.org/data/repo/gusto.rda) and in the GitLab reproducibility bundle ([validation predictions](https://gitlab.kuleuven.be/sdpm/binary_validation_template/-/blob/main/manuscript_reproducible/data/validation_predictions_used.csv)), evaluated as described by @rileyEvaluationClinicalPrediction2024. In addition, a verified privacy-preserving synthetic companion dataset generated with `synthpop` ([synthetic validation data](https://gitlab.kuleuven.be/sdpm/binary_validation_template/-/blob/main/manuscript_reproducible/data/synthetic_validation_data.csv)) is shipped directly in the bundle to demonstrate surrogate data sharing when raw clinical records cannot be made public (TRIPOD+AI Item 18e; "data available on request" is not used).
-- **Code availability:** The executable [Quarto source](https://gitlab.kuleuven.be/sdpm/binary_validation_template/-/blob/main/binary_prediction_model_evaluation_R_only.qmd), single entry-point script ([`run_all.R`](https://gitlab.kuleuven.be/sdpm/binary_validation_template/-/blob/main/run_all.R)), pinned environment lockfiles ([`renv.lock`](https://gitlab.kuleuven.be/sdpm/binary_validation_template/-/blob/main/renv.lock) and [`requirements.txt`](https://gitlab.kuleuven.be/sdpm/binary_validation_template/-/blob/main/requirements.txt)), and the standalone dual-language template ([`template_validation_workflow.qmd`](https://gitlab.kuleuven.be/sdpm/binary_validation_template/-/blob/main/template_validation_workflow.qmd)) are publicly available under an open license in the [GitLab repository](https://gitlab.kuleuven.be/sdpm/binary_validation_template). The [CPM Validation Suite web application](https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud) is also available online; its [application source](https://gitlab.kuleuven.be/sdpm/binary_validation_template/-/blob/main/app.R) is in the repository.
+- **Code availability:** The executable [Quarto source](https://gitlab.kuleuven.be/sdpm/binary_validation_template/-/blob/main/reproducible_workflow.qmd), single entry-point script ([`run_all.R`](https://gitlab.kuleuven.be/sdpm/binary_validation_template/-/blob/main/run_all.R)), pinned environment lockfiles ([`renv.lock`](https://gitlab.kuleuven.be/sdpm/binary_validation_template/-/blob/main/renv.lock) and [`requirements.txt`](https://gitlab.kuleuven.be/sdpm/binary_validation_template/-/blob/main/requirements.txt)), and the standalone dual-language notebook ([`notebook_validation.qmd`](https://gitlab.kuleuven.be/sdpm/binary_validation_template/-/blob/main/notebook_validation.qmd)) are publicly available under an open license in the [GitLab repository](https://gitlab.kuleuven.be/sdpm/binary_validation_template). The [CPM Validation Suite web application](https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud) is also available online; its [application source](https://gitlab.kuleuven.be/sdpm/binary_validation_template/-/blob/main/app.R) is in the repository.
 - **AI use:** AI tools were used to assist with code generation, refactoring, and documentation formatting. All analytical logic, statistical methods, and manuscript text were reviewed, verified, and edited by the authors, who take full responsibility for the accuracy and integrity of the work.
 - **Funding:** LB is supported by the Research Foundation Flanders (FWO) grant 12A8F27N. The funder had no role in study design, data collection and analysis, decision to publish, or preparation of the manuscript.
 - **Competing interests:** None declared.
@@ -1885,6 +1897,8 @@ colnames(boot_mat) <- c(
   "nb10", "snb10", "ec10",
   "sens10", "spec10", "ppv10", "npv10"
 )
+nb_all_vec <- numeric(B_reps)
+opt_nb_vec <- numeric(B_reps)
 
 for (b in seq_len(B_reps)) {
   b_idx <- sample.int(n_val, replace = TRUE)
@@ -1931,6 +1945,10 @@ for (b in seq_len(B_reps)) {
   ppv_b <- tp_b / (tp_b + fp_b)
   npv_b <- tn_b / (tn_b + fn_b)
   
+  nb_all_b <- prev_b - (1 - prev_b) * (t_eval / (1 - t_eval))
+  nb_all_vec[b] <- nb_all_b
+  opt_nb_vec[b] <- max(0, nb_b, nb_all_b)
+  
   boot_mat[b, ] <- c(
     ici_b, emax_b, e90_b, eci_b, ece_b,
     brier_b, bss_b, ll_b, logloss_b, mfr2_b, csr2_b, nr2_b,
@@ -1940,6 +1958,14 @@ for (b in seq_len(B_reps)) {
 }
 
 boot_ci_all <- apply(boot_mat, 2, quantile, probs = c(0.025, 0.975), na.rm = TRUE)
+
+# Value of information (VOI) calculations (Sadatsafavi et al., 2023) - commented out
+# mean_opt_nb <- mean(opt_nb_vec)
+# curr_nb <- max(0, mean(boot_mat[, "nb10"]), mean(nb_all_vec))
+# evpi_est <- max(0, mean_opt_nb - curr_nb)
+# s_evpi_est <- if (prev_val > 0) evpi_est / prev_val else 0
+# pop_evpi_est <- evpi_est * 1000
+# p_optimal_est <- mean(boot_mat[, "nb10"] > pmax(0, nb_all_vec))
 
 # Format helpers
 fmt_val <- function(x, d = digits) {
@@ -1984,6 +2010,12 @@ performance_results_extended <- dplyr::tribble(
   # Classification (descriptive paired, single threshold t = 10%)
   "Classification (descriptive pairs)", "Sensitivity & Specificity (threshold = 10%)", paste0(fmt_val(sens_10), " & ", fmt_val(spec_10)), paste0(fmt_ci_val(boot_ci_all["2.5%", "sens10"], boot_ci_all["97.5%", "sens10"]), " & ", fmt_ci_val(boot_ci_all["2.5%", "spec10"], boot_ci_all["97.5%", "spec10"])), "1.00 & 1.00", "Conditions on future outcome: proportion of events detected & non-events spared.",
   "Classification (descriptive pairs)", "PPV & NPV (threshold = 10%)", paste0(fmt_val(ppv_10), " & ", fmt_val(npv_10)), paste0(fmt_ci_val(boot_ci_all["2.5%", "ppv10"], boot_ci_all["97.5%", "ppv10"]), " & ", fmt_ci_val(boot_ci_all["2.5%", "npv10"], boot_ci_all["97.5%", "npv10"])), "1.00 & 1.00", "Conditions on prediction: event risk among test-positives & non-event among test-negatives."
+  
+  # Value of information (VOI, single threshold t = 10%) - commented out
+  # "Value of information (VOI)", "Expected Value of Perfect Information (EVPI, threshold = 10%)", fmt_val(evpi_est), "-", "0.00", "Expected preventable loss in net benefit per decision due to validation sample uncertainty (Sadatsafavi et al., 2023).",
+  # "Value of information (VOI)", "Standardized EVPI (threshold = 10%)", fmt_val(s_evpi_est), "-", "0.00", "EVPI divided by disease prevalence; expresses preventable uncertainty loss in standardized net benefit units.",
+  # "Value of information (VOI)", "Population EVPI (per 1,000 patients, threshold = 10%)", fmt_val(pop_evpi_est, d = 1), "-", "0.0", "Expected net true-positive gain per 1,000 patients if all decision uncertainty were eliminated.",
+  # "Value of information (VOI)", "Probability model is optimal (threshold = 10%)", fmt_val(p_optimal_est), "-", "1.00", "Posterior probability that adopting the prediction model confers higher clinical net benefit than default strategies (treat-all and treat-none)."
 ) |> dplyr::select(-interpretation)
 
 write.csv(
@@ -2026,6 +2058,7 @@ tbl_extended_gt <- gt(performance_results_extended, groupname_col = "category") 
   tab_source_note(
     source_note = gt::md(
       "**Highlighted in blue (Essential):** Core validation measures recommended for primary reporting in clinical prediction model evaluations (Van Calster et al., 2025). Note: 95% confidence intervals are calculated using analytical methods (DeLong for AUROC, Poisson log for O/E ratio, Wald for calibration intercept and slope) and percentile bootstrap (200 resamples) for moderate calibration, overall performance, clinical utility, and descriptive classification measures."
+      # " Value of Information (VOI) metrics (Sadatsafavi et al., 2023) integrate decision uncertainty across the bootstrap distribution to evaluate the consequence of finite sample size."
     )
   )
 gt::gtsave(tbl_extended_gt, file.path(tables_dir, "performance_results_extended.html"))

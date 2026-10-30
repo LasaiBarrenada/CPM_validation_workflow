@@ -4,7 +4,7 @@
 [![License: CC BY-NC 4.0](https://img.shields.io/badge/License-CC%20BY--NC%204.0-lightgrey.svg)](https://creativecommons.org/licenses/by-nc/4.0/)
 [![R](https://img.shields.io/badge/R-%E2%89%A5%204.5-276DC3.svg?logo=r&logoColor=white)](https://www.r-project.org/)
 [![Launch Shiny app](https://img.shields.io/badge/Shiny-Launch%20app-2A6EBB.svg?labelColor=1F2937)](https://01a182fe-6635-c467-46c2-299f5e4d3230.share.connect.posit.cloud)
-[![Notebook](https://img.shields.io/badge/Quarto-Notebook-F0AB00.svg?logo=quarto&logoColor=white&labelColor=1F2937)](./template_validation_workflow.qmd)
+[![Notebook](https://img.shields.io/badge/Quarto-Notebook-F0AB00.svg?logo=quarto&logoColor=white&labelColor=1F2937)](./notebook_validation.qmd)
 ![Article DOI forthcoming](https://img.shields.io/badge/Article%20DOI-forthcoming-64748B.svg?labelColor=1F2937)
 
 
@@ -18,10 +18,10 @@ The workflow follows methodological guidance from [TRIPOD+AI](https://doi.org/10
 
 ```text
 .
-├── binary_prediction_model_evaluation_R_only.qmd  # Primary executable manuscript document
-├── binary_prediction_model_evaluation_R_only.html # Rendered article HTML (tracked)
-├── binary_prediction_model_evaluation_R_only.pdf  # Rendered article PDF via LuaLaTeX (tracked)
-├── template_validation_workflow.qmd               # Clean, standalone template for custom data (YAML params, R & Python tabs)
+├── reproducible_workflow.qmd                      # Primary executable manuscript document
+├── reproducible_workflow.html                     # Rendered article HTML (tracked)
+├── reproducible_workflow.pdf                      # Rendered article PDF via LuaLaTeX (tracked)
+├── notebook_validation.qmd                       # Clean, standalone validation notebook for custom data (YAML params, R & Python tabs)
 ├── app.R                                          # Interactive Shiny application for point-and-click validation
 ├── deploy_shiny.R                                 # Deployment script for Posit Cloud / rsconnect
 ├── run_all.R                                      # Entry-point script to regenerate all manuscript outputs
@@ -64,7 +64,7 @@ install.packages(c(
 ))
 ```
 
-- **Python** (optional, >= 3.10; used for the linked Python tab in `template_validation_workflow.qmd`):
+- **Python** (optional, >= 3.10; used for the linked Python tab in `notebook_validation.qmd`):
   Set up a virtual environment in the project directory:
   ```bash
   python -m venv .venv
@@ -93,7 +93,7 @@ Rscript run_all.R
 Or render directly with Quarto:
 
 ```bash
-quarto render binary_prediction_model_evaluation_R_only.qmd --cache-refresh
+quarto render reproducible_workflow.qmd --cache-refresh
 ```
 
 ### 3. Interactive Web Application (`app.R`)
@@ -153,19 +153,19 @@ The workflow implements modern clinical validation standards across four foundat
 
 ---
 
-## Using the Minimal Validation Template (`template_validation_workflow.qmd`)
+## Using the Validation Notebook (`notebook_validation.qmd`)
 
 If you want to validate your own clinical prediction model on your dataset:
 
-1. **Get the template**:
-   - Use [`template_validation_workflow.qmd`](./template_validation_workflow.qmd) from this repository (or download it via the button in the rendered HTML manuscript).
+1. **Get the notebook**:
+   - Use [`notebook_validation.qmd`](./notebook_validation.qmd) from this repository (or download it via the button in the rendered HTML manuscript).
 2. **Prepare your data**:
    - Save your validation cohort as a CSV file in `process_data/` (or any path of your choice).
    - Ensure the CSV has one row per participant and at least two columns:
      - **Observed binary outcome** (`0` or `1`): Column name can be `outcome`, `y`, `event`, `target`, `observed`, or `status`.
      - **Predicted probability** (strictly between `0` and `1`): Column name can be `predicted_prob`, `p`, `risk`, `prediction`, `predicted_risk`, `probability`, or `predicted_probability`.
    - Keep unprocessed source files in `raw_data/` and never edit them; do any cleaning in a separate script.
-3. **Set the parameters.** All user decisions are Quarto `params:` in the YAML header of `template_validation_workflow.qmd`; edit them there or override them at render time with `-P name:value`:
+3. **Set the parameters.** All user decisions are Quarto `params:` in the YAML header of `notebook_validation.qmd`; edit them there or override them at render time with `-P name:value`:
 
    | Parameter | Default | Meaning |
    |---|---|---|
@@ -178,19 +178,19 @@ If you want to validate your own clinical prediction model on your dataset:
    | `synthetic_seed` | `20261016` | Seed for synthetic-data generation |
    | `run_python` | `true` | Set `false` to skip executing Python chunks (e.g. if Python is not installed) |
 
-   The template provides **linked R and Python tabs** across every analysis step; selecting a language in any tab synchronizes the entire document.
+   The notebook provides **linked R and Python tabs** across every analysis step; selecting a language in any tab synchronizes the entire document.
 
    **One-line runner (R)** (requires Quarto installed, and `install.packages("quarto")` in R):
    ```r
    quarto::quarto_render(
-     "template_validation_workflow.qmd",
+     "notebook_validation.qmd",
      execute_params = list(
        data_path = file.choose(),
        use_file_chooser = FALSE,
        generate_synthetic_data = TRUE
      )
    ); message(
-     "Done. Report: ", normalizePath("template_validation_workflow.html"),
+     "Done. Report: ", normalizePath("notebook_validation.html"),
      "\nResults (data, figures, tables): ", normalizePath("validation_reproducible")
    )
    ```
@@ -204,12 +204,12 @@ If you want to validate your own clinical prediction model on your dataset:
    Tk().withdraw()
    data_path = filedialog.askopenfilename(title="Choose the validation CSV")
    subprocess.run([
-       "quarto", "render", "template_validation_workflow.qmd",
+       "quarto", "render", "notebook_validation.qmd",
        "-P", f"data_path:{data_path}",
        "-P", "use_file_chooser:false",
        "-P", "generate_synthetic_data:true"
    ], check=True)
-   print("Done. Report:", Path("template_validation_workflow.html").resolve())
+   print("Done. Report:", Path("notebook_validation.html").resolve())
    print("Results (R):", Path("validation_reproducible").resolve())
    print("Results (Python):", Path("validation_reproducible_python").resolve())
    ```
@@ -225,10 +225,10 @@ If you want to validate your own clinical prediction model on your dataset:
    - Flexible calibration curves (LOESS and RCS) are produced with shaded confidence intervals and standardized coordinates.
 6. **Render or run**:
    ```bash
-   quarto render template_validation_workflow.qmd
+   quarto render notebook_validation.qmd
    ```
    Use `--cache-refresh` to recompute everything without cached results. Outputs are written to `process_data/`, `tables/`, and `figures/`, and collected in the shareable folder `validation_reproducible/` (and `validation_reproducible_python/`).
-7. **Interpret and report**: The template covers predicted-risk distribution, discrimination, calibration, and clinical utility. It does not replace TRIPOD+AI/PROBAST+AI reporting, and clustered data require specialized methods.
+7. **Interpret and report**: The notebook covers predicted-risk distribution, discrimination, calibration, and clinical utility. It does not replace TRIPOD+AI/PROBAST+AI reporting, and clustered data require specialized methods.
 
 ---
 
@@ -240,10 +240,10 @@ The repository includes a comprehensive GitLab CI pipeline ([`.gitlab-ci.yml`](.
   - Restores project dependencies using `renv.lock`.
   - Configures TinyTeX and runs `tlmgr update --self` (with fallback to `update-tlmgr-latest.sh`) to eliminate version-lock issues against rolling CTAN mirrors.
   - Verifies all required LaTeX packages (`luatexbase`, `ctablestack`, `fvextra`, `lineno`).
-  - Executes `Rscript run_all.R`, verifying clean compilation of both `binary_prediction_model_evaluation_R_only.html` and `binary_prediction_model_evaluation_R_only.pdf` via LuaLaTeX, and checks all artifacts in `manuscript_reproducible/`.
-- **Job `render-template`**:
+  - Executes `Rscript run_all.R`, verifying clean compilation of both `reproducible_workflow.html` and `reproducible_workflow.pdf` via LuaLaTeX, and checks all artifacts in `manuscript_reproducible/`.
+- **Job `render-notebook`**:
   - Provisions Python dependencies via `requirements.txt`.
-  - Renders `template_validation_workflow.qmd` with `-P run_python:true`.
+  - Renders `notebook_validation.qmd` with `-P run_python:true`.
   - Verifies that both R (`validation_reproducible/`) and Python (`validation_reproducible_python/`) output tables and figures are generated and match.
 
 ---

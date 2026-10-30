@@ -22,7 +22,7 @@ params:
   generate_synthetic_data: false
   synthetic_replicates: 100
   synthetic_seed: 20261016
-  run_python: false
+  run_python: true
 format:
   html:
     theme: journal
@@ -40,14 +40,20 @@ execute:
   message: false
 ---
 
+[![License: CC BY-NC 4.0](https://img.shields.io/badge/License-CC%20BY--NC%204.0-lightgrey.svg)](https://creativecommons.org/licenses/by-nc/4.0/)
+[![R](https://img.shields.io/badge/R-%E2%89%A5%204.5-276DC3.svg?logo=r&logoColor=white)](https://www.r-project.org/)
+[![Launch Shiny app](https://img.shields.io/badge/Shiny-Launch%20app-2A6EBB.svg?labelColor=1F2937)](https://01a182fe-6635-c467-46c2-299f5e4d3230.share.connect.posit.cloud)
+![Article DOI forthcoming](https://img.shields.io/badge/Article%20DOI-forthcoming-64748B.svg?labelColor=1F2937)
+
+
 ## Introduction
 
 This document is a ready-to-use notebook for externally validating a clinical prediction model with a binary outcome. It automatically generates all recommended validation figures and tables—risk distribution plots, discrimination (AUROC / c-statistic), flexible calibration curves with summary metrics, and Decision Curve Analysis with 95% confidence intervals.
 
 ### New to Quarto or RStudio? Read this first
 
-- **What is a Quarto (`.qmd`) notebook?** A Quarto notebook combines plain explanations and runnable statistical code in a single file. When you open `template_validation_workflow.qmd` in **RStudio**, you can either:
-  1.  Click the **Render** button (the blue arrow at the top of the RStudio editor) to run the entire analysis from top to bottom and produce a self-contained web report (`template_validation_workflow.html`), or
+- **What is a Quarto (`.qmd`) notebook?** A Quarto notebook combines plain explanations and runnable statistical code in a single file. When you open `notebook_validation.qmd` in **RStudio**, you can either:
+  1.  Click the **Render** button (the blue arrow at the top of the RStudio editor) to run the entire analysis from top to bottom and produce a self-contained web report (`notebook_validation.html`), or
   2.  Run the analysis step-by-step by clicking the green **"Play" triangle** at the top-right corner of each grey code block.
 - **What is the YAML header?** The block of settings at the very top of this file (lines 1–41, enclosed between two `---` lines) is called the **YAML header**. Think of it as the control panel for the template: you can change the file path to your dataset, the number of decimal places (`digits: 2`), or your clinical decision thresholds (`threshold_min`, `threshold_max`) right there without editing any R or Python code.
 - **Does it work right away?** **Yes.** An example dataset from the GUSTO-I acute myocardial infarction trial (`process_data/intermediate_validation_results.csv`) is already included in the `process_data/` folder and pre-selected in the YAML header. If you click **Render** right now without changing anything, the template will run on that example dataset so you can inspect the output first.
@@ -62,14 +68,14 @@ This document is a ready-to-use notebook for externally validating a clinical pr
     - **Option A — Pop-up file browser (easiest for interactive use):** At the top of this file (under `params:`), change `use_file_chooser: false` to `use_file_chooser: true`. When you run the first code block in RStudio, a standard file browser window will pop up so you can click on your CSV file wherever it is saved on your computer.
     - **Option B — Folder path (best for repeatable reports):** Copy your CSV file into the `process_data/` folder (located in the same folder as this template) and change `data_path: "process_data/intermediate_validation_results.csv"` at the top of this file to `data_path: "process_data/your_file_name.csv"`.
 3.  **Generate your report and results:** Click **Render** at the top of RStudio (or run the chunks interactively). The workflow will save:
-    - Your finished report: `template_validation_workflow.html`
+    - Your finished report: `notebook_validation.html`
     - All high-resolution 300 DPI figures in `figures/` and summary tables in `tables/`
     - A complete, ready-to-share reproducibility bundle in `validation_reproducible/`
 
 ::: {.callout-important title="What this template does vs. what you must do yourself (TRIPOD+AI compliance)"}
 To adhere to the international **TRIPOD+AI** reporting guideline for external validation studies, please note the division of labour between this template and the investigator:
 
-- **Automated by this template:** Data format verification; sample size adequacy check (\>= 100 events and \>= 100 non-events); baseline predictor summary table (when predictor columns are included in the CSV); risk distribution plots by outcome; AUROC discrimination; calibration-in-the-large, calibration slope, O/E ratio, and flexible calibration curves; Decision Curve Analysis; a consolidated validation panel figure with summary metrics (@fig-validation-panel); an extended performance measures table across discrimination, calibration, overall performance, clinical utility, and classification with 95% confidence intervals (@tbl-performance-measures-extended in the Appendix); and optional privacy-preserving synthetic data (`generate_synthetic_data: true`).
+- **Automated by this template:** Data format verification; sample size adequacy check (\>= 100 events and \>= 100 non-events); baseline predictor summary table (when predictor columns are included in the CSV); risk distribution plots by outcome; AUROC discrimination; calibration-in-the-large, calibration slope, O/E ratio, and flexible calibration curves; Decision Curve Analysis; a consolidated validation panel figure with summary metrics (@fig-validation-panel); an extended performance measures table across discrimination, calibration, overall performance, clinical utility, and classification <!-- and Value of Information (VOI) --> with 95% confidence intervals (@tbl-performance-measures-extended in the Appendix); and optional privacy-preserving synthetic data (`generate_synthetic_data: true`).
 - **Must be done by the investigator outside this template:**
   1.  *Missing data (TRIPOD+AI Item 11):* This template expects complete pairs of observed outcomes and predicted probabilities. If your raw clinical cohort has missing predictor values, report the extent of missingness and perform multiple imputation *before* calculating the predicted probabilities.
   2.  *Comparison with the development cohort (TRIPOD+AI Items 16, 20b & 20c):* Compare the eligibility criteria, clinical setting, predictor distributions (@tbl-predictors), and event rate of your validation cohort against those reported in the original model development paper.
@@ -81,7 +87,7 @@ To adhere to the international **TRIPOD+AI** reporting guideline for external va
 - **Dual R and Python tabs:** Every analysis step is shown in two tabs, **R** and **Python**; clicking a language in one tab switches all tabs in the document. R writes its outputs to `figures/`, `tables/`, `process_data/`, and `validation_reproducible/`; Python writes them to the `python/` subfolders and `validation_reproducible_python/`.
 - **Skipping or enabling Python:** If you only use R and do not have Python installed, set `run_python: false` in the YAML header at the top of this file. To run the Python tabs as well, install Python 3 and create a virtual environment named `.venv/` in the project folder (`python -m venv .venv`, then `.venv/Scripts/pip install -r requirements.txt` on Windows or `.venv/bin/pip install -r requirements.txt` on macOS/Linux). The R package `reticulate` automatically detects `.venv/`.
 - **Reproducible R package versions (`renv`):** If a `renv.lock` file is present in the project folder, the first R chunk automatically runs `renv::restore(prompt = FALSE)` so that exact package versions are installed and loaded.
-- **Command-line rendering:** Advanced users can render from a terminal using `quarto render template_validation_workflow.qmd --cache-refresh` (or override parameters via `-P data_path:process_data/my_data.csv`).
+- **Command-line rendering:** Advanced users can render from a terminal using `quarto render notebook_validation.qmd --cache-refresh` (or override parameters via `-P data_path:process_data/my_data.csv`).
 :::
 
 ## Optional one-line quick run (from the R or Python console)
@@ -93,14 +99,14 @@ If you have already checked that your CSV file is formatted properly, you can al
 
 ``` r
 quarto::quarto_render(
-  "template_validation_workflow.qmd",
+  "notebook_validation.qmd",
   execute_params = list(
     data_path = file.choose(),
     use_file_chooser = FALSE,
     generate_synthetic_data = TRUE
   )
 ); message(
-  "Done. Report: ", normalizePath("template_validation_workflow.html"),
+  "Done. Report: ", normalizePath("notebook_validation.html"),
   "\nResults (data, figures, tables): ", normalizePath("validation_reproducible")
 )
 ```
@@ -116,14 +122,14 @@ Tk().withdraw()
 data_path = filedialog.askopenfilename(title="Choose the validation CSV")
 subprocess.run(
     [
-        "quarto", "render", "template_validation_workflow.qmd",
+        "quarto", "render", "notebook_validation.qmd",
         "-P", f"data_path:{data_path}",
         "-P", "use_file_chooser:false",
         "-P", "generate_synthetic_data:true",
     ],
     check=True,
 )
-print("Done. Report:", Path("template_validation_workflow.html").resolve())
+print("Done. Report:", Path("notebook_validation.html").resolve())
 print("Results (R):", Path("validation_reproducible").resolve())
 print("Results (Python):", Path("validation_reproducible_python").resolve())
 ```
@@ -160,6 +166,23 @@ library(dcurves)
 library(CalibrationCurves)
 if (isTRUE(params$run_python)) {
   library(reticulate)
+  if (Sys.getenv("RETICULATE_PYTHON") == "") {
+    possible_py <- c(
+      file.path(Sys.getenv("LOCALAPPDATA"), "Python", "pythoncore-3.14-64", "python.exe"),
+      file.path(Sys.getenv("LOCALAPPDATA"), "Python", "bin", "python.exe"),
+      file.path(Sys.getenv("LOCALAPPDATA"), "Programs", "Python", "Python312", "python.exe"),
+      file.path(Sys.getenv("LOCALAPPDATA"), "Programs", "Python", "Python311", "python.exe"),
+      file.path(getwd(), ".venv", "Scripts", "python.exe"),
+      file.path(getwd(), ".venv", "bin", "python")
+    )
+    for (py_candidate in possible_py) {
+      if (file.exists(py_candidate)) {
+        Sys.setenv(RETICULATE_PYTHON = py_candidate)
+        reticulate::use_python(py_candidate, required = FALSE)
+        break
+      }
+    }
+  }
 }
 
 # Create working directories
@@ -1530,7 +1553,13 @@ cal_panel_obj <- CalibrationCurves::valProbggplot(
   ylab = "Observed proportion"
 )
 
-curve_data_panel <- cal_panel_obj$ggPlot$layers[[2]]$data
+raw_df_panel <- cal_panel_obj$CalibrationCurves[[1]]
+curve_data_panel <- data.frame(
+  x = raw_df_panel$x,
+  xbeta = if ("xbeta" %in% names(raw_df_panel)) raw_df_panel$xbeta else raw_df_panel$y,
+  lower = if ("lower" %in% names(raw_df_panel)) raw_df_panel$lower else raw_df_panel$ymin,
+  upper = if ("upper" %in% names(raw_df_panel)) raw_df_panel$upper else raw_df_panel$ymax
+)
 ideal_data_panel <- data.frame(x = c(0, max_val_panel), y = c(0, max_val_panel))
 
 panel_b <- ggplot(curve_data_panel, aes(x = x)) +
@@ -2094,7 +2123,7 @@ for item in [f"{bundle_dir}/"] + tree_lines(bundle_dir):
 
 ### Extended performance measures (Van Calster et al., 2025)
 
-To provide a comprehensive evaluation adhering to recent methodological guidance [@vancalsterEvaluationPerformanceMeasures2025a], @tbl-performance-measures-extended reports performance measures across all five evaluation domains: discrimination, calibration (intercept, slope, O/E ratio, and moderate calibration indices), overall performance (Brier score, log-likelihood, and pseudo R-squared statistics), clinical utility, and descriptive classification at the 10% risk threshold. Core measures recommended for primary reporting are highlighted as Essential.
+To provide a comprehensive evaluation adhering to recent methodological guidance [@vancalsterEvaluationPerformanceMeasures2025a], @tbl-performance-measures-extended reports performance measures across evaluation domains: discrimination, calibration (intercept, slope, O/E ratio, and moderate calibration indices), overall performance (Brier score, log-likelihood, and pseudo R-squared statistics), clinical utility, and descriptive classification at the 10% risk threshold <!-- and decision-theoretic Value of Information (VOI; Sadatsafavi et al., 2023) -->. Core measures recommended for primary reporting are highlighted as Essential.
 
 ::: {.panel-tabset group="language"}
 ### R
@@ -2178,6 +2207,8 @@ colnames(boot_mat) <- c(
   "nb10", "snb10", "ec10",
   "sens10", "spec10", "ppv10", "npv10"
 )
+nb_all_vec <- numeric(B_reps)
+opt_nb_vec <- numeric(B_reps)
 
 for (b in seq_len(B_reps)) {
   b_idx <- sample.int(n_val, replace = TRUE)
@@ -2224,6 +2255,10 @@ for (b in seq_len(B_reps)) {
   ppv_b <- tp_b / (tp_b + fp_b)
   npv_b <- tn_b / (tn_b + fn_b)
   
+  nb_all_b <- prev_b - (1 - prev_b) * (t_eval / (1 - t_eval))
+  nb_all_vec[b] <- nb_all_b
+  opt_nb_vec[b] <- max(0, nb_b, nb_all_b)
+  
   boot_mat[b, ] <- c(
     ici_b, emax_b, e90_b, eci_b, ece_b,
     brier_b, bss_b, ll_b, logloss_b, mfr2_b, csr2_b, nr2_b,
@@ -2233,6 +2268,14 @@ for (b in seq_len(B_reps)) {
 }
 
 boot_ci_all <- apply(boot_mat, 2, quantile, probs = c(0.025, 0.975), na.rm = TRUE)
+
+# Value of information (VOI) calculations (Sadatsafavi et al., 2023) - commented out
+# mean_opt_nb <- mean(opt_nb_vec)
+# curr_nb <- max(0, mean(boot_mat[, "nb10"]), mean(nb_all_vec))
+# evpi_est <- max(0, mean_opt_nb - curr_nb)
+# s_evpi_est <- if (prev_val > 0) evpi_est / prev_val else 0
+# pop_evpi_est <- evpi_est * 1000
+# p_optimal_est <- mean(boot_mat[, "nb10"] > pmax(0, nb_all_vec))
 
 fmt_val <- function(x, d = digits) {
   if (is.na(x)) return("-")
@@ -2276,6 +2319,12 @@ performance_results_extended <- dplyr::tribble(
   # Classification (descriptive paired, single threshold t = 10%)
   "Classification (descriptive pairs)", "Sensitivity & Specificity (threshold = 10%)", paste0(fmt_val(sens_10), " & ", fmt_val(spec_10)), paste0(fmt_ci_val(boot_ci_all["2.5%", "sens10"], boot_ci_all["97.5%", "sens10"]), " & ", fmt_ci_val(boot_ci_all["2.5%", "spec10"], boot_ci_all["97.5%", "spec10"])), "1.00 & 1.00",
   "Classification (descriptive pairs)", "PPV & NPV (threshold = 10%)", paste0(fmt_val(ppv_10), " & ", fmt_val(npv_10)), paste0(fmt_ci_val(boot_ci_all["2.5%", "ppv10"], boot_ci_all["97.5%", "ppv10"]), " & ", fmt_ci_val(boot_ci_all["2.5%", "npv10"], boot_ci_all["97.5%", "npv10"])), "1.00 & 1.00"
+  
+  # Value of information (VOI, single threshold t = 10%) - commented out
+  # "Value of information (VOI)", "Expected Value of Perfect Information (EVPI, threshold = 10%)", fmt_val(evpi_est), "-", "0.00",
+  # "Value of information (VOI)", "Standardized EVPI (threshold = 10%)", fmt_val(s_evpi_est), "-", "0.00",
+  # "Value of information (VOI)", "Population EVPI (per 1,000 patients, threshold = 10%)", fmt_val(pop_evpi_est, d = 1), "-", "0.0",
+  # "Value of information (VOI)", "Probability model is optimal (threshold = 10%)", fmt_val(p_optimal_est), "-", "1.00"
 )
 
 write.csv(
@@ -2318,6 +2367,7 @@ tbl_extended_gt <- gt(performance_results_extended, groupname_col = "category") 
   tab_source_note(
     source_note = gt::md(
       "**Highlighted in blue (Essential):** Core validation measures recommended for primary reporting in clinical prediction model evaluations (Van Calster et al., 2025). Note: 95% confidence intervals are calculated using analytical methods (DeLong for AUROC, Poisson log for O/E ratio, Wald for calibration intercept and slope) and percentile bootstrap (200 resamples) for moderate calibration, overall performance, clinical utility, and descriptive classification measures."
+      # " Value of Information (VOI) metrics (Sadatsafavi et al., 2023) integrate decision uncertainty across the bootstrap distribution to evaluate the consequence of finite sample size."
     )
   )
 gt::gtsave(tbl_extended_gt, file.path(tables_dir, "performance_results_extended.html"))
@@ -2395,6 +2445,10 @@ npv_10 = tn_10 / (tn_10 + fn_10) if (tn_10 + fn_10) > 0 else np.nan
 B_reps = 200
 rng = np.random.default_rng(20261029)
 boot_results = []
+opt_b_list = []
+nb_all_b_list = []
+nb_b_list = []
+
 for b in range(B_reps):
     b_idx = rng.integers(0, n_val, n_val)
     yb = y_arr[b_idx]
@@ -2445,6 +2499,12 @@ for b in range(B_reps):
     ppv_b = tp_b / (tp_b + fp_b) if (tp_b + fp_b) > 0 else np.nan
     npv_b = tn_b / (tn_b + fn_b) if (tn_b + fn_b) > 0 else np.nan
     
+    nb_all_b = prev_b - (1.0 - prev_b) * (t_eval / (1.0 - t_eval))
+    opt_b = max(0.0, nb_b, nb_all_b)
+    nb_b_list.append(nb_b)
+    nb_all_b_list.append(nb_all_b)
+    opt_b_list.append(opt_b)
+    
     boot_results.append([
         ici_b, emax_b, e90_b, eci_b, ece_b,
         brier_b, bss_b, ll_b, logloss_b, mfr2_b, csr2_b, nr2_b,
@@ -2462,6 +2522,14 @@ boot_keys = [
     "sens10", "spec10", "ppv10", "npv10"
 ]
 boot_ci = {k: (boot_ci_low[i], boot_ci_upp[i]) for i, k in enumerate(boot_keys)}
+
+# Value of information (VOI) calculations (Sadatsafavi et al., 2023) - commented out
+# mean_opt = float(np.mean(opt_b_list))
+# curr_nb = max(0.0, float(np.mean(nb_b_list)), float(np.mean(nb_all_b_list)))
+# evpi_est = max(0.0, mean_opt - curr_nb)
+# s_evpi_est = evpi_est / prev_val if prev_val > 0 else 0.0
+# pop_evpi_est = evpi_est * 1000.0
+# p_optimal_est = float(np.mean([nb > max(0.0, nba) for nb, nba in zip(nb_b_list, nb_all_b_list)]))
 
 def fmt_val(x, d=digits):
     if pd.isna(x):
@@ -2504,6 +2572,12 @@ extended_rows = [
     # Classification (descriptive pairs, single threshold t = 10%)
     {"category": "Classification (descriptive pairs)", "measure": "Sensitivity & Specificity (threshold = 10%)", "estimate": f"{fmt_val(sens_10)} & {fmt_val(spec_10)}", "ci_95": f"{fmt_ci_val(*boot_ci['sens10'])} & {fmt_ci_val(*boot_ci['spec10'])}", "target_value": "1.00 & 1.00"},
     {"category": "Classification (descriptive pairs)", "measure": "PPV & NPV (threshold = 10%)", "estimate": f"{fmt_val(ppv_10)} & {fmt_val(npv_10)}", "ci_95": f"{fmt_ci_val(*boot_ci['ppv10'])} & {fmt_ci_val(*boot_ci['npv10'])}", "target_value": "1.00 & 1.00"}
+    
+    # Value of information (VOI, single threshold t = 10%) - commented out
+    # {"category": "Value of information (VOI)", "measure": "Expected Value of Perfect Information (EVPI, threshold = 10%)", "estimate": fmt_val(evpi_est), "ci_95": "-", "target_value": "0.00"},
+    # {"category": "Value of information (VOI)", "measure": "Standardized EVPI (threshold = 10%)", "estimate": fmt_val(s_evpi_est), "ci_95": "-", "target_value": "0.00"},
+    # {"category": "Value of information (VOI)", "measure": "Population EVPI (per 1,000 patients, threshold = 10%)", "estimate": fmt_val(pop_evpi_est, d=1), "ci_95": "-", "target_value": "0.0"},
+    # {"category": "Value of information (VOI)", "measure": "Probability model is optimal (threshold = 10%)", "estimate": fmt_val(p_optimal_est), "ci_95": "-", "target_value": "1.00"}
 ]
 
 perf_ext_py = pd.DataFrame(extended_rows)

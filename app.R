@@ -25,7 +25,7 @@ has_synthpop <- requireNamespace("synthpop", quietly = TRUE)
 # Increase file upload size limit to 50MB
 options(shiny.maxRequestSize = 50 * 1024^2)
 
-# Plot colors aligned with template (template_validation_workflow.qmd)
+# Plot colors aligned with notebook (notebook_validation.qmd)
 DEFAULT_PRIMARY <- "#2A6EBB"   # Primary blue from template
 DEFAULT_SECONDARY <- "#F0AB00" # Secondary yellow/ochre from template
 EPS_PROB <- 1e-4
@@ -445,7 +445,7 @@ ui <- page_navbar(
       "))
     ),
     conditionalPanel(
-      condition = "input.main_nav != 'tab_data'",
+      condition = "input.main_nav != 'tab_data' && input.main_nav != 'tab_reproducibility'",
       div(
         class = "kpi-ribbon-container mb-3",
         compact_kpi_card("Sample Size", "kpi_n", "users"),
@@ -630,8 +630,9 @@ ui <- page_navbar(
         tags$div(
           class = "small text-muted",
           tags$p(
-            tags$strong("5 Evaluation Domains:"),
+            tags$strong("Evaluation Domains:"),
             " Discrimination, calibration, overall performance, clinical utility, and classification per Van Calster et al. (2025)."
+            # " Discrimination, calibration, overall performance, clinical utility, classification, and Value of Information (VOI) per Van Calster et al. (2025) and Sadatsafavi et al. (2023)."
           ),
           tags$p(
             tags$strong("Highlighted in Blue:"),
@@ -640,6 +641,7 @@ ui <- page_navbar(
           tags$p(
             tags$strong("95% Confidence Intervals:"),
             " Analytical methods (DeLong for AUROC, Poisson log for O/E ratio, Wald for calibration intercept and slope); percentile bootstrap (200 resamples) for moderate calibration, overall performance, clinical utility, and classification."
+            # " VOI metrics (Sadatsafavi et al., 2023) integrate decision uncertainty across bootstrap samples."
           )
         )
       ),
@@ -968,25 +970,29 @@ server <- function(input, output, session) {
   
   # Synchronize column selectors between first tab and sidebar
   observeEvent(input$tab_col_outcome, {
-    if (nzchar(input$tab_col_outcome) && input$tab_col_outcome != input$col_outcome) {
+    if (!is.null(input$tab_col_outcome) && nzchar(input$tab_col_outcome) && 
+        !is.null(input$col_outcome) && input$tab_col_outcome != input$col_outcome) {
       updateSelectInput(session, "col_outcome", selected = input$tab_col_outcome)
     }
   }, ignoreInit = TRUE)
   
   observeEvent(input$col_outcome, {
-    if (nzchar(input$col_outcome) && input$col_outcome != input$tab_col_outcome) {
+    if (!is.null(input$col_outcome) && nzchar(input$col_outcome) && 
+        !is.null(input$tab_col_outcome) && input$col_outcome != input$tab_col_outcome) {
       updateSelectInput(session, "tab_col_outcome", selected = input$col_outcome)
     }
   }, ignoreInit = TRUE)
   
   observeEvent(input$tab_col_prob, {
-    if (nzchar(input$tab_col_prob) && input$tab_col_prob != input$col_prob) {
+    if (!is.null(input$tab_col_prob) && nzchar(input$tab_col_prob) && 
+        !is.null(input$col_prob) && input$tab_col_prob != input$col_prob) {
       updateSelectInput(session, "col_prob", selected = input$tab_col_prob)
     }
   }, ignoreInit = TRUE)
   
   observeEvent(input$col_prob, {
-    if (nzchar(input$col_prob) && input$col_prob != input$tab_col_prob) {
+    if (!is.null(input$col_prob) && nzchar(input$col_prob) && 
+        !is.null(input$tab_col_prob) && input$col_prob != input$tab_col_prob) {
       updateSelectInput(session, "tab_col_prob", selected = input$col_prob)
     }
   }, ignoreInit = TRUE)
@@ -1457,6 +1463,8 @@ server <- function(input, output, session) {
       "nb", "snb", "ec",
       "sens", "spec", "ppv", "npv"
     )
+    nb_all_vec <- numeric(B_reps)
+    opt_nb_vec <- numeric(B_reps)
     
     for (b in seq_len(B_reps)) {
       b_idx <- sample.int(n_val, replace = TRUE)
@@ -1505,6 +1513,10 @@ server <- function(input, output, session) {
       ppv_b <- if ((tp_b + fp_b) > 0) tp_b / (tp_b + fp_b) else NA_real_
       npv_b <- if ((tn_b + fn_b) > 0) tn_b / (tn_b + fn_b) else NA_real_
       
+      nb_all_b <- prev_b - (1 - prev_b) * (t_eval / (1 - t_eval))
+      nb_all_vec[b] <- nb_all_b
+      opt_nb_vec[b] <- max(0, nb_b, nb_all_b)
+      
       boot_mat[b, ] <- c(
         ici_b, emax_b, e90_b, eci_b, ece_b,
         brier_b, bss_b, ll_b, logloss_b, mfr2_b, csr2_b, nr2_b,
@@ -1514,6 +1526,14 @@ server <- function(input, output, session) {
     }
     
     boot_ci_all <- apply(boot_mat, 2, quantile, probs = c(0.025, 0.975), na.rm = TRUE)
+    
+    # Value of information (VOI) calculations (Sadatsafavi et al., 2023) - commented out
+    # mean_opt_nb <- mean(opt_nb_vec)
+    # curr_nb <- max(0, mean(boot_mat[, "nb"], na.rm = TRUE), mean(nb_all_vec, na.rm = TRUE))
+    # evpi_est <- max(0, mean_opt_nb - curr_nb)
+    # s_evpi_est <- if (prev_val > 0) evpi_est / prev_val else 0
+    # pop_evpi_est <- evpi_est * 1000
+    # p_optimal_est <- mean(boot_mat[, "nb"] > pmax(0, nb_all_vec), na.rm = TRUE)
     
     fmt_val <- function(x, digits_val = d) {
       if (is.na(x)) return("-")
@@ -1557,6 +1577,12 @@ server <- function(input, output, session) {
       # Classification
       "Classification (descriptive pairs)", paste0("Sensitivity & Specificity (threshold = ", t_pct_str, ")"), paste0(fmt_val(sens_t), " & ", fmt_val(spec_t)), paste0(fmt_ci_val(boot_ci_all["2.5%", "sens"], boot_ci_all["97.5%", "sens"]), " & ", fmt_ci_val(boot_ci_all["2.5%", "spec"], boot_ci_all["97.5%", "spec"])), "1.00 & 1.00",
       "Classification (descriptive pairs)", paste0("PPV & NPV (threshold = ", t_pct_str, ")"), paste0(fmt_val(ppv_t), " & ", fmt_val(npv_t)), paste0(fmt_ci_val(boot_ci_all["2.5%", "ppv"], boot_ci_all["97.5%", "ppv"]), " & ", fmt_ci_val(boot_ci_all["2.5%", "npv"], boot_ci_all["97.5%", "npv"])), "1.00 & 1.00"
+      
+      # Value of information (VOI, single threshold) - commented out
+      # "Value of information (VOI)", paste0("Expected Value of Perfect Information (EVPI, threshold = ", t_pct_str, ")"), fmt_val(evpi_est), "-", "0.00",
+      # "Value of information (VOI)", paste0("Standardized EVPI (threshold = ", t_pct_str, ")"), fmt_val(s_evpi_est), "-", "0.00",
+      # "Value of information (VOI)", paste0("Population EVPI (per 1,000 patients, threshold = ", t_pct_str, ")"), fmt_val(pop_evpi_est, digits_val = 1), "-", "0.0",
+      # "Value of information (VOI)", paste0("Probability model is optimal (threshold = ", t_pct_str, ")"), fmt_val(p_optimal_est), "-", "1.00"
     )
   })
   
@@ -1600,6 +1626,7 @@ server <- function(input, output, session) {
       tab_source_note(
         source_note = gt::md(
           "**Highlighted in blue (Essential):** Core validation measures recommended for primary reporting in clinical prediction model evaluations (Van Calster et al., 2025). Note: 95% confidence intervals are calculated using analytical methods (DeLong for AUROC, Poisson log for O/E ratio, Wald for calibration intercept and slope) and percentile bootstrap (200 resamples) for moderate calibration, overall performance, clinical utility, and descriptive classification measures."
+          # " Value of Information (VOI) metrics (Sadatsafavi et al., 2023) integrate decision uncertainty across the bootstrap distribution to evaluate the consequence of finite sample size."
         )
       )
   })
@@ -1699,7 +1726,7 @@ server <- function(input, output, session) {
   })
   
   output$dl_plot_hist <- downloadHandler(
-    filename = function() paste0("risk_distribution_histogram.", current_plot_format()),
+    filename = function() paste0("risk_distribution.", current_plot_format()),
     content = function(file) {
       save_plot_custom(file, plot = plot_risk_hist_reactive(), width = 8, height = 5, format = current_plot_format())
     }
@@ -1993,7 +2020,7 @@ server <- function(input, output, session) {
   })
   
   output$dl_plot_cal <- downloadHandler(
-    filename = function() paste0("calibration_plot.", current_plot_format()),
+    filename = function() paste0("calibration.", current_plot_format()),
     content = function(file) {
       save_plot_custom(file, plot = plot_cal_reactive(), width = 7, height = 7, format = current_plot_format())
     }
@@ -2070,6 +2097,15 @@ server <- function(input, output, session) {
   # ----------------------------------------------------------------------------
   synthetic_res <- reactiveVal(NULL)
   
+  # Reset synthetic results on dataset or column change
+  observeEvent(loaded_data(), {
+    synthetic_res(NULL)
+  }, ignoreInit = TRUE)
+  
+  observeEvent(list(input$col_outcome, input$col_prob), {
+    synthetic_res(NULL)
+  }, ignoreInit = TRUE)
+  
   observeEvent(input$btn_gen_synthetic, {
     if (!has_synthpop) {
       showNotification("Package 'synthpop' is not installed in the R library.", type = "error")
@@ -2077,10 +2113,10 @@ server <- function(input, output, session) {
     }
     
     data <- clean_data()
-    n_reps <- input$syn_replicates
-    seed_val <- input$syn_seed
+    n_reps <- if (!is.null(input$syn_replicates) && !is.na(input$syn_replicates)) max(2, as.integer(input$syn_replicates)) else 10
+    seed_val <- if (!is.null(input$syn_seed) && !is.na(input$syn_seed)) as.integer(input$syn_seed) else 12345
     
-    withProgress(message = "Synthesizing validation dataset...", value = 0.2, {
+    withProgress(message = "Synthesizing validation dataset...", value = 0.15, {
       set.seed(seed_val)
       
       # Target metrics
@@ -2093,45 +2129,59 @@ server <- function(input, output, session) {
         event_rate = mean(data$outcome)
       )
       
-      incProgress(0.3, detail = "Fitting synthpop logreg & normrank models...")
-      syn_obj <- synthpop::syn(
-        data |> transmute(outcome = factor(outcome, levels = c(0, 1)), predicted_prob),
-        method = c("logreg", "normrank"),
-        visit.sequence = c(2, 1),
-        m = n_reps,
-        k = nrow(data),
-        proper = TRUE,
-        print.flag = FALSE,
-        seed = seed_val
-      )
+      incProgress(0.25, detail = "Fitting non-parametric CART & normrank synthesis...")
+      syn_obj <- tryCatch({
+        synthpop::syn(
+          data |> transmute(outcome = factor(outcome, levels = c(0, 1)), predicted_prob),
+          method = c("cart", "normrank"),
+          visit.sequence = c(2, 1),
+          m = n_reps,
+          k = nrow(data),
+          proper = TRUE,
+          print.flag = FALSE,
+          seed = seed_val
+        )
+      }, error = function(e) {
+        showNotification(paste("synthpop synthesis failed:", e$message), type = "error", duration = 8)
+        NULL
+      })
       
-      incProgress(0.3, detail = "Optimizing candidate dataset matching...")
+      if (is.null(syn_obj)) return()
+      
+      incProgress(0.35, detail = "Optimizing candidate dataset matching...")
       observed_preds <- data$predicted_prob
+      syn_candidates_raw <- if (is.data.frame(syn_obj$syn)) list(syn_obj$syn) else syn_obj$syn
       
       # Clean candidate and evaluate distance
-      candidates <- lapply(seq_len(n_reps), function(i) {
-        cand <- syn_obj$syn[[i]] |>
+      candidates <- lapply(seq_along(syn_candidates_raw), function(i) {
+        cand <- syn_candidates_raw[[i]] |>
           transmute(
             outcome = as.numeric(as.character(outcome)),
             predicted_prob = pmin(pmax(as.numeric(predicted_prob), EPS_PROB), 1 - EPS_PROB)
           ) |>
           mutate(logit_prediction = qlogis(predicted_prob))
         
-        # Jitter duplicates
-        matched <- cand$predicted_prob %in% observed_preds
-        if (any(matched)) {
+        # Jitter duplicates so no synthetic record coincides with an observed participant
+        for (j in seq_len(20)) {
+          matched <- cand$predicted_prob %in% observed_preds
+          if (!any(matched)) break
           cand$logit_prediction[matched] <- cand$logit_prediction[matched] + rnorm(sum(matched), sd = 0.01)
           cand$predicted_prob[matched] <- plogis(cand$logit_prediction[matched])
         }
         
-        c_fit <- glm(outcome ~ logit_prediction, data = cand, family = binomial())
-        c_roc <- pROC::roc(cand$outcome, cand$predicted_prob, quiet = TRUE)
-        perf <- c(
-          auroc = as.numeric(pROC::auc(c_roc)),
-          citl = unname(coef(glm(outcome ~ 1, offset = logit_prediction, data = cand, family = binomial()))[1]),
-          slope = unname(coef(c_fit)[2]),
-          event_rate = mean(cand$outcome)
-        )
+        perf <- tryCatch({
+          c_fit <- glm(outcome ~ logit_prediction, data = cand, family = binomial())
+          c_roc <- pROC::roc(cand$outcome, cand$predicted_prob, quiet = TRUE)
+          c(
+            auroc = as.numeric(pROC::auc(c_roc)),
+            citl = unname(coef(glm(outcome ~ 1, offset = logit_prediction, data = cand, family = binomial()))[1]),
+            slope = unname(coef(c_fit)[2]),
+            event_rate = mean(cand$outcome)
+          )
+        }, error = function(e) {
+          c(auroc = 0.5, citl = 999, slope = 999, event_rate = 0)
+        })
+        
         dist <- sum(((perf - target_perf) / c(0.02, 0.10, 0.10, 0.02))^2)
         list(data = cand, perf = perf, dist = dist)
       })
@@ -2150,7 +2200,7 @@ server <- function(input, output, session) {
         comparison = comp_df
       ))
       
-      incProgress(0.2, detail = "Done!")
+      incProgress(0.25, detail = "Done!")
     })
   })
   
@@ -2302,21 +2352,28 @@ server <- function(input, output, session) {
     syn_df <- if (!is.null(sr)) {
       sr$df
     } else if (has_synthpop) {
-      set.seed(if (!is.null(input$syn_seed)) input$syn_seed else 12345)
-      syn_obj <- synthpop::syn(
-        data |> transmute(outcome = factor(outcome, levels = c(0, 1)), predicted_prob),
-        method = c("logreg", "normrank"),
-        visit.sequence = c(2, 1),
-        m = 1,
-        k = nrow(data),
-        proper = TRUE,
-        print.flag = FALSE
-      )
-      syn_obj$syn |>
-        transmute(
-          outcome = as.numeric(as.character(outcome)),
-          predicted_prob = pmin(pmax(as.numeric(predicted_prob), EPS_PROB), 1 - EPS_PROB)
+      set.seed(if (!is.null(input$syn_seed) && !is.na(input$syn_seed)) as.integer(input$syn_seed) else 12345)
+      syn_obj <- tryCatch({
+        synthpop::syn(
+          data |> transmute(outcome = factor(outcome, levels = c(0, 1)), predicted_prob),
+          method = c("cart", "normrank"),
+          visit.sequence = c(2, 1),
+          m = 1,
+          k = nrow(data),
+          proper = TRUE,
+          print.flag = FALSE
         )
+      }, error = function(e) NULL)
+      if (!is.null(syn_obj)) {
+        cand_df <- if (is.data.frame(syn_obj$syn)) syn_obj$syn else syn_obj$syn[[1]]
+        cand_df |>
+          transmute(
+            outcome = as.numeric(as.character(outcome)),
+            predicted_prob = pmin(pmax(as.numeric(predicted_prob), EPS_PROB), 1 - EPS_PROB)
+          )
+      } else {
+        NULL
+      }
     } else {
       NULL
     }
@@ -2326,23 +2383,22 @@ server <- function(input, output, session) {
     sec <- if (!is.null(input$col_secondary)) input$col_secondary else DEFAULT_SECONDARY
     fs <- current_font_size()
     
-    ggplot(
-      bind_rows(
-        data |>
-          transmute(
-            dataset = "Observed",
-            outcome_group = factor(outcome, levels = c(0, 1), labels = c("No event", "Event")),
-            predicted_prob
-          ),
-        syn_df |>
-          transmute(
-            dataset = "Synthetic",
-            outcome_group = factor(outcome, levels = c(0, 1), labels = c("No event", "Event")),
-            predicted_prob
-          )
-      ),
-      aes(predicted_prob, colour = dataset, fill = dataset)
-    ) +
+    plot_df <- bind_rows(
+      data |>
+        transmute(
+          dataset = factor("Observed", levels = c("Observed", "Synthetic")),
+          outcome_group = factor(outcome, levels = c(0, 1), labels = c("No event", "Event")),
+          predicted_prob
+        ),
+      syn_df |>
+        transmute(
+          dataset = factor("Synthetic", levels = c("Observed", "Synthetic")),
+          outcome_group = factor(outcome, levels = c(0, 1), labels = c("No event", "Event")),
+          predicted_prob
+        )
+    )
+    
+    ggplot(plot_df, aes(predicted_prob, colour = dataset, fill = dataset)) +
       geom_density(alpha = 0.15) +
       facet_wrap(vars(outcome_group), ncol = 1) +
       labs(
@@ -2353,8 +2409,8 @@ server <- function(input, output, session) {
         fill = "Dataset"
       ) +
       theme_classic(base_size = fs) +
-      scale_color_manual(values = c(pri, sec)) +
-      scale_fill_manual(values = c(pri, sec)) +
+      scale_color_manual(values = c("Observed" = pri, "Synthetic" = sec)) +
+      scale_fill_manual(values = c("Observed" = pri, "Synthetic" = sec)) +
       theme(
         plot.title = element_text(size = round(fs * 0.95), face = "bold"),
         legend.position = "top"
@@ -2372,6 +2428,18 @@ server <- function(input, output, session) {
     }
   )
 
+  output$tbl_synthetic_comparison <- render_gt({
+    sr <- synthetic_res()
+    req(sr)
+    gt(sr$comparison) |>
+      fmt_number(columns = c(Target_Observed, Synthetic), decimals = input$digits) |>
+      cols_label(
+        Target_Observed = "Observed Data",
+        Synthetic = "Synthetic Data"
+      ) |>
+      opt_row_striping()
+  })
+
   output$synthetic_results_ui <- renderUI({
     sr <- synthetic_res()
     if (is.null(sr)) {
@@ -2386,15 +2454,7 @@ server <- function(input, output, session) {
             class = "shadow-none border",
             card_header(tags$span(class = "fw-semibold small", "Key Metric Alignment")),
             card_body(
-              render_gt({
-                gt(sr$comparison) |>
-                  fmt_number(columns = c(Target_Observed, Synthetic), decimals = input$digits) |>
-                  cols_label(
-                    Target_Observed = "Observed Data",
-                    Synthetic = "Synthetic Data"
-                  ) |>
-                  opt_row_striping()
-              })
+              gt_output("tbl_synthetic_comparison")
             )
           ),
           card(
@@ -2455,11 +2515,11 @@ server <- function(input, output, session) {
       # Synthetic Data (if available or generate fast replica)
       sr <- synthetic_res()
       if (is.null(sr) && has_synthpop) {
-        set.seed(if (!is.null(input$syn_seed)) input$syn_seed else 12345)
+        set.seed(if (!is.null(input$syn_seed) && !is.na(input$syn_seed)) as.integer(input$syn_seed) else 12345)
         syn_obj <- tryCatch({
           synthpop::syn(
             data |> transmute(outcome = factor(outcome, levels = c(0, 1)), predicted_prob),
-            method = c("logreg", "normrank"),
+            method = c("cart", "normrank"),
             visit.sequence = c(2, 1),
             m = 1,
             k = nrow(data),
@@ -2468,12 +2528,35 @@ server <- function(input, output, session) {
           )
         }, error = function(e) NULL)
         if (!is.null(syn_obj)) {
-          cand_data <- syn_obj$syn |>
+          cand_df <- if (is.data.frame(syn_obj$syn)) syn_obj$syn else syn_obj$syn[[1]]
+          cand_data <- cand_df |>
             transmute(
               outcome = as.numeric(as.character(outcome)),
               predicted_prob = pmin(pmax(as.numeric(predicted_prob), EPS_PROB), 1 - EPS_PROB)
             )
-          sr <- list(df = cand_data)
+          
+          # Compute comparison metrics for bundle
+          cal_orig <- glm(outcome ~ logit_prediction, data = data, family = binomial())
+          roc_orig <- pROC::roc(data$outcome, data$predicted_prob, quiet = TRUE)
+          c_fit <- glm(outcome ~ qlogis(predicted_prob), data = cand_data, family = binomial())
+          c_roc <- pROC::roc(cand_data$outcome, cand_data$predicted_prob, quiet = TRUE)
+          
+          comp_df <- data.frame(
+            Measure = c("AUROC (c-statistic)", "Calibration intercept (CAL INT)", "Calibration slope", "Event rate"),
+            Target_Observed = c(
+              as.numeric(pROC::auc(roc_orig)),
+              unname(coef(glm(outcome ~ 1, offset = logit_prediction, data = data, family = binomial()))[1]),
+              unname(coef(cal_orig)[2]),
+              mean(data$outcome)
+            ),
+            Synthetic = c(
+              as.numeric(pROC::auc(c_roc)),
+              unname(coef(glm(outcome ~ 1, offset = qlogis(predicted_prob), data = cand_data, family = binomial()))[1]),
+              unname(coef(c_fit)[2]),
+              mean(cand_data$outcome)
+            )
+          )
+          sr <- list(df = cand_data, comparison = comp_df)
         }
       }
       if (!is.null(sr)) {
@@ -2483,7 +2566,7 @@ server <- function(input, output, session) {
           row.names = FALSE
         )
         if (!is.null(sr$comparison)) {
-          write.csv(sr$comparison, file.path(tables_dir, "synthetic_comparison_metrics.csv"), row.names = FALSE)
+          write.csv(sr$comparison, file.path(tables_dir, "synthetic_performance_comparison.csv"), row.names = FALSE)
         }
       }
       
@@ -2502,10 +2585,10 @@ server <- function(input, output, session) {
       plots_to_save <- list(
         list(name = "validation_panel", plot = plot_validation_panel_reactive(), w = 9.8, h = 3.6),
         list(name = "synthetic_distribution", plot = plot_synthetic_distribution_reactive(), w = 8, h = 5),
-        list(name = "risk_distribution_histogram", plot = plot_risk_hist_reactive(), w = 8, h = 5),
+        list(name = "risk_distribution", plot = plot_risk_hist_reactive(), w = 8, h = 5),
         list(name = "risk_distribution_violin", plot = plot_risk_violin_reactive(), w = 8, h = 5),
         list(name = "classification_plot", plot = plot_class_reactive(), w = 8, h = 5),
-        list(name = "calibration_plot", plot = plot_cal_reactive(), w = 7, h = 7),
+        list(name = "calibration", plot = plot_cal_reactive(), w = 7, h = 7),
         list(name = "decision_curve", plot = plot_dca_reactive(), w = 8, h = 5)
       )
       
@@ -2543,16 +2626,34 @@ server <- function(input, output, session) {
         "cat('Cohort sample size:', nrow(df), '\\n')",
         "cat('Observed events:', sum(df$outcome == 1), sprintf('(%.1f%%)\\n', mean(df$outcome) * 100))",
         "",
-        "# 2. Discrimination",
-        "roc_obj <- roc(df$outcome, df$predicted_prob, quiet = TRUE)",
-        "cat('AUROC:', round(as.numeric(auc(roc_obj)), 4), '\\n')",
+        "# 2. Discrimination (AUROC with DeLong 95% CI)",
+        "roc_obj <- pROC::roc(df$outcome, df$predicted_prob, quiet = TRUE, ci = TRUE)",
+        "cat('AUROC [95% CI]:', round(as.numeric(pROC::auc(roc_obj)), 4),",
+        "    sprintf('[%.4f, %.4f]\\n', roc_obj$ci[1], roc_obj$ci[3]))",
         "",
-        "# 3. Calibration",
-        "cal_fit <- glm(outcome ~ qlogis(predicted_prob), data = df, family = binomial())",
-        "cat('Calibration slope:', round(coef(cal_fit)[2], 4), '\\n')",
+        "# 3. Numerical Calibration (CITL, Slope, O/E Ratio)",
+        "lp <- qlogis(pmin(pmax(df$predicted_prob, 1e-4), 1 - 1e-4))",
+        "cal_fit <- glm(outcome ~ lp, data = df, family = binomial())",
+        "citl_fit <- glm(outcome ~ 1, offset = lp, data = df, family = binomial())",
+        "cat('CITL (Intercept):', round(coef(citl_fit)[1], 4), '\\n')",
+        "cat('Calibration Slope:', round(coef(cal_fit)[2], 4), '\\n')",
+        "oe_ratio <- mean(df$outcome) / mean(df$predicted_prob)",
+        "cat('O/E Ratio:', round(oe_ratio, 4), '\\n')",
         "",
-        "# 4. Output figures saved in figures/ folder: validation_panel (Figure 1), synthetic_distribution, etc.",
-        "cat('Reproducibility validation executed successfully.\\n')"
+        "# 4. Consolidated Extended Performance Results",
+        "# Contains 21 metrics across Discrimination, Calibration, Overall Performance,",
+        "# Clinical Utility, and Classification (Van Calster et al., 2025)",
+        "# (Value of Information / VOI metrics commented out per configuration)",
+        "perf <- read.csv('tables/performance_results_extended.csv')",
+        "print(perf[, c('category', 'measure', 'estimate', 'ci_95')])",
+        "",
+        "# 5. Decision Curve Analysis",
+        "dca_res <- dcurves::dca(outcome ~ predicted_prob, data = df, thresholds = seq(0.01, 0.99, by = 0.01), smooth = TRUE)",
+        "cat('Decision curve analysis completed across thresholds.\\n')",
+        "",
+        "# 6. Figures are saved in figures/ folder across PNG, PDF, SVG, and TIFF (300 DPI)",
+        "cat('All publication-ready figures available in figures/ folder.\\n')",
+        "cat('Validation reproduction script executed successfully.\\n')"
       )
       writeLines(script_lines, file.path(tmpdir, "reproduce_validation.R"))
       

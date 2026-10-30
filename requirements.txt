@@ -1,4 +1,4 @@
-# Python packages for the Python tabs of template_validation_workflow.qmd.
+# Python packages for the Python tabs of notebook_validation.qmd.
 # Flexible version constraints allow installation on Python 3.10-3.14 across
 # Linux (e.g. Ubuntu 24.04 in CI), Windows, and macOS.
 # Install into a project virtual environment:

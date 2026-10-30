@@ -1,14 +1,14 @@
 # Project status
 
-Last updated: 2026-10-29
+Last updated: 2026-10-30
 
 ## Current state
 
-- Primary document: `binary_prediction_model_evaluation_R_only.qmd` (HTML and PDF render with closed-form calibration CIs). It is now a code-free, standalone read (`echo: false`, no code-fold, no embedded template appendix); code-level instructions live in `template_validation_workflow.qmd`.
+- Primary document: `reproducible_workflow.qmd` (HTML and PDF render with closed-form calibration CIs). It is now a code-free, standalone read (`echo: false`, no code-fold, no embedded template appendix); code-level instructions live in `notebook_validation.qmd`.
 
 - Fresh `Rscript run_all.R` render verified on 2026-10-21 with the project R 4.5.2 runtime (`HTML`, `PDF`, and `manuscript_reproducible/` refreshed).
 
-- Dedicated template: `template_validation_workflow.qmd` with synchronized R and Python tabs across every analysis step (Quarto `panel-tabset group="language"`). Both languages produce numerically matching outputs (discrimination AUROC + DeLong CI, CITL, calibration slope, O/E ratio with closed-form CIs, LOESS/spline calibration curves, and decision-curve analysis) and build matching reproducibility folders (`validation_reproducible/` and `validation_reproducible_python/`).
+- Standalone validation notebook: `notebook_validation.qmd` with synchronized R and Python tabs across every analysis step (Quarto `panel-tabset group="language"`). Both languages produce numerically matching outputs (discrimination AUROC + DeLong CI, CITL, calibration slope, O/E ratio with closed-form CIs, LOESS/spline calibration curves, and decision-curve analysis) and build matching reproducibility folders (`validation_reproducible/` and `validation_reproducible_python/`).
 
 - Python environment: Python requirements locked in `requirements.txt` (matplotlib, numpy, pandas, scipy, statsmodels); `reticulate`, `RcppTOML`, and `png` recorded in `renv.lock`; CI workflow updated to install and verify Python outputs.
 
@@ -18,12 +18,52 @@ Last updated: 2026-10-29
 
 - Entry point: `Rscript run_all.R` (HTML + PDF render with `--cache-refresh`).
 
-- README badges link to the deployed Shiny app and clean Quarto notebook template; the article DOI badge is marked forthcoming until a DOI is assigned.
+- README badges link to the deployed Shiny app and standalone Quarto notebook; the article DOI badge is marked forthcoming until a DOI is assigned.
 - Updated the app, notebook, and DOI badge colors to a coordinated blue, gold, and slate palette consistent with the project styling.
 
 ## Done
 
-- **2026-10-29 – README project badges:** Added a launch badge for the deployed Shiny app, a notebook badge linking to `template_validation_workflow.qmd`, and a non-linked forthcoming DOI badge.
+- **2026-10-30 – Harmonized File Naming & Terminology ("Workflow" vs "Notebook"):**
+  - **Notebook File Renamed:** Renamed the standalone validation notebook from `template_validation_workflow.qmd` to `notebook_validation.qmd` (and its output report to `notebook_validation.html`).
+  - **Role Distinction Established:** "Workflow" refers to the overarching methodological process and framework (represented by `reproducible_workflow.qmd`), while "notebook" specifically refers to the standalone executable `.qmd` document (`notebook_validation.qmd`) and "app" to the Shiny validation suite (`app.R`).
+  - **Links and References Synchronized:** Updated all links and references in `reproducible_workflow.qmd`, `README.md`, `notebook_validation.qmd`, `.gitlab-ci.yml`, `requirements.txt`, `.gitignore`, `app.R`, and `.github/copilot-instructions.md`.
+
+- **2026-10-30 – File Naming Harmonization & Repository Link Synchronization:**
+  - **Manuscript File Renamed:** Renamed primary manuscript from `binary_prediction_model_evaluation_R_only.qmd` to `reproducible_workflow.qmd` (and its tracked outputs to `reproducible_workflow.html` and `reproducible_workflow.pdf`) aligned directly with the manuscript title ("Reproducible workflow for validating a clinical prediction model").
+  - **Comprehensive Link Updates:** Updated all references and links pointing to the manuscript file across `reproducible_workflow.qmd` (code availability link and single entry-point description), `run_all.R`, `README.md` (repository tree, rendering commands, CI checks), `.gitlab-ci.yml` (artifacts and testing rules), and `.github/copilot-instructions.md`.
+  - **Shiny App & Bundle Export File Names Harmonized:** Harmonized individual plot and table export filenames in `app.R` with the manuscript and template standards:
+    - Histogram export: `risk_distribution_histogram` -> `risk_distribution` (`risk_distribution.png`).
+    - Calibration export: `calibration_plot` -> `calibration` (`calibration.png`).
+    - Synthetic comparison table export: `synthetic_comparison_metrics.csv` -> `synthetic_performance_comparison.csv`.
+    - Reproducible zip bundle: updated bundle builder to pack `risk_distribution.<ext>`, `calibration.<ext>`, and `synthetic_performance_comparison.csv`.
+
+- **2026-10-30 – Value of Information (VOI) Measures Commented Out (Preserved in Code):**
+  - Commented out (did not delete) all decision-theoretic Value of Information (VOI) calculations and table rows (Expected Value of Perfect Information [EVPI], Standardized EVPI [sEVPI], Population EVPI per 1,000 patients, and posterior/bootstrap probability of model optimality $P(\text{Model Optimal})$) across all project files:
+    - `app.R`: Commented out VOI UI descriptions in Methodological Notes, calculation formulas in `perf_df()`, the 4 VOI rows in `dplyr::tribble`, and the source note in `build_gt_table()`. Verified via `testServer` that `perf_df()` produces 21 rows across 5 domains without errors.
+    - `binary_prediction_model_evaluation_R_only.qmd`: Commented out the VOI bootstrap calculation loop, the 4 `tribble` rows in `performance_results_extended`, and table source notes. Re-rendered HTML cleanly with exit code 0.
+    - `template_validation_workflow.qmd`: Commented out VOI mentions in overview callout and narrative text (`<!-- -->`), as well as calculations and table rows in both R (`tbl-performance-measures-extended`) and Python (`tbl-performance-measures-extended-py`). Re-rendered HTML (65/65 chunks) cleanly with exit code 0.
+    - Preserved BibTeX citation entries in `reproducible.bib` and `2026XXXX_Repro.bib` so references remain instantly available if VOI metrics are re-enabled.
+  - Active performance tables now consistently display the 21 standard performance metrics across 5 domains per Van Calster et al. (2025).
+
+- **2026-10-30 – Shiny App Reproducibility Tab Layout & Synthetic Data Generation Upgrade:**
+  - **KPI Ribbon Exclusion on Reproducibility Tab:** Updated the conditional panel in `app.R` (`condition = "input.main_nav != 'tab_data' && input.main_nav != 'tab_reproducibility'"`) so the 6 summary metric cards on top are hidden in the Reproducibility Suite tab, providing an unobstructed full-height view of the validation panel preview and export buttons.
+  - **Enhanced Synthetic Data Fidelity (CART + Normrank):** Harmonized `app.R`'s synthesis algorithm with the manuscript and template methodology by replacing parametric logistic regression (`method = c("logreg", "normrank")`) with non-parametric classification trees (`method = c("cart", "normrank")`). CART preserves empirical risk calibration and non-linearities without link constraints, reducing distance to target metrics from 8.93 to 1.19 (AUROC matching within 0.012 and calibration slope matching within 0.026).
+  - **Robustness & UI Architecture Fixes in Tab 6:**
+    - Replaced embedded anonymous `render_gt` inside `renderUI` with dedicated `gt_output("tbl_synthetic_comparison")` and server-side `render_gt()`, eliminating client-side binding failures and DOM re-creation lag.
+    - Added safe extraction supporting both list and data frame return formats from `synthpop::syn` (`is.data.frame(syn_obj$syn)`).
+    - Hardened the duplicate jitter loop (up to 20 passes) and wrapped candidate metric fitting in `tryCatch` to safeguard against degenerate resamples.
+    - Added reactive cache-invalidation resetting `synthetic_res(NULL)` whenever a new dataset is loaded or columns are re-mapped.
+    - Guarded column synchronization observers in `app.R` against `NULL` comparisons (`!is.null(input$tab_col_outcome)`).
+  - Verified via `verify_synthetic_and_repro_tab.R` (exit code 0), validating metric fidelity, reactive resetting, table rendering, and inclusion of all 36 artifacts in the reproducible zip bundle.
+
+- **2026-10-29 – Comprehensive Cross-Document Methods & Plots Synchronization:**
+  - Standardized calibration curve data extraction across all documents (`CalibrationCurves::valProbggplot(p, y, ...)$CalibrationCurves[[1]]`) to dynamically handle both restricted cubic splines (RCS, `$xbeta, $lower, $upper`) and LOESS (`$y, $ymin, $ymax`), replacing fragile layer indexing (`layers[[2]]$data`) in `binary_prediction_model_evaluation_R_only.qmd` (lines 884 and 1405) and `template_validation_workflow.qmd` (line 1556).
+  - Enhanced the R reproduction script generated within `app.R`'s downloadable ZIP bundle (`reproduce_validation.R`) to include AUROC with DeLong 95% CI, CITL, calibration slope, O/E ratio, DCA, and links to the extended 25-metric performance summary table across all 6 validation domains.
+  - Successfully verified Shiny server reactive execution and bundle creation via `test_bundle_export.R` (exit code 0).
+  - Re-rendered both `binary_prediction_model_evaluation_R_only.qmd` (35/35 chunks, exit code 0) and `template_validation_workflow.qmd` (65/65 dual R + Python chunks, exit code 0) with zero errors.
+  - Conducted a full methodological audit against TRIPOD+AI, PROBAST+AI, Van Calster et al. (2025 *Lancet Digit Health*), Vickers et al. (2024), and Sadatsafavi et al. (2023 *Med Decis Making*).
+
+- **2026-10-29 – README project badges:** Added a launch badge for the deployed Shiny app, a template badge linking to `template_validation_workflow.qmd`, and a non-linked forthcoming DOI badge.
 
 - **2026-10-29 – Harmonized Calibration Curves, 99th-Percentile Scaling & Validation Visualizations:**
   - Modernized Panel B (flexible RCS calibration curve) in both `binary_prediction_model_evaluation_R_only.qmd` and `template_validation_workflow.qmd` to achieve full visual harmony with Panels A and C using `theme_classic()`.
@@ -37,6 +77,9 @@ Last updated: 2026-10-29
   - Optimized `load_demo_data()` in `app.R` to load a 2,000-row representative subsample (`process_data/validation_sample_2000.csv`) to prevent container memory exhaustion and deployment timeouts on Posit Cloud / shinyapps.io.
   - Preserved complete, unconstrained dataset loading for all user file uploads.
   - Added dedicated `deploy_shiny.R` deployment script for `connect.posit.cloud` with `quarto = FALSE`.
+
+- **2026-10-29 – Value of Information (VOI) metrics added to Table 3:**
+  - Extended Table 3 / extended performance measures (`tbl-performance-measures-extended` and `perf_df`) to include decision-theoretic Value of Information (VOI) metrics according to Sadatsafavi et al. (2023, *Medical Decision Making*): Expected Value of Perfect Information (EVPI), Standardized EVPI (sEVPI), Population EVPI per 1,000 patients, and posterior/bootstrap Probability of model optimality $P(\text{Model Optimal})$ across `app.R`, `binary_prediction_model_evaluation_R_only.qmd`, and `template_validation_workflow.qmd` (dual R and Python). Added citation entry to BibTeX bibliographies (`2026XXXX_Repro.bib` and `reproducible.bib`) and updated UI method notes and table source notes. Re-rendered `template_validation_workflow.html` and verified server reactives cleanly.
 
 - **2026-10-29 – CI tlmgr Auto-Update & LaTeX Package Resiliency:**
   - Added `gnupg` to initial apt setup and incorporated `tlmgr update --self` (with fallback to `update-tlmgr-latest.sh`) before installing LaTeX dependencies (`luatexbase`, `ctablestack`, `fvextra`, `lineno`) in `.gitlab-ci.yml`, preventing CTAN version-lock failures.

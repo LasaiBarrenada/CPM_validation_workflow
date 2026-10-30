@@ -6,9 +6,9 @@ This repository contains a Quarto/R workflow for validating binary clinical pred
 
 ## Quarto and R
 
-- Treat `binary_prediction_model_evaluation_R_only.qmd` as the primary analysis document.
+- Treat `reproducible_workflow.qmd` as the primary analysis document.
 - Use executable R chunks and preserve reproducibility with explicit seeds for bootstrap and synthetic-data generation; keep all seeds in the `analysis_seeds` object.
-- After substantive edits, run `quarto render binary_prediction_model_evaluation_R_only.qmd` and fix relevant errors before finishing.
+- After substantive edits, run `quarto render reproducible_workflow.qmd` and fix relevant errors before finishing.
 - Keep `2026XXXX_Repro.bib` and the Quarto `bibliography` metadata synchronized. Use citation keys rather than raw citation text when a source is available; separate multiple citations with `;`.
 - Define chunk labels only with `#| label:`, use `#| output: asis`, and reference figures and tables with `@fig-`/`@tbl-` cross-references. Add `fig-alt` to figures.
 - Follow the guidance in `.github/skills/quarto-authoring/SKILL.md` for Quarto authoring.
@@ -70,4 +70,4 @@ The target journal is the Journal of Reproducible Statistics (https://jrepstat.f
 
 ## Updating the downloadable .qmd
 
-- Make sure to updates the downloadable `template_validation_workflow.qmd` file when the `binary_prediction_model_evaluation_R_only.qmd` file is updated. The downloadable template should be a clean version of the main analysis file, with all user-specific content removed and only the workflow structure preserved. Ready to use template files should be provided to users for their own analyses.
+- Make sure to update the downloadable `notebook_validation.qmd` file when the `reproducible_workflow.qmd` file is updated. The downloadable notebook should be a clean version of the main analysis file, with all user-specific content removed and only the workflow structure preserved. Ready-to-use notebook files should be provided to users for their own analyses.
