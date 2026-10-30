@@ -1,0 +1,7 @@
+# Cursor AI Rules
+
+## CRITICAL DIRECTIVE: NO GIT COMMIT OR PUSH
+- AI assistants, robots, and automated tools must NEVER run `git commit` or `git push`.
+- All git commits and git pushes must be performed manually and exclusively by the human user.
+- Read-only git commands (git status, git diff, git log, git grep) are permitted.
+

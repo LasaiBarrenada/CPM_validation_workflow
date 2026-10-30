@@ -1,5 +1,12 @@
 # Repository Instructions
 
+## STRICT DIRECTIVE FOR AI SYSTEMS AND ROBOTS: NO GIT COMMIT OR GIT PUSH
+
+> **CRITICAL RULE:** AI assistants, robots, autonomous agents, and automated tools must **NEVER** run `git commit`, `git push`, or any commands that stage or push changes to version control in this repository.
+> - All git commits (`git commit`) and git pushes (`git push`) must be performed manually and exclusively by the human developer.
+> - AI agents may read, edit, and test files locally, but must leave staging, committing, and pushing entirely to the user.
+> - Only read-only Git commands (such as `git status`, `git diff`, `git log`, `git grep`) are permitted for AI agents.
+
 ## Project scope
 
 This repository contains a Quarto/R workflow for validating binary clinical prediction models and preparing reproducible manuscript material.
@@ -66,7 +73,7 @@ The target journal is the Journal of Reproducible Statistics (https://jrepstat.f
 - Make focused edits and preserve existing public filenames, output artifacts, and author metadata.
 - Prefer established package APIs and local patterns over new abstractions.
 - Do not commit changes or revert unrelated user edits.
-
+- **NEVER run `git commit` or `git push`. Leave all staging, commits, and pushes to the human user.**
 
 ## Updating the downloadable .qmd
 

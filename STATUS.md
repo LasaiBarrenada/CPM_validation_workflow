@@ -23,6 +23,11 @@ Last updated: 2026-10-30
 
 ## Done
 
+- **2026-10-30 – AI/Robot Policy: Strict Prohibition on `git commit` and `git push`:**
+  - Instituted an explicit, repository-wide directive forbidding all AI agents, robots, automated systems, and coding assistants from running `git commit`, `git push`, or modifying version control history.
+  - Codified the policy in `AGENTS.md` (project root), `GEMINI.md` (project root), `.cursorrules`, and `.github/copilot-instructions.md`.
+  - All staging, committing, and pushing operations are reserved exclusively for the human developer.
+
 - **2026-10-30 – Repository Renaming to `CPM_validation_workflow` & Link Synchronization:**
   - Renamed the GitLab repository remote from `binary_validation_template` to `CPM_validation_workflow` (`git@gitlab.kuleuven.be:sdpm/CPM_validation_workflow.git`), aligning with the manuscript title and Shiny suite while removing obsolete "template" references.
   - Synchronized all internal repository links across `reproducible_workflow.qmd` (code & data availability sections, access tier descriptions), `README.md` (repository metadata & badge), `notebook_validation.qmd` (GitLab badge & Posit Cloud app link), and `app.R` (navbar link, sidebar footer, and bundle reproduction script header).
