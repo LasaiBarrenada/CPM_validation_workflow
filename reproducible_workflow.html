@@ -2603,7 +2603,7 @@ Table 1: Summary of TRIPOD+AI external validation requirements automated by the
 <p>The workflow is intentionally designed to minimize technical barriers. While full programmatic control is available via Quarto (including R and Python), users are not required to be advanced programmers. The workflow is distributed through three complementary access pathways:</p>
 <ol type="1">
 <li><em>Interactive Web Application (Zero-Code):</em> An interactive CPM Validation Suite (Shiny application) allowing clinicians to drag-and-drop their validation dataset (CSV or RDS format), inspect all figures interactively, and download 300 DPI publication plots and summary tables without writing code. The app can be accessed at <a href="https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud">https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud</a>. We do not collect any user data, and the app is hosted on a secure server but we recommend only uploading minimally necessary data (e.g., outcome and predicted probabilities).</li>
-<li><em>Standalone Quarto Notebook:</em> A clean, downloadable notebook (<a href="https://gitlab.kuleuven.be/sdpm/binary_validation_template/-/blob/main/notebook_validation.qmd"><code>notebook_validation.qmd</code></a>) that can be executed interactively with plain-language parameter options.</li>
+<li><em>Standalone Quarto Notebook:</em> A clean, downloadable notebook (<a href="https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/notebook_validation.qmd"><code>notebook_validation.qmd</code></a>) that can be executed interactively with plain-language parameter options.</li>
 <li><em>Version-Controlled Repository:</em> A public repository for computational reproducibility and continuous integration.</li>
 </ol>
 <p>Depending on the user’s technical proficiency, they can choose the most suitable access pathway. Proficient users can directly fork or clone the repository or use the Quarto notebook allowing them to customize and extend the workflow, while less experienced users can utilize the web application where they can interact with the validation process without needing to write code at the expense of flexibility.</p>
@@ -2694,20 +2694,20 @@ Table 2: Distribution of clinical predictors in the GUSTO-I external validation
 </figcaption>
 <div aria-describedby="tbl-predictors-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
-<div id="lkjodqcayc" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#lkjodqcayc table {
+<div id="lzkiwsfuko" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#lzkiwsfuko table {
 font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 -webkit-font-smoothing: antialiased;
 -moz-osx-font-smoothing: grayscale;
 }
-#lkjodqcayc thead, #lkjodqcayc tbody, #lkjodqcayc tfoot, #lkjodqcayc tr, #lkjodqcayc td, #lkjodqcayc th {
+#lzkiwsfuko thead, #lzkiwsfuko tbody, #lzkiwsfuko tfoot, #lzkiwsfuko tr, #lzkiwsfuko td, #lzkiwsfuko th {
 border-style: none;
 }
-#lkjodqcayc p {
+#lzkiwsfuko p {
 margin: 0;
 padding: 0;
 }
-#lkjodqcayc .gt_table {
+#lzkiwsfuko .gt_table {
 display: table;
 border-collapse: collapse;
 line-height: normal;
@@ -2732,11 +2732,11 @@ border-left-style: none;
 border-left-width: 2px;
 border-left-color: #D3D3D3;
 }
-#lkjodqcayc .gt_caption {
+#lzkiwsfuko .gt_caption {
 padding-top: 4px;
 padding-bottom: 4px;
 }
-#lkjodqcayc .gt_title {
+#lzkiwsfuko .gt_title {
 color: #333333;
 font-size: 125%;
 font-weight: initial;
@@ -2747,7 +2747,7 @@ padding-right: 5px;
 border-bottom-color: #FFFFFF;
 border-bottom-width: 0;
 }
-#lkjodqcayc .gt_subtitle {
+#lzkiwsfuko .gt_subtitle {
 color: #333333;
 font-size: 85%;
 font-weight: initial;
@@ -2758,7 +2758,7 @@ padding-right: 5px;
 border-top-color: #FFFFFF;
 border-top-width: 0;
 }
-#lkjodqcayc .gt_heading {
+#lzkiwsfuko .gt_heading {
 background-color: #FFFFFF;
 text-align: center;
 border-bottom-color: #FFFFFF;
@@ -2769,12 +2769,12 @@ border-right-style: none;
 border-right-width: 1px;
 border-right-color: #D3D3D3;
 }
-#lkjodqcayc .gt_bottom_border {
+#lzkiwsfuko .gt_bottom_border {
 border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#lkjodqcayc .gt_col_headings {
+#lzkiwsfuko .gt_col_headings {
 border-top-style: solid;
 border-top-width: 2px;
 border-top-color: #D3D3D3;
@@ -2788,7 +2788,7 @@ border-right-style: none;
 border-right-width: 1px;
 border-right-color: #D3D3D3;
 }
-#lkjodqcayc .gt_col_heading {
+#lzkiwsfuko .gt_col_heading {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -2807,7 +2807,7 @@ padding-left: 5px;
 padding-right: 5px;
 overflow-x: hidden;
 }
-#lkjodqcayc .gt_column_spanner_outer {
+#lzkiwsfuko .gt_column_spanner_outer {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -2818,13 +2818,13 @@ padding-bottom: 0;
 padding-left: 4px;
 padding-right: 4px;
 }
-#lkjodqcayc .gt_column_spanner_outer:first-child {
+#lzkiwsfuko .gt_column_spanner_outer:first-child {
 padding-left: 0;
 }
-#lkjodqcayc .gt_column_spanner_outer:last-child {
+#lzkiwsfuko .gt_column_spanner_outer:last-child {
 padding-right: 0;
 }
-#lkjodqcayc .gt_column_spanner {
+#lzkiwsfuko .gt_column_spanner {
 border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
@@ -2835,10 +2835,10 @@ overflow-x: hidden;
 display: inline-block;
 width: 100%;
 }
-#lkjodqcayc .gt_spanner_row {
+#lzkiwsfuko .gt_spanner_row {
 border-bottom-style: hidden;
 }
-#lkjodqcayc .gt_group_heading {
+#lzkiwsfuko .gt_group_heading {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -2863,7 +2863,7 @@ border-right-color: #D3D3D3;
 vertical-align: middle;
 text-align: left;
 }
-#lkjodqcayc .gt_empty_group_heading {
+#lzkiwsfuko .gt_empty_group_heading {
 padding: 0.5px;
 color: #333333;
 background-color: #FFFFFF;
@@ -2877,13 +2877,13 @@ border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 vertical-align: middle;
 }
-#lkjodqcayc .gt_from_md > :first-child {
+#lzkiwsfuko .gt_from_md > :first-child {
 margin-top: 0;
 }
-#lkjodqcayc .gt_from_md > :last-child {
+#lzkiwsfuko .gt_from_md > :last-child {
 margin-bottom: 0;
 }
-#lkjodqcayc .gt_row {
+#lzkiwsfuko .gt_row {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -2901,7 +2901,7 @@ border-right-color: #D3D3D3;
 vertical-align: middle;
 overflow-x: hidden;
 }
-#lkjodqcayc .gt_stub {
+#lzkiwsfuko .gt_stub {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -2913,7 +2913,7 @@ border-right-color: #D3D3D3;
 padding-left: 5px;
 padding-right: 5px;
 }
-#lkjodqcayc .gt_stub_row_group {
+#lzkiwsfuko .gt_stub_row_group {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -2926,13 +2926,13 @@ padding-left: 5px;
 padding-right: 5px;
 vertical-align: top;
 }
-#lkjodqcayc .gt_row_group_first td {
+#lzkiwsfuko .gt_row_group_first td {
 border-top-width: 2px;
 }
-#lkjodqcayc .gt_row_group_first th {
+#lzkiwsfuko .gt_row_group_first th {
 border-top-width: 2px;
 }
-#lkjodqcayc .gt_summary_row {
+#lzkiwsfuko .gt_summary_row {
 color: #333333;
 background-color: #FFFFFF;
 text-transform: inherit;
@@ -2941,14 +2941,14 @@ padding-bottom: 8px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#lkjodqcayc .gt_first_summary_row {
+#lzkiwsfuko .gt_first_summary_row {
 border-top-style: solid;
 border-top-color: #D3D3D3;
 }
-#lkjodqcayc .gt_first_summary_row.thick {
+#lzkiwsfuko .gt_first_summary_row.thick {
 border-top-width: 2px;
 }
-#lkjodqcayc .gt_last_summary_row {
+#lzkiwsfuko .gt_last_summary_row {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -2957,7 +2957,7 @@ border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#lkjodqcayc .gt_grand_summary_row {
+#lzkiwsfuko .gt_grand_summary_row {
 color: #333333;
 background-color: #FFFFFF;
 text-transform: inherit;
@@ -2966,7 +2966,7 @@ padding-bottom: 8px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#lkjodqcayc .gt_first_grand_summary_row {
+#lzkiwsfuko .gt_first_grand_summary_row {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -2975,7 +2975,7 @@ border-top-style: double;
 border-top-width: 6px;
 border-top-color: #D3D3D3;
 }
-#lkjodqcayc .gt_last_grand_summary_row_top {
+#lzkiwsfuko .gt_last_grand_summary_row_top {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -2984,10 +2984,10 @@ border-bottom-style: double;
 border-bottom-width: 6px;
 border-bottom-color: #D3D3D3;
 }
-#lkjodqcayc .gt_striped {
+#lzkiwsfuko .gt_striped {
 background-color: rgba(128, 128, 128, 0.05);
 }
-#lkjodqcayc .gt_table_body {
+#lzkiwsfuko .gt_table_body {
 border-top-style: solid;
 border-top-width: 2px;
 border-top-color: #D3D3D3;
@@ -2995,7 +2995,7 @@ border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#lkjodqcayc .gt_footnotes {
+#lzkiwsfuko .gt_footnotes {
 color: #333333;
 background-color: #FFFFFF;
 border-bottom-style: none;
@@ -3008,7 +3008,7 @@ border-right-style: none;
 border-right-width: 2px;
 border-right-color: #D3D3D3;
 }
-#lkjodqcayc .gt_footnote {
+#lzkiwsfuko .gt_footnote {
 margin: 0px;
 font-size: 90%;
 padding-top: 4px;
@@ -3016,7 +3016,7 @@ padding-bottom: 4px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#lkjodqcayc .gt_sourcenotes {
+#lzkiwsfuko .gt_sourcenotes {
 color: #333333;
 background-color: #FFFFFF;
 border-bottom-style: none;
@@ -3029,64 +3029,64 @@ border-right-style: none;
 border-right-width: 2px;
 border-right-color: #D3D3D3;
 }
-#lkjodqcayc .gt_sourcenote {
+#lzkiwsfuko .gt_sourcenote {
 font-size: 90%;
 padding-top: 4px;
 padding-bottom: 4px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#lkjodqcayc .gt_left {
+#lzkiwsfuko .gt_left {
 text-align: left;
 }
-#lkjodqcayc .gt_center {
+#lzkiwsfuko .gt_center {
 text-align: center;
 }
-#lkjodqcayc .gt_right {
+#lzkiwsfuko .gt_right {
 text-align: right;
 font-variant-numeric: tabular-nums;
 }
-#lkjodqcayc .gt_font_normal {
+#lzkiwsfuko .gt_font_normal {
 font-weight: normal;
 }
-#lkjodqcayc .gt_font_bold {
+#lzkiwsfuko .gt_font_bold {
 font-weight: bold;
 }
-#lkjodqcayc .gt_font_italic {
+#lzkiwsfuko .gt_font_italic {
 font-style: italic;
 }
-#lkjodqcayc .gt_super {
+#lzkiwsfuko .gt_super {
 font-size: 65%;
 }
-#lkjodqcayc .gt_footnote_marks {
+#lzkiwsfuko .gt_footnote_marks {
 font-size: 75%;
 vertical-align: 0.4em;
 position: initial;
 }
-#lkjodqcayc .gt_asterisk {
+#lzkiwsfuko .gt_asterisk {
 font-size: 100%;
 vertical-align: 0;
 }
-#lkjodqcayc .gt_indent_1 {
+#lzkiwsfuko .gt_indent_1 {
 text-indent: 5px;
 }
-#lkjodqcayc .gt_indent_2 {
+#lzkiwsfuko .gt_indent_2 {
 text-indent: 10px;
 }
-#lkjodqcayc .gt_indent_3 {
+#lzkiwsfuko .gt_indent_3 {
 text-indent: 15px;
 }
-#lkjodqcayc .gt_indent_4 {
+#lzkiwsfuko .gt_indent_4 {
 text-indent: 20px;
 }
-#lkjodqcayc .gt_indent_5 {
+#lzkiwsfuko .gt_indent_5 {
 text-indent: 25px;
 }
-#lkjodqcayc .katex-display {
+#lzkiwsfuko .katex-display {
 display: inline-flex !important;
 margin-bottom: 0.75em !important;
 }
-#lkjodqcayc div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#lzkiwsfuko div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
 height: 0px !important;
 }
 </style>
@@ -3385,16 +3385,16 @@ Figure 2: Comprehensive performance comparison between observed and privacy-pre
 <p>In accordance with the <em>Journal of Reproducible Statistics</em> reproducibility-package requirements, all computational results, figures, tables, and the compiled manuscript are deterministically regenerated from a single executable source repository:</p>
 <ul>
 <li><strong>Article type:</strong> Applied / Software</li>
-<li><strong>Repository &amp; bundle location:</strong> <a href="https://gitlab.kuleuven.be/sdpm/binary_validation_template" class="uri">https://gitlab.kuleuven.be/sdpm/binary_validation_template</a> (self-contained output bundle built at <code>manuscript_reproducible/</code>)</li>
+<li><strong>Repository &amp; bundle location:</strong> <a href="https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow" class="uri">https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow</a> (self-contained output bundle built at <code>manuscript_reproducible/</code>)</li>
 <li><strong>Single entry-point command:</strong> <code>Rscript run_all.R</code> (executes <code>quarto render reproducible_workflow.qmd --cache-refresh</code> from the project root to rebuild all figures, tables, synthetic surrogate data, the <code>manuscript_reproducible/</code> bundle, and the HTML/PDF manuscript from scratch)</li>
 <li><strong>Pinned computing environment:</strong> R package versions are locked in <code>renv.lock</code> and restored automatically via <code>renv::restore(prompt = FALSE)</code> (Python 3 equivalents for the dual-language notebook are pinned in <code>requirements.txt</code>); complete session information is reported in the appendix.</li>
 <li><strong>Determinism &amp; seeds:</strong> All analytical performance estimators (DeLong AUROC, logistic recalibration intercept/slope, and Poisson log-scale O/E ratio) are deterministic; stochastic steps employ fixed, documented random seeds (<code>20261008</code> for the illustrative example data and <code>20261016</code> for synthetic data generation).</li>
 </ul>
 <p>Recognizing that clinical investigators and healthcare researchers possess varied technical backgrounds, access to the validation tools is organized into three flexible tiers:</p>
 <ol type="1">
-<li><strong>Interactive Web Application (Zero-Code):</strong> For non-technical users seeking immediate, code-free external validation, the <a href="https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud">CPM Validation Suite</a> provides an interactive browser interface to upload CSV or RDS datasets, verify column mappings, customize decision thresholds, and export publication-ready 300 DPI figures and tables without software installation. The <a href="https://gitlab.kuleuven.be/sdpm/binary_validation_template/-/blob/main/app.R">application source code</a> is available on GitLab.</li>
-<li><strong>Direct Notebook Download:</strong> Investigators working in RStudio can download the standalone executable Quarto document (<code>notebook_validation.qmd</code>) directly from this article with a single click, or access the <a href="https://gitlab.kuleuven.be/sdpm/binary_validation_template/-/blob/main/notebook_validation.qmd">notebook source on GitLab</a>, configure their local file path in the YAML header, and render the entire validation workflow locally.</li>
-<li><strong>Open-source Gitlab Repository:</strong> For computational researchers, biostatisticians, and pipeline integration, the complete version-controlled <a href="https://gitlab.kuleuven.be/sdpm/binary_validation_template">GitLab repository</a> is hosted publicly for cloning, adaptation, and collaborative development.</li>
+<li><strong>Interactive Web Application (Zero-Code):</strong> For non-technical users seeking immediate, code-free external validation, the <a href="https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud">CPM Validation Suite</a> provides an interactive browser interface to upload CSV or RDS datasets, verify column mappings, customize decision thresholds, and export publication-ready 300 DPI figures and tables without software installation. The <a href="https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/app.R">application source code</a> is available on GitLab.</li>
+<li><strong>Direct Notebook Download:</strong> Investigators working in RStudio can download the standalone executable Quarto document (<code>notebook_validation.qmd</code>) directly from this article with a single click, or access the <a href="https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/notebook_validation.qmd">notebook source on GitLab</a>, configure their local file path in the YAML header, and render the entire validation workflow locally.</li>
+<li><strong>Open-source Gitlab Repository:</strong> For computational researchers, biostatisticians, and pipeline integration, the complete version-controlled <a href="https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow">GitLab repository</a> is hosted publicly for cloning, adaptation, and collaborative development.</li>
 </ol>
 <p>The code creates a folder (<code>manuscript_reproducible/</code>) that collects everything needed for manuscript transparency and reproducibility (observed estimated risks with outcomes, the synthetic companion dataset, and the figures and tables of the main validation); it is rebuilt on every run, and its structure is shown below. Instructions for running the workflow, including environment restoration, are given in the downloadable notebook.</p>
 <pre class="text"><code>manuscript_reproducible/
@@ -3424,8 +3424,8 @@ Figure 2: Comprehensive performance comparison between observed and privacy-pre
 <section id="disclosures" class="level2" data-number="10">
 <h2 data-number="10" class="anchored" data-anchor-id="disclosures"><span class="header-section-number">10</span> Disclosures</h2>
 <ul>
-<li><strong>Data availability:</strong> The clinical case study uses publicly accessible de-identified trial data from the GUSTO-I trial <span class="citation" data-cites="steyerbergClinicalPredictionModels2019">[<a href="#ref-steyerbergClinicalPredictionModels2019" role="doc-biblioref">1</a>]</span>, available from the <a href="https://hbiostat.org/data/repo/gusto.rda">Vanderbilt Biostatistics repository</a> and in the GitLab reproducibility bundle (<a href="https://gitlab.kuleuven.be/sdpm/binary_validation_template/-/blob/main/manuscript_reproducible/data/validation_predictions_used.csv">validation predictions</a>), evaluated as described by <span class="citation" data-cites="rileyEvaluationClinicalPrediction2024">[<a href="#ref-rileyEvaluationClinicalPrediction2024" role="doc-biblioref">4</a>]</span>. In addition, a verified privacy-preserving synthetic companion dataset generated with <code>synthpop</code> (<a href="https://gitlab.kuleuven.be/sdpm/binary_validation_template/-/blob/main/manuscript_reproducible/data/synthetic_validation_data.csv">synthetic validation data</a>) is shipped directly in the bundle to demonstrate surrogate data sharing when raw clinical records cannot be made public (TRIPOD+AI Item 18e; “data available on request” is not used).</li>
-<li><strong>Code availability:</strong> The executable <a href="https://gitlab.kuleuven.be/sdpm/binary_validation_template/-/blob/main/reproducible_workflow.qmd">Quarto source</a>, single entry-point script (<a href="https://gitlab.kuleuven.be/sdpm/binary_validation_template/-/blob/main/run_all.R"><code>run_all.R</code></a>), pinned environment lockfiles (<a href="https://gitlab.kuleuven.be/sdpm/binary_validation_template/-/blob/main/renv.lock"><code>renv.lock</code></a> and <a href="https://gitlab.kuleuven.be/sdpm/binary_validation_template/-/blob/main/requirements.txt"><code>requirements.txt</code></a>), and the standalone dual-language notebook (<a href="https://gitlab.kuleuven.be/sdpm/binary_validation_template/-/blob/main/notebook_validation.qmd"><code>notebook_validation.qmd</code></a>) are publicly available under an open license in the <a href="https://gitlab.kuleuven.be/sdpm/binary_validation_template">GitLab repository</a>. The <a href="https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud">CPM Validation Suite web application</a> is also available online; its <a href="https://gitlab.kuleuven.be/sdpm/binary_validation_template/-/blob/main/app.R">application source</a> is in the repository.</li>
+<li><strong>Data availability:</strong> The clinical case study uses publicly accessible de-identified trial data from the GUSTO-I trial <span class="citation" data-cites="steyerbergClinicalPredictionModels2019">[<a href="#ref-steyerbergClinicalPredictionModels2019" role="doc-biblioref">1</a>]</span>, available from the <a href="https://hbiostat.org/data/repo/gusto.rda">Vanderbilt Biostatistics repository</a> and in the GitLab reproducibility bundle (<a href="https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/manuscript_reproducible/data/validation_predictions_used.csv">validation predictions</a>), evaluated as described by <span class="citation" data-cites="rileyEvaluationClinicalPrediction2024">[<a href="#ref-rileyEvaluationClinicalPrediction2024" role="doc-biblioref">4</a>]</span>. In addition, a verified privacy-preserving synthetic companion dataset generated with <code>synthpop</code> (<a href="https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/manuscript_reproducible/data/synthetic_validation_data.csv">synthetic validation data</a>) is shipped directly in the bundle to demonstrate surrogate data sharing when raw clinical records cannot be made public (TRIPOD+AI Item 18e; “data available on request” is not used).</li>
+<li><strong>Code availability:</strong> The executable <a href="https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/reproducible_workflow.qmd">Quarto source</a>, single entry-point script (<a href="https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/run_all.R"><code>run_all.R</code></a>), pinned environment lockfiles (<a href="https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/renv.lock"><code>renv.lock</code></a> and <a href="https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/requirements.txt"><code>requirements.txt</code></a>), and the standalone dual-language notebook (<a href="https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/notebook_validation.qmd"><code>notebook_validation.qmd</code></a>) are publicly available under an open license in the <a href="https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow">GitLab repository</a>. The <a href="https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud">CPM Validation Suite web application</a> is also available online; its <a href="https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/app.R">application source</a> is in the repository.</li>
 <li><strong>AI use:</strong> AI tools were used to assist with code generation, refactoring, and documentation formatting. All analytical logic, statistical methods, and manuscript text were reviewed, verified, and edited by the authors, who take full responsibility for the accuracy and integrity of the work.</li>
 <li><strong>Funding:</strong> LB is supported by the Research Foundation Flanders (FWO) grant 12A8F27N. The funder had no role in study design, data collection and analysis, decision to publish, or preparation of the manuscript.</li>
 <li><strong>Competing interests:</strong> None declared.</li>
