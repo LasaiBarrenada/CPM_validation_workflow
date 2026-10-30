@@ -23,10 +23,10 @@ Last updated: 2026-10-30
 
 ## Done
 
-- **2026-10-30 – CI Resilience: Robust CTAN Mirror Resolution for `render-article`:**
-  - Diagnosed GitLab CI failure where `mirror.ctan.org` round-robin redirected `tlmgr install` to an unresponsive/broken mirror (`mirror.lyrahosting.com`), timing out on `texlive.tlpdb`.
-  - Added pre-flight health checks (`curl --max-time 5`) across high-reliability Tier-1 mirrors (`mirror.ibcp.fr`, `mirror.ox.ac.uk`, `mirror.kumi.systems`, `ctan.math.illinois.edu`, `mirrors.mit.edu`), pinning `tlmgr` directly to a verified mirror.
-  - Added automatic fallback retry loop if package installation encounters a transient mirror failure.
+- **2026-10-30 – CI Resilience: Robust CTAN Mirror Resolution & Shell Safety for `render-article`:**
+  - Fixed GitLab CI failure caused by subshell command substitution (`$(tlmgr option repository ... | grep ...)`) returning non-zero under strict `set -e`, which halted the runner immediately after printing TeX Live year.
+  - Replaced fragile multi-line subshell evaluations with direct, prioritized Tier-1 CTAN mirrors (`mirror.ox.ac.uk` and `mirror.ibcp.fr`) verified via fast HEAD checks, with fallbacks to `mirror.ctan.org` and `ctan.math.illinois.edu`.
+  - Streamlined package installation (`luatexbase`, `ctablestack`, `fvextra`, `lineno`) using POSIX-safe conditionals and guaranteed `kpsewhich` verification.
 
 - **2026-10-30 – Harmonized File Naming & Terminology ("Workflow" vs "Notebook"):**
   - **Notebook File Renamed:** Renamed the standalone validation notebook from `template_validation_workflow.qmd` to `notebook_validation.qmd` (and its output report to `notebook_validation.html`).

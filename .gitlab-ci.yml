@@ -47,65 +47,37 @@ render-article:
       test -n "$TLMGR"
       TEX_BIN="$(dirname "$TLMGR")"
       export PATH="$TEX_BIN:$PATH"
-      TEXLIVE_YEAR="$(tlmgr --version | sed -n 's/.*version \([0-9]\{4\}\).*/\1/p' | head -n 1)"
-      echo "Using TeX Live year: $TEXLIVE_YEAR"
-      test -n "$TEXLIVE_YEAR"
-      if [ "$TEXLIVE_YEAR" -lt 2026 ]; then
+      TEXLIVE_YEAR="$(tlmgr --version 2>/dev/null | sed -n 's/.*version \([0-9]\{4\}\).*/\1/p' | head -n 1)"
+      echo "Using TeX Live year: ${TEXLIVE_YEAR:-unknown}"
+
+      # Configure reliable CTAN repository (Oxford UK mirror, with fallbacks)
+      if [ -n "$TEXLIVE_YEAR" ] && [ "$TEXLIVE_YEAR" -lt 2026 ]; then
         TEXLIVE_REPOSITORY="https://ftp.tu-chemnitz.de/pub/tug/historic/systems/texlive/${TEXLIVE_YEAR}/tlnet-final"
-        tlmgr option repository "$TEXLIVE_REPOSITORY"
       else
-        CANDIDATE_MIRRORS="
-          $(tlmgr option repository 2>/dev/null | grep -E '^http' | tr -d ' ')
-          https://mirror.ibcp.fr/pub/CTAN/systems/texlive/tlnet
-          https://mirror.ox.ac.uk/sites/ctan.org/systems/texlive/tlnet
-          https://mirror.kumi.systems/ctan/systems/texlive/tlnet
-          https://ctan.math.illinois.edu/systems/texlive/tlnet
-          https://mirrors.mit.edu/CTAN/systems/texlive/tlnet
-          https://mirror.ctan.org/systems/texlive/tlnet
-        "
-        TEXLIVE_REPOSITORY=""
-        for M in $CANDIDATE_MIRRORS; do
-          if [ -n "$M" ] && curl -fsSL -I --max-time 5 "$M/tlpkg/texlive.tlpdb" >/dev/null 2>&1; then
-            TEXLIVE_REPOSITORY="$M"
-            break
-          fi
-        done
-        if [ -z "$TEXLIVE_REPOSITORY" ]; then
+        TEXLIVE_REPOSITORY="https://mirror.ox.ac.uk/sites/ctan.org/systems/texlive/tlnet"
+        if ! curl -fsSL -I --max-time 5 "$TEXLIVE_REPOSITORY/tlpkg/texlive.tlpdb" >/dev/null 2>&1; then
+          TEXLIVE_REPOSITORY="https://mirror.ibcp.fr/pub/CTAN/systems/texlive/tlnet"
+        fi
+        if ! curl -fsSL -I --max-time 5 "$TEXLIVE_REPOSITORY/tlpkg/texlive.tlpdb" >/dev/null 2>&1; then
           TEXLIVE_REPOSITORY="https://mirror.ctan.org/systems/texlive/tlnet"
         fi
-        echo "Using verified TeX Live repository: $TEXLIVE_REPOSITORY"
-        tlmgr option repository "$TEXLIVE_REPOSITORY"
       fi
-      case "$TEXLIVE_REPOSITORY" in
-        *historic*|*tlnet-final*)
-          echo "Historic repository in use, skipping self-update"
-          ;;
-        *)
-          echo "Updating tlmgr itself..."
-          tlmgr update --self || {
-            curl -fsSL -o /tmp/update-tlmgr-latest.sh "$TEXLIVE_REPOSITORY/update-tlmgr-latest.sh" || \
-            curl -fsSL -o /tmp/update-tlmgr-latest.sh https://mirror.ctan.org/systems/texlive/tlnet/update-tlmgr-latest.sh
-            sh /tmp/update-tlmgr-latest.sh -- --update || true
-          }
-          ;;
-      esac
+      echo "Using TeX Live repository: $TEXLIVE_REPOSITORY"
+      tlmgr option repository "$TEXLIVE_REPOSITORY" || true
+
       echo "Installing required LaTeX packages..."
-      tlmgr install luatexbase ctablestack fvextra lineno || {
-        echo "Install failed on primary mirror; trying fallback mirrors..."
-        for ALT_M in \
-          https://mirror.ox.ac.uk/sites/ctan.org/systems/texlive/tlnet \
-          https://mirror.ibcp.fr/pub/CTAN/systems/texlive/tlnet \
-          https://mirror.kumi.systems/ctan/systems/texlive/tlnet \
-          https://ctan.math.illinois.edu/systems/texlive/tlnet \
-          https://mirrors.mit.edu/CTAN/systems/texlive/tlnet
-        do
-          if [ "$ALT_M" != "$TEXLIVE_REPOSITORY" ] && curl -fsSL -I --max-time 5 "$ALT_M/tlpkg/texlive.tlpdb" >/dev/null 2>&1; then
-            echo "Retrying install using: $ALT_M"
-            tlmgr option repository "$ALT_M"
-            tlmgr install luatexbase ctablestack fvextra lineno && break
-          fi
-        done
-      }
+      PKGS="luatexbase ctablestack fvextra lineno"
+      if ! tlmgr install $PKGS; then
+        echo "Initial package install failed; updating tlmgr and trying IBCP mirror..."
+        tlmgr update --self || true
+        tlmgr option repository "https://mirror.ibcp.fr/pub/CTAN/systems/texlive/tlnet" || true
+        if ! tlmgr install $PKGS; then
+          echo "IBCP mirror failed; trying Illinois mirror..."
+          tlmgr option repository "https://ctan.math.illinois.edu/systems/texlive/tlnet" || true
+          tlmgr install $PKGS
+        fi
+      fi
+
       for TEX_FILE in luatexbase.sty ctablestack.sty fvextra.sty lineno.sty; do
         test -n "$(kpsewhich "$TEX_FILE")"
       done
