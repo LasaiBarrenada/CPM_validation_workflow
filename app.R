@@ -212,6 +212,10 @@ ui <- page_navbar(
         " Conforms to prediction model validation guidance (Van Calster et al., 2025)."
       ),
       tags$p(
+        icon("gitlab"),
+        tags$a(" GitLab Repository", href = "https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow", target = "_blank", class = "text-decoration-none text-muted")
+      ),
+      tags$p(
         icon("robot"),
         " This app was generated using generative AI."
       )
@@ -861,6 +865,15 @@ ui <- page_navbar(
           "Figures included across all 4 formats: Consolidated Figure 1 validation panel, synthetic/observed comparison plot, mirrored risk histogram, violin distribution, sensitivity & specificity curves, flexible calibration curve, and decision curves."),
         downloadButton("dl_bundle_zip", "Download validation_reproducible.zip (All Formats & Figures)", class = "btn-success btn-lg mb-0", icon = icon("file-zipper"))
       )
+    )
+  ),
+  nav_spacer(),
+  nav_item(
+    tags$a(
+      icon("gitlab"), " GitLab",
+      href = "https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow",
+      target = "_blank",
+      class = "nav-link text-white fw-semibold"
     )
   )
 )
@@ -2610,6 +2623,7 @@ server <- function(input, output, session) {
       script_lines <- c(
         "# ==============================================================================",
         "# Clinical Prediction Model Validation - Reproduction Script",
+        "# Repository: https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow",
         "# ==============================================================================",
         "suppressPackageStartupMessages({",
         "  library(pROC)",

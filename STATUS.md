@@ -23,6 +23,10 @@ Last updated: 2026-10-30
 
 ## Done
 
+- **2026-10-30 – Repository Renaming to `CPM_validation_workflow` & Link Synchronization:**
+  - Renamed the GitLab repository remote from `binary_validation_template` to `CPM_validation_workflow` (`git@gitlab.kuleuven.be:sdpm/CPM_validation_workflow.git`), aligning with the manuscript title and Shiny suite while removing obsolete "template" references.
+  - Synchronized all internal repository links across `reproducible_workflow.qmd` (code & data availability sections, access tier descriptions), `README.md` (repository metadata & badge), `notebook_validation.qmd` (GitLab badge & Posit Cloud app link), and `app.R` (navbar link, sidebar footer, and bundle reproduction script header).
+
 - **2026-10-30 – CI Resilience: Robust CTAN Mirror Resolution & Shell Safety for `render-article`:**
   - Fixed GitLab CI failure caused by subshell command substitution (`$(tlmgr option repository ... | grep ...)`) returning non-zero under strict `set -e`, which halted the runner immediately after printing TeX Live year.
   - Replaced fragile multi-line subshell evaluations with direct, prioritized Tier-1 CTAN mirrors (`mirror.ox.ac.uk` and `mirror.ibcp.fr`) verified via fast HEAD checks, with fallbacks to `mirror.ctan.org` and `ctan.math.illinois.edu`.
