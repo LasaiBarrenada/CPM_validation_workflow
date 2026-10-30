@@ -2217,7 +2217,7 @@ server <- function(input, output, session) {
     })
   })
   
-  # Reactive for Figure 1: Consolidated External Validation Panel (3 panels)
+  # Reactive for Figure 1: Consolidated External Validation Panel (2 panels: A stacked calibration+risk distribution, B DCA)
   plot_validation_panel_reactive <- reactive({
     data <- clean_data()
     req(data)
@@ -2226,28 +2226,7 @@ server <- function(input, output, session) {
     fs <- current_font_size()
     smoother <- if (!is.null(input$cal_smoother)) input$cal_smoother else "rcs"
     
-    # Panel A: Risk Distribution (Violin plot)
-    v_data <- data |>
-      mutate(outcome_group = factor(outcome, levels = c(0, 1), labels = c("No event", "Event")))
-    
-    panel_a <- ggplot(v_data, aes(outcome_group, predicted_prob, fill = outcome_group)) +
-      geom_violin(trim = FALSE, alpha = 0.65, colour = "grey25") +
-      scale_y_continuous(labels = scales::label_percent()) +
-      labs(
-        title = "A. Distribution of Estimated Risks",
-        x = "Observed outcome",
-        y = "Estimated risk"
-      ) +
-      theme_classic(base_size = fs) +
-      scale_fill_manual(values = c(pri, sec)) +
-      theme(
-        plot.title = element_text(size = round(fs * 0.9), face = "bold", hjust = 0),
-        axis.title = element_text(size = round(fs * 0.8)),
-        axis.text = element_text(size = round(fs * 0.75)),
-        legend.position = "none"
-      )
-    
-    # Panel B: Flexible calibration curve (RCS or LOESS, shaded 95% CI, 99th percentile scaling)
+    # Scale coordinates to 99th percentile
     q99_panel <- as.numeric(stats::quantile(data$predicted_prob, 0.99, na.rm = TRUE))
     max_val_panel <- min(1, max(0.05, ceiling(q99_panel * 100) / 100))
     
@@ -2272,17 +2251,18 @@ server <- function(input, output, session) {
     )
     ideal_data_panel <- data.frame(x = c(0, max_val_panel), y = c(0, max_val_panel))
     
-    panel_b <- ggplot(curve_data_panel, aes(x = x)) +
+    # Top tier: Flexible calibration curve
+    panel_a_top <- ggplot(curve_data_panel, aes(x = x)) +
       geom_ribbon(aes(ymin = pmax(0, lower), ymax = pmin(1, upper), fill = "95% CI"), alpha = 0.22) +
-      geom_line(data = ideal_data_panel, aes(x = x, y = y, color = "Ideal"), linetype = "solid", linewidth = 0.65) +
+      geom_line(data = ideal_data_panel, aes(x = x, y = y, color = "Ideal"), linetype = "dashed", linewidth = 0.65) +
       geom_line(aes(y = xbeta, color = "Flexible calibration"), linewidth = 0.75) +
       scale_color_manual(
         name = NULL,
         values = c(
-          "Ideal" = "red",
-          "Flexible calibration" = pri
+          "Flexible calibration" = pri,
+          "Ideal" = "grey40"
         ),
-        breaks = c("Ideal", "Flexible calibration")
+        breaks = c("Flexible calibration", "Ideal")
       ) +
       scale_fill_manual(
         name = NULL,
@@ -2302,27 +2282,130 @@ server <- function(input, output, session) {
         labels = scales::label_number(accuracy = 0.01)
       ) +
       labs(
-        title = "B. Flexible Calibration Curve",
-        x = "Estimated risk",
+        title = "A. Flexible Calibration & Risk Distribution",
+        x = NULL,
         y = "Observed proportion"
       ) +
       theme_classic(base_size = fs) +
       theme(
         plot.title = element_text(size = round(fs * 0.9), face = "bold", hjust = 0),
-        axis.title = element_text(size = round(fs * 0.8)),
-        axis.text = element_text(size = round(fs * 0.75)),
-        legend.position = c(0.28, 0.80),
+        axis.title.y = element_text(size = round(fs * 0.8)),
+        axis.text.y = element_text(size = round(fs * 0.75)),
+        axis.title.x = element_blank(),
+        axis.text.x = element_blank(),
+        axis.ticks.x = element_line(colour = "black", linewidth = 0.35),
+        panel.border = element_rect(color = "black", fill = NA, linewidth = 0.45),
+        axis.line = element_blank(),
+        legend.position = c(0.32, 0.80),
         legend.text = element_text(size = round(fs * 0.6)),
-        legend.key.size = unit(0.32, "cm"),
+        legend.key.size = unit(0.30, "cm"),
         legend.margin = margin(t = 2, r = 3, b = 2, l = 3),
-        legend.background = element_rect(fill = alpha("white", 0.8), color = NA),
-        legend.spacing.y = unit(0.04, "cm")
+        legend.background = element_rect(fill = alpha("white", 0.85), color = NA),
+        legend.spacing.y = unit(0.04, "cm"),
+        plot.margin = margin(t = 3, r = 6, b = 1, l = 4)
       )
     
-    # Panel C: Decision curve analysis
-    panel_c <- plot_dca_reactive() +
+    # Bottom tier: Mirrored risk distribution histogram
+    binwidth_risk <- 0.05
+    breaks_risk <- seq(0, 1 + binwidth_risk, by = binwidth_risk)
+    v_data <- data |>
+      mutate(outcome_group = factor(outcome, levels = c(0, 1), labels = c("No event", "Event")))
+    
+    hist_panel_data <- v_data |>
+      mutate(
+        risk_bin = cut(
+          predicted_prob,
+          breaks = breaks_risk,
+          labels = FALSE,
+          include.lowest = TRUE,
+          right = FALSE
+        ),
+        bin_midpoint = (risk_bin - 0.5) * binwidth_risk
+      ) |>
+      count(outcome_group, bin_midpoint, name = "count") |>
+      group_by(outcome_group) |>
+      mutate(
+        prop = count / sum(count),
+        plot_prop = if_else(outcome_group == "Event", -prop, prop)
+      ) |>
+      ungroup() |>
+      filter(bin_midpoint <= max_val_panel)
+    
+    max_hist_prop <- max(hist_panel_data$prop, na.rm = TRUE)
+    y_hist_lim <- ceiling(max_hist_prop * 10) / 10
+    if (y_hist_lim < 0.2) y_hist_lim <- 0.2
+    y_hist_breaks <- if (y_hist_lim <= 0.4) c(-0.2, 0, 0.2) else if (y_hist_lim <= 0.6) c(-0.4, 0, 0.4) else c(-0.6, 0, 0.6)
+    
+    panel_a_bottom <- ggplot() +
+      geom_col(
+        data = hist_panel_data |> filter(outcome_group == "No event"),
+        aes(x = bin_midpoint, y = plot_prop),
+        width = binwidth_risk,
+        fill = alpha(pri, 0.30),
+        color = pri,
+        linewidth = 0.35
+      ) +
+      geom_col(
+        data = hist_panel_data |> filter(outcome_group == "Event"),
+        aes(x = bin_midpoint, y = plot_prop),
+        width = binwidth_risk,
+        fill = alpha(sec, 0.45),
+        color = "#C88A00",
+        linewidth = 0.35
+      ) +
+      geom_hline(yintercept = 0, linetype = "dashed", colour = "grey55", linewidth = 0.4) +
+      annotate(
+        "text",
+        x = max_val_panel * 0.52,
+        y = y_hist_lim * 0.68,
+        label = "NO EVENT",
+        color = pri,
+        size = 2.6,
+        fontface = "bold"
+      ) +
+      annotate(
+        "text",
+        x = max_val_panel * 0.52,
+        y = -y_hist_lim * 0.68,
+        label = "EVENT",
+        color = "#996500",
+        size = 2.6,
+        fontface = "bold"
+      ) +
+      coord_cartesian(xlim = c(0, max_val_panel), ylim = c(-y_hist_lim, y_hist_lim), expand = FALSE) +
+      scale_x_continuous(
+        breaks = seq(0, 1, by = if (max_val_panel <= 0.4) 0.1 else 0.2),
+        labels = scales::label_number(accuracy = 0.01)
+      ) +
+      scale_y_continuous(
+        breaks = y_hist_breaks,
+        labels = function(y) sprintf("%.2f", abs(y))
+      ) +
       labs(
-        title = "C. Decision Curve Analysis",
+        x = "Estimated risk",
+        y = "Proportion"
+      ) +
+      theme_classic(base_size = fs) +
+      theme(
+        axis.title = element_text(size = round(fs * 0.8)),
+        axis.text = element_text(size = round(fs * 0.75)),
+        panel.border = element_rect(color = "black", fill = NA, linewidth = 0.45),
+        axis.line = element_blank(),
+        plot.margin = margin(t = 1, r = 6, b = 4, l = 4)
+      )
+    
+    g_top <- ggplotGrob(panel_a_top)
+    g_bottom <- ggplotGrob(panel_a_bottom)
+    max_w <- grid::unit.pmax(g_top$widths, g_bottom$widths)
+    g_top$widths <- max_w
+    g_bottom$widths <- max_w
+    
+    panel_a <- gridExtra::arrangeGrob(g_top, g_bottom, heights = c(3.1, 1.1), ncol = 1)
+    
+    # Panel B: Decision curve analysis
+    panel_b <- plot_dca_reactive() +
+      labs(
+        title = "B. Decision Curve Analysis",
         x = "Threshold probability",
         y = "Net benefit"
       ) +
@@ -2333,15 +2416,66 @@ server <- function(input, output, session) {
         axis.text = element_text(size = round(fs * 0.75)),
         legend.position = c(0.70, 0.72),
         legend.text = element_text(size = round(fs * 0.65)),
-        legend.background = element_rect(fill = alpha("white", 0.8), color = NA)
+        legend.background = element_rect(fill = alpha("white", 0.85), color = NA),
+        panel.border = element_rect(color = "black", fill = NA, linewidth = 0.45),
+        axis.line = element_blank(),
+        plot.margin = margin(t = 3, r = 6, b = 4, l = 4)
       )
     
-    gridExtra::arrangeGrob(
+    plots_row <- gridExtra::arrangeGrob(
       panel_a,
       panel_b,
-      panel_c,
+      ncol = 2,
+      widths = c(1.02, 1.0)
+    )
+    
+    # Table summary below plots
+    roc_obj <- pROC::roc(data$outcome, data$predicted_prob, quiet = TRUE)
+    auroc <- as.numeric(pROC::auc(roc_obj))
+    auroc_ci <- as.numeric(pROC::ci.auc(roc_obj, method = "delong"))
+    
+    dca_val <- dca_calc_data()
+    nb_10_est <- NA_real_
+    if (!is.null(dca_val)) {
+      nb_row <- dca_val |> filter(round(threshold, 2) == 0.10)
+      if (nrow(nb_row) > 0) nb_10_est <- nb_row$model[1]
+    }
+    
+    tbl_val_summary <- data.frame(
+      `Validation Metric` = c("AUROC (c-statistic)", "Net Benefit (at 10% threshold)"),
+      Estimate = c(sprintf("%.2f", auroc), if (!is.na(nb_10_est)) sprintf("%.3f", nb_10_est) else "—"),
+      `95% CI` = c(sprintf("[%.2f, %.2f]", auroc_ci[1], auroc_ci[3]), "—"),
+      check.names = FALSE
+    )
+    
+    table_theme <- gridExtra::ttheme_minimal(
+      base_size = round(fs * 0.75),
+      padding = unit(c(10, 4), "mm"),
+      core = list(
+        fg_params = list(hjust = c(0, 0.5, 0.5), x = c(0.06, 0.5, 0.5)),
+        bg_params = list(fill = c("#fbfcfe", "#ffffff"), col = "#e2e8f0", lwd = 0.5)
+      ),
+      colhead = list(
+        fg_params = list(hjust = c(0, 0.5, 0.5), x = c(0.06, 0.5, 0.5), fontface = "bold"),
+        bg_params = list(fill = "#f1f5f9", col = "#cbd5e1", lwd = 1)
+      )
+    )
+    
+    tg <- gridExtra::tableGrob(tbl_val_summary, rows = NULL, theme = table_theme)
+    
+    table_centered <- gridExtra::arrangeGrob(
+      grid::nullGrob(),
+      tg,
+      grid::nullGrob(),
       ncol = 3,
-      nrow = 1
+      widths = c(0.18, 0.64, 0.18)
+    )
+    
+    gridExtra::arrangeGrob(
+      plots_row,
+      table_centered,
+      ncol = 1,
+      heights = c(4.8, 0.95)
     )
   })
   
@@ -2352,7 +2486,7 @@ server <- function(input, output, session) {
   output$dl_plot_val_panel <- downloadHandler(
     filename = function() paste0("validation_panel.", current_plot_format()),
     content = function(file) {
-      save_plot_custom(file, plot = plot_validation_panel_reactive(), width = 9.8, height = 3.6, format = current_plot_format())
+      save_plot_custom(file, plot = plot_validation_panel_reactive(), width = 9.8, height = 5.75, format = current_plot_format())
     }
   )
   
@@ -2596,7 +2730,7 @@ server <- function(input, output, session) {
       # - synthetic_distribution (Comparison plot of observed vs synthetic data)
       # - Core individual plots
       plots_to_save <- list(
-        list(name = "validation_panel", plot = plot_validation_panel_reactive(), w = 9.8, h = 3.6),
+        list(name = "validation_panel", plot = plot_validation_panel_reactive(), w = 9.8, h = 5.75),
         list(name = "synthetic_distribution", plot = plot_synthetic_distribution_reactive(), w = 8, h = 5),
         list(name = "risk_distribution", plot = plot_risk_hist_reactive(), w = 8, h = 5),
         list(name = "risk_distribution_violin", plot = plot_risk_violin_reactive(), w = 8, h = 5),

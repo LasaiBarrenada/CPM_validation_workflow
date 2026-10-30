@@ -1,0 +1,63 @@
+$if(has-frontmatter)$
+\frontmatter
+$endif$
+
+$if(title)$
+\begin{center}
+$if(article-type)$
+  {\raggedright\normalfont\footnotesize\sffamily\textbf{Article type:} $article-type$\par\vspace{1.5em}}
+$endif$
+
+  {\LARGE\bfseries $title$ \par}
+  \vskip 1.2em
+
+  \begin{minipage}{0.85\textwidth}
+    \centering\large
+    $for(by-author)$
+      \mbox{\textbf{$by-author.name.literal$}%
+      $if(by-author.affiliations)$%
+        \textsuperscript{$for(by-author.affiliations)$$it.number$$sep$,$endfor$}%
+      $endif$%
+      $if(by-author.attributes.corresponding)$%
+        \textsuperscript{*}%
+      $endif$%
+      $if(by-author.orcid)$%
+        \,\orcidlink{$by-author.orcid$}%
+      $endif$}%
+      $sep$, \quad 
+    $endfor$
+  \end{minipage}
+
+  \vskip 1.2em
+
+  \begin{minipage}{0.85\textwidth}
+    \raggedright\footnotesize
+    $for(by-affiliation)$
+      \noindent\hangindent=1.2em\hangafter=1\textsuperscript{$it.number$}\,$it.name$$if(it.city)$, $it.city$$endif$$if(it.region)$, $it.region$$else$$if(it.country)$, $it.country$$else$$if(it.state)$, $it.state$$endif$$endif$$endif$\par\vspace{0.25em}
+    $endfor$
+    \vspace{0.4em}
+    $for(by-author)$
+      $if(by-author.attributes.corresponding)$
+        \noindent\textsuperscript{*}Corresponding author: \href{mailto:$by-author.email$}{$by-author.email$}\par
+      $endif$
+    $endfor$
+  \end{minipage}
+
+  \vskip 1.5em
+\end{center}
+
+$if(abstract)$
+\begin{abstract}
+$abstract$
+
+$if(keywords)$
+\vskip 0.8em
+\noindent\textbf{Keywords:} $for(keywords)$$keywords$$sep$; $endfor$
+$endif$
+\end{abstract}
+$endif$
+
+\vskip 1.2em
+\hrule
+\vskip 1.5em
+$endif$

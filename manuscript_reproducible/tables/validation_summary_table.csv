@@ -1,0 +1,3 @@
+"Validation Metric","Estimate","95% CI"
+"AUROC (c-statistic)","0.81","[0.80, 0.82]"
+"Net Benefit (at 10% threshold)","0.025","—"

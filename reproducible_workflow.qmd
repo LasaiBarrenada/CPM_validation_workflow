@@ -27,15 +27,16 @@ affiliations:
   - id: leu
     name: KU Leuven, Department of Development and Regeneration
     city: Leuven
-    state: Belgium
-  - id: maas
-    name: Maastricht University, CAPHRI Care and Public Health Research Institute
-    city: Maastricht
-    state: Netherlands
+    country: Belgium
   - id: utch
     name: University Medical Center Utrecht, Julius Center for Health Sciences and Primary Care
     city: Utrecht
-    state: Netherlands
+    country: Netherlands
+  - id: maas
+    name: Maastricht University, CAPHRI Care and Public Health Research Institute
+    city: Maastricht
+    country: Netherlands
+article-type: "Applied / Software"
 date: last-modified
 params:
   data_path: "process_data/intermediate_validation_results.csv"
@@ -50,7 +51,7 @@ params:
   synthetic_seed: 20261016
 lightbox: auto
 abstract: |
-  Before a prediction model can be safely used in clinical practice, it requires external validation. However, external validation is often neglected, and when performed, key performance measures are frequently missing. This is especially concerning given that prediction models, whether derived from classical multivariable logistic regression, machine learning, or deep neural networks, output probabilistic predictions whose external validation is identical. To facilitate rigorous and accessible evaluation, we present a reproducible workflow and methodological guide for validating binary clinical prediction models. The workflow can be implemented in three ways depending on the user's coding skills: (1) as a standalone R script, (2) as a Quarto notebook, and (3) as a Shiny web application. The workflow accepts a dataset containing observed binary outcomes and model-predicted risks, performs automated input and sample size checks, and executes the four core validation pillars recommended in a recent overview: (1) visualization of estimated-risk distributions by outcome, (2) discrimination (AUROC), (3) flexible calibration, and (4) clinical utility (decision-curve analysis). The workflow exports consolidated summary tables and publication-ready figures. For settings where raw patient data cannot be shared due to privacy regulations, the workflow shows how a privacy-preserving synthetic dataset can be generated with the synthpop R package to replicate key validation statistics. The workflow is illustrated using the GUSTO-I trial and is designed in accordance with the TRIPOD+AI reporting guideline for external validation of clinical prediction models.
+  Before a prediction model can be safely used in clinical practice, it requires external validation. However, external validation is often neglected, and when performed, key performance measures are frequently missing. This is especially concerning given that prediction models, whether derived from classical multivariable logistic regression, machine learning, or deep neural networks, output probabilistic predictions whose external validation is identical. To facilitate rigorous and accessible evaluation, we present a reproducible workflow and methodological guide for validating binary clinical prediction models. The workflow can be used in three ways depending on the user's coding skills: (1) as an interactive Shiny web application, (2) as a standalone Quarto notebook (R and Python), and (3) as a version-controlled repository that rebuilds everything with a single R script. The workflow accepts a dataset containing observed binary outcomes and model-predicted risks, performs automated input and sample size checks, and executes the four core validation pillars recommended in a recent overview: (1) visualization of estimated-risk distributions by outcome, (2) discrimination (AUROC), (3) flexible calibration, and (4) clinical utility (decision-curve analysis). The workflow exports consolidated summary tables and publication-ready figures. For settings where raw patient data cannot be shared due to privacy regulations, the workflow shows how a privacy-preserving synthetic dataset can be generated with the synthpop R package to replicate key validation statistics. The workflow is illustrated using the GUSTO-I trial and is designed in accordance with the TRIPOD+AI reporting guideline for external validation of clinical prediction models.
 keywords:
   - clinical prediction models
   - external validation
@@ -72,8 +73,12 @@ format:
     echo: false
     fig-pos: "H"
     tbl-pos: "H"
+    template-partials:
+      - partials/title.tex
+      - partials/before-body.tex
     include-in-header:
       text: |
+        \IfFileExists{orcidlink.sty}{\usepackage{orcidlink}}{\newcommand{\orcidlink}[1]{}}
         \usepackage{fvextra}
         \DefineVerbatimEnvironment{Highlighting}{Verbatim}{breaklines,breakanywhere,commandchars=\\\{\}}
         \RecustomVerbatimEnvironment{verbatim}{Verbatim}{breaklines,breakanywhere}
@@ -90,25 +95,6 @@ editor:
     wrap: sentence
 ---
 
-::: {.content-visible when-format="pdf"}
-```{=latex}
-\noindent\textbf{Article type:} Applied / Software\\[0.3em]
-\textbf{Keywords:} clinical prediction models; external validation; calibration; decision curve analysis; reproducibility\\[0.3em]
-\textbf{Affiliations:}
-(1) KU Leuven, Department of Development and Regeneration, Leuven, Belgium;
-(2) Maastricht University, CAPHRI Care and Public Health Research Institute, Maastricht, Netherlands;
-(3) University Medical Center Utrecht, Julius Center for Health Sciences and Primary Care, Utrecht, Netherlands.\\[0.3em]
-\textbf{Author affiliations \& ORCID iDs:}
-Lasai Barreñada$^{1}$ (0000-0001-8020-0210);
-Ewout W. Steyerberg$^{3}$ (0000-0002-7787-0122);
-Ben Van Calster$^{1,3}$ (0000-0003-1613-7450);
-Laure Wynants$^{1,2}$ (0000-0002-3037-122X).\\[0.3em]
-\textbf{Corresponding author:} Lasai Barreñada (\href{mailto:lasai.barrenadataleb@kuleuven.be}{lasai.barrenadataleb@kuleuven.be})
-\vspace{1em}
-\hrule
-\vspace{1em}
-```
-:::
 
 
 ## Introduction
@@ -148,10 +134,10 @@ To ensure transparency and rigorous application, it is essential to be explicit 
 - **What the workflow does not cover (investigator responsibilities):**
 
   1.  *Missing data handling and multiple imputation (TRIPOD+AI Item 11):* Because missingness mechanisms and auxiliary variables are study-specific, the workflow requires complete pairs of observed outcomes and predicted probabilities. Investigators must document predictor missingness and perform multiple imputation prior to computing predicted probabilities.
-  2.  *Case-mix comparison with the development study (TRIPOD+AI Items 16 & 20c):* While the workflow tabulates predictors present in the validation CSV, investigators must still compare the validation cohort's eligibility criteria, care setting, predictor distributions, and outcome prevalence against the original development cohort.
+  2.  *Case-mix comparison with the development study (TRIPOD+AI Items 16, 20b & 20c):* While the workflow tabulates predictors present in the validation CSV, investigators must still compare the validation cohort's eligibility criteria, care setting, predictor distributions, and outcome prevalence against the original development cohort.
   3.  *Clustered or multicenter data structures (TRIPOD-Cluster):* The workflow assumes independent participant observations. When validating across multiple hospitals or centers, investigators must extend the analysis with random-effects meta-analysis or clustered calibration curves [@debrayTransparentReportingMultivariable2023b; @wynantsDoesIgnoringClustering2018; @barrenadaClusteredFlexibleCalibration2026].
   4.  *Subgroup and fairness evaluations (TRIPOD+AI Items 14 & 23a):* Model performance across key demographic or clinical subgroups (e.g., age, sex, race/ethnicity, or disease severity) is not stratified automatically; investigators must re-run the workflow on prespecified subgroup files or extend the script to assess fairness and transportability.
-  5.  *Study metadata, data dictionaries, and persistent identifiers (TRIPOD+AI Items 18c--18f):* Investigators must accompany their validation package with a variable dictionary, study provenance metadata, and a persistent repository DOI.
+  5.  *Study metadata, data dictionaries, and persistent identifiers (TRIPOD+AI Items 18c, 18e & 18f):* Investigators must accompany their validation package with a variable dictionary, study provenance metadata, and a persistent repository DOI.
 
 ::: {style="font-size: 80%;"}
 ```{=latex}
@@ -160,14 +146,14 @@ To ensure transparency and rigorous application, it is essential to be explicit 
 
 | TRIPOD+AI Item | Validation Requirement | Covered by Workflow? | Investigator Action Required |
 |:---|:---|:---|:---|
-| **Item 10** | Sample size & required event counts | **Partial (Diagnostic check)** | Perform formal pre-study sample size calculation (e.g., `pmvalsampsize`); workflow automatically flags if events or non-events $< 100$. |
+| **Items 10 & 21** | Sample size, required event counts & number of participants/events analysed | **Partial (Diagnostic check)** | Perform formal pre-study sample size calculation (e.g., `pmvalsampsize`); workflow automatically flags if events or non-events $< 100$. |
 | **Item 11** | Missing data handling | **No** | Report missingness per predictor and apply multiple imputation *before* computing model predictions. |
 | **Items 12e & 23a (Metrics)** | Discrimination & calibration metrics with 95% CIs | **Yes (Automated)** | Interpret clinical implications of AUROC, CITL, calibration slope, and O/E ratio (@fig-validation-panel and @tbl-performance-measures-extended). |
 | **Items 12e & 23a (Utility)** | Clinical utility / Net Benefit | **Yes (Automated)** | Prespecify clinically meaningful decision thresholds for the target clinical intervention. |
 | **Items 16, 20b & 20c** | Participant characteristics & case-mix comparison | **Partial (Validation table)** | Include predictor columns in the CSV to auto-generate @tbl-predictors; manually compare case-mix and event rate against the development study. |
 | **Items 14 & 23a** | Subgroup & fairness analyses | **No** | Run the workflow separately on prespecified demographic/clinical subgroups to evaluate sociodemographic fairness. |
 | **Items 12e & 23a (Plots)** | Risk distributions, calibration plots & decision curves | **Yes (Automated)** | Inspect the consolidated validation panel (@fig-validation-panel). |
-| **Items 18e & 18f** | Code sharing, synthetic data, metadata & DOIs | **Partial (Code & synthetic data)** | The workflow generates a reproducible suite to be shared with the research community. |
+| **Items 18c, 18e & 18f** | Protocol, data sharing (synthetic data), code sharing & DOIs | **Partial (Code & synthetic data)** | The workflow generates a reproducible suite to be shared with the research community. |
 | **TRIPOD-Cluster (Items 12d & 23b)** | Multicenter / clustered validation | **No** | Use random-effects meta-analysis or clustered calibration curves when patients are clustered within centers. |
 
 : Summary of TRIPOD+AI external validation requirements automated by the workflow versus those requiring separate investigator action {#tbl-tripod-scope tbl-colwidths="[16,24,20,40]"}
@@ -656,7 +642,7 @@ However, the four key measures listed above provide a comprehensive assessment o
 ### Distribution of estimated risks
 
 Before summarising discrimination, we inspect histograms per outcome or side-by-side violin plots of estimated risk by outcome.
-The distribution of estimated risks by observed outcome is displayed in the consolidated validation panel (@fig-validation-panel, Panel A).
+The distribution of estimated risks by observed outcome is displayed in the consolidated validation panel (@fig-validation-panel, Panel A, bottom tier).
 
 Good discrimination is reflected by separation between these distributions, although the degree of overlap should be interpreted alongside the AUROC and calibration results.
 
@@ -673,57 +659,93 @@ risk_distribution_data <- validation_data |>
     )
   )
 
+binwidth_risk <- 0.05
+breaks_risk <- seq(0, 1 + binwidth_risk, by = binwidth_risk)
+
 risk_histogram_data <- risk_distribution_data |>
   mutate(
     risk_bin = cut(
       predicted_prob,
-      breaks = seq(0, 1, by = 0.05),
+      breaks = breaks_risk,
       labels = FALSE,
       include.lowest = TRUE,
       right = FALSE
     ),
-    bin_midpoint = (risk_bin - 0.5) * 0.05
+    bin_midpoint = (risk_bin - 0.5) * binwidth_risk
   ) |>
   count(outcome_group, bin_midpoint, name = "count") |>
-  mutate(count = if_else(outcome_group == "Event", -count, count))
+  group_by(outcome_group) |>
+  mutate(
+    prop = count / sum(count),
+    plot_prop = if_else(outcome_group == "Event", -prop, prop)
+  ) |>
+  ungroup()
 
-max_positive_count <- max(risk_histogram_data$count)
-max_negative_count <- abs(min(risk_histogram_data$count))
+max_prop_risk <- max(risk_histogram_data$prop, na.rm = TRUE)
+y_lim_risk <- ceiling(max_prop_risk * 10) / 10
+if (y_lim_risk < 0.2) y_lim_risk <- 0.2
+y_breaks_risk <- if (y_lim_risk <= 0.4) c(-0.2, 0, 0.2) else if (y_lim_risk <= 0.6) c(-0.4, 0, 0.4) else c(-0.6, 0, 0.6)
 
-risk_histogram_plot <- ggplot(
-  risk_histogram_data,
-  aes(bin_midpoint, count, fill = outcome_group, colour = outcome_group)
-) +
-  geom_col(width = 0.05, alpha = 0.20, linewidth = 0.8) +
-  geom_hline(yintercept = 0, colour = "grey25") +
+risk_histogram_plot <- ggplot() +
+  geom_col(
+    data = risk_histogram_data |> filter(outcome_group == "No event"),
+    aes(bin_midpoint, plot_prop),
+    width = binwidth_risk,
+    fill = alpha(primary_color, 0.30),
+    color = primary_color,
+    linewidth = 0.4
+  ) +
+  geom_col(
+    data = risk_histogram_data |> filter(outcome_group == "Event"),
+    aes(bin_midpoint, plot_prop),
+    width = binwidth_risk,
+    fill = alpha(secondary_color, 0.45),
+    color = "#C88A00",
+    linewidth = 0.4
+  ) +
+  geom_hline(yintercept = 0, linetype = "dashed", colour = "grey55", linewidth = 0.4) +
+  annotate(
+    "text",
+    x = 0.50,
+    y = y_lim_risk * 0.68,
+    label = "NO EVENT",
+    color = primary_color,
+    size = 3.0,
+    fontface = "bold"
+  ) +
+  annotate(
+    "text",
+    x = 0.50,
+    y = -y_lim_risk * 0.68,
+    label = "EVENT",
+    color = "#996500",
+    size = 3.0,
+    fontface = "bold"
+  ) +
   scale_x_continuous(limits = c(0, 1), labels = scales::label_percent()) +
   scale_y_continuous(
-    limits = c(-max_negative_count, max_positive_count),
-    labels = function(x) abs(x),
+    limits = c(-y_lim_risk, y_lim_risk),
+    breaks = y_breaks_risk,
+    labels = function(x) sprintf("%.2f", abs(x)),
     expand = expansion(mult = 0.02)
   ) +
   labs(
     x = "Estimated risk",
-    y = "Count\n(outcome 0 above, outcome 1 below)",
-    fill = "Observed outcome",
-    colour = "Observed outcome"
+    y = "Proportion"
   ) +
   theme_classic() +
-  scale_color_manual(values = c(primary_color, secondary_color)) +
-  scale_fill_manual(values = c(primary_color, secondary_color))
+  theme(
+    axis.title = element_text(size = 9),
+    axis.text = element_text(size = 8),
+    panel.border = element_rect(color = "black", fill = NA, linewidth = 0.45),
+    axis.line = element_blank()
+  )
 
 risk_violin_plot <- ggplot(
   risk_distribution_data,
   aes(outcome_group, predicted_prob, fill = outcome_group)
 ) +
   geom_violin(trim = FALSE, alpha = 0.65, colour = "grey25") +
-  # geom_jitter(
-  #   width = 0.12,
-  #   height = 0,
-  #   alpha = 0.3,
-  #   size = 0.8,
-  #   colour = "black"
-  # ) +
   scale_y_continuous(limits = c(0, 1), breaks = seq(0, 1, by = 0.2)) +
   labs(
     x = "Observed outcome",
@@ -889,15 +911,15 @@ ideal_data <- data.frame(x = c(0, max_val), y = c(0, max_val))
 # Homogeneous calibration plot matching Panels A and C (theme_classic, shaded 95% CI, 99th percentile scaling)
 p_cal <- ggplot(curve_data, aes(x = x)) +
   geom_ribbon(aes(ymin = pmax(0, lower), ymax = pmin(1, upper), fill = "95% CI"), alpha = 0.22) +
-  geom_line(data = ideal_data, aes(x = x, y = y, color = "Ideal"), linetype = "solid", linewidth = 0.65) +
+  geom_line(data = ideal_data, aes(x = x, y = y, color = "Ideal"), linetype = "dashed", linewidth = 0.65) +
   geom_line(aes(y = xbeta, color = "Flexible calibration (RCS)"), linewidth = 0.75) +
   scale_color_manual(
     name = NULL,
     values = c(
-      "Ideal" = "red",
-      "Flexible calibration (RCS)" = primary_color
+      "Flexible calibration (RCS)" = primary_color,
+      "Ideal" = "grey40"
     ),
-    breaks = c("Ideal", "Flexible calibration (RCS)")
+    breaks = c("Flexible calibration (RCS)", "Ideal")
   ) +
   scale_fill_manual(
     name = NULL,
@@ -924,9 +946,11 @@ p_cal <- ggplot(curve_data, aes(x = x)) +
   theme(
     axis.title = element_text(size = 9),
     axis.text = element_text(size = 8),
+    panel.border = element_rect(color = "black", fill = NA, linewidth = 0.45),
+    axis.line = element_blank(),
     legend.position = c(0.28, 0.82),
     legend.text = element_text(size = 7.5),
-    legend.background = element_rect(fill = alpha("white", 0.8), color = NA),
+    legend.background = element_rect(fill = alpha("white", 0.85), color = NA),
     legend.margin = margin(t = 2, r = 3, b = 2, l = 3),
     legend.key.size = unit(0.35, "cm"),
     legend.spacing.y = unit(0.04, "cm")
@@ -945,7 +969,7 @@ ggsave(
 
 The closer the curve is to the diagonal line, the better the calibration.
 If the curve is above the diagonal, the model underestimates risk; if it is below, the model overestimates risk.
-In the validation panel (@fig-validation-panel, Panel B), the flexible calibration curve is slightly above the diagonal for risks between 0 and 20% but below it afterwards. This means that the model is slightly underestimating risk for low-risk participants and overestimating risk for high-risk participants. We limit the x and y-axis to the 99th percentile of estimated risk to ensure that the presented curve correctly reflects the observed data [@vancalsterCalibrationAchillesHeel2019]. 
+In the validation panel (@fig-validation-panel, Panel A), the flexible calibration curve is slightly above the diagonal for risks between 0 and 20% but below it afterwards. This means that the model is slightly underestimating risk for low-risk participants and overestimating risk for high-risk participants. We limit the x and y-axis to the 99th percentile of estimated risk to ensure that the presented curve correctly reflects the observed data [@vancalsterCalibrationAchillesHeel2019]. 
 
 The calibration slope is `r round(calibration_slope, digits)` (95% CI `r round(slope_ci[1], digits)` to `r round(slope_ci[2], digits)`), which being below 1.0 indicates moderate overfitting from the derivation sample (with predictions slightly too extreme).
 The calibration-in-the-large is `r round(citl_est, digits)` (95% CI `r round(citl_ci[1], digits)` to `r round(citl_ci[2], digits)`) and the observed-to-expected ratio is `r round(oe_ratio, digits)` (95% CI `r round(oe_ci[1], digits)` to `r round(oe_ci[2], digits)`), reflecting excellent overall agreement between average predicted risk and observed mortality in the validation population.
@@ -973,7 +997,7 @@ Model-guided management is compared against two default clinical strategies: tre
 Because clinicians and patients may weigh the harms of missed events and unnecessary interventions differently, Net Benefit is evaluated across a prespecified range of reasonable decision thresholds rather than at a single cutoff (here we display the full range for illustrative purposes; in practice, Net Benefit should only be interpreted within the prespecified clinically plausible range).
 When alternative risk scores or biomarkers exist, plotting their Net Benefit curves on the same axes enables direct comparison.
 Following current methodological consensus, decision curves are presented without confidence intervals because uncertainty bounds around Net Benefit are not informative for choosing a clinical strategy [@vickersDecisionCurveAnalysis2023].
-The decision-curve analysis for the GUSTO-I validation cohort is shown in the consolidated validation panel (@fig-validation-panel, Panel C).
+The decision-curve analysis for the GUSTO-I validation cohort is shown in the consolidated validation panel (@fig-validation-panel, Panel B).
 
 ```{r}
 #| label: decision-curve-prep
@@ -1022,11 +1046,11 @@ ggsave(
 ```
 
 When the model's Net Benefit curve lies above both the `Treat All` and `Treat None` curves across the clinically relevant threshold range, using the model to guide decisions provides higher clinical utility than either default strategy.
-In @fig-validation-panel (Panel C), the GUSTO-I model's Net Benefit curve exceeds `Treat All` for threshold probabilities above approximately 3% and remains above `Treat None` across clinically relevant thresholds (e.g., 5% to 40%), confirming that risk-stratified clinical decision-making yields positive net benefit across this range.
+In @fig-validation-panel (Panel B), the GUSTO-I model's Net Benefit curve exceeds `Treat All` for threshold probabilities above approximately 3% and remains above `Treat None` across clinically relevant thresholds (e.g., 5% to 40%), confirming that risk-stratified clinical decision-making yields positive net benefit across this range.
 
 ### Summary of key performance measures
 
-To provide an integrated visual and numerical assessment of external performance, @fig-validation-panel synthesizes the three core graphical evaluations—distribution of estimated risks across outcomes (panel A), flexible calibration curve (panel B), and decision curve analysis (panel C)—alongside key quantitative summary metrics (AUROC with 95% CI and Net Benefit at the 10% decision threshold in the summary table below). Note that here 10% is used for illustrative purposes; in practice, the decision threshold should be prespecified based on clinical context and could contain multiple thresholds. 
+To provide an integrated visual and numerical assessment of external performance, @fig-validation-panel synthesizes the core graphical evaluations—flexible calibration curve with mirrored distribution of estimated risks across outcomes (panel A) and decision curve analysis (panel B)—alongside key quantitative summary metrics (AUROC with 95% CI and Net Benefit at the 10% decision threshold in the summary table below). Note that here 10% is used for illustrative purposes; in practice, the decision threshold should be prespecified based on clinical context and could contain multiple thresholds. 
 
 ```{r}
 #| label: performance-measures-prep
@@ -1088,47 +1112,114 @@ Full quantitative estimates with analytical and bootstrap confidence intervals a
 #| label: validation-panel-plots
 #| echo: false
 #| fig-width: 9.8
-#| fig-height: 3.6
+#| fig-height: 5.75
 #| out-width: "100%"
 #| cache: false
 
-# Panel A: Risk Distribution (Violin plot)
-panel_a <- ggplot(risk_distribution_data, aes(outcome_group, predicted_prob, fill = outcome_group)) +
-  geom_violin(trim = FALSE, alpha = 0.65, colour = "grey25") +
-  scale_y_continuous(limits = c(0, 1), breaks = seq(0, 1, by = 0.2)) +
+# Panel A (Top tier): Flexible calibration curve (RCS with shaded 95% CI)
+panel_a_top <- p_cal +
   labs(
-    title = "A. Distribution of Estimated Risks",
-    x = "Observed outcome (30-day)",
-    y = "Estimated risk"
+    title = "A. Flexible Calibration & Risk Distribution",
+    x = NULL
+  ) +
+  theme(
+    plot.title = element_text(size = 10.5, face = "bold", hjust = 0),
+    axis.title.y = element_text(size = 9),
+    axis.text.y = element_text(size = 8),
+    axis.title.x = element_blank(),
+    axis.text.x = element_blank(),
+    axis.ticks.x = element_line(colour = "black", linewidth = 0.35),
+    panel.border = element_rect(color = "black", fill = NA, linewidth = 0.45),
+    axis.line = element_blank(),
+    legend.position = c(0.32, 0.80),
+    legend.text = element_text(size = 6.8),
+    legend.key.size = unit(0.30, "cm"),
+    legend.margin = margin(t = 2, r = 3, b = 2, l = 3),
+    legend.background = element_rect(fill = alpha("white", 0.85), color = NA),
+    legend.spacing.y = unit(0.04, "cm"),
+    plot.margin = margin(t = 3, r = 6, b = 1, l = 4)
+  )
+
+# Panel A (Bottom tier): Mirrored estimated-risk distribution histogram
+hist_panel_data <- risk_histogram_data |>
+  filter(bin_midpoint <= max_val)
+
+max_hist_prop <- max(hist_panel_data$prop, na.rm = TRUE)
+y_hist_lim <- ceiling(max_hist_prop * 10) / 10
+if (y_hist_lim < 0.2) y_hist_lim <- 0.2
+y_hist_breaks <- if (y_hist_lim <= 0.4) c(-0.2, 0, 0.2) else if (y_hist_lim <= 0.6) c(-0.4, 0, 0.4) else c(-0.6, 0, 0.6)
+
+panel_a_bottom <- ggplot() +
+  geom_col(
+    data = hist_panel_data |> filter(outcome_group == "No event"),
+    aes(x = bin_midpoint, y = plot_prop),
+    width = binwidth_risk,
+    fill = alpha(primary_color, 0.30),
+    color = primary_color,
+    linewidth = 0.35
+  ) +
+  geom_col(
+    data = hist_panel_data |> filter(outcome_group == "Event"),
+    aes(x = bin_midpoint, y = plot_prop),
+    width = binwidth_risk,
+    fill = alpha(secondary_color, 0.45),
+    color = "#C88A00",
+    linewidth = 0.35
+  ) +
+  geom_hline(yintercept = 0, linetype = "dashed", colour = "grey55", linewidth = 0.4) +
+  annotate(
+    "text",
+    x = max_val * 0.52,
+    y = y_hist_lim * 0.68,
+    label = "NO EVENT",
+    color = primary_color,
+    size = 2.6,
+    fontface = "bold"
+  ) +
+  annotate(
+    "text",
+    x = max_val * 0.52,
+    y = -y_hist_lim * 0.68,
+    label = "EVENT",
+    color = "#996500",
+    size = 2.6,
+    fontface = "bold"
+  ) +
+  coord_cartesian(xlim = c(0, max_val), ylim = c(-y_hist_lim, y_hist_lim), expand = FALSE) +
+  scale_x_continuous(
+    breaks = seq(0, 1, by = if (max_val <= 0.4) 0.1 else 0.2),
+    labels = scales::label_number(accuracy = 0.01)
+  ) +
+  scale_y_continuous(
+    breaks = y_hist_breaks,
+    labels = function(y) sprintf("%.2f", abs(y))
+  ) +
+  labs(
+    x = "Estimated risk",
+    y = "Proportion"
   ) +
   theme_classic() +
-  scale_fill_manual(values = c(primary_color, secondary_color)) +
   theme(
-    plot.title = element_text(size = 10.5, face = "bold", hjust = 0),
     axis.title = element_text(size = 9),
     axis.text = element_text(size = 8),
-    legend.position = "none"
+    panel.border = element_rect(color = "black", fill = NA, linewidth = 0.45),
+    axis.line = element_blank(),
+    plot.margin = margin(t = 1, r = 6, b = 4, l = 4)
   )
 
-# Panel B: Flexible calibration curve (RCS with upper-left legend, shaded 95% CI)
-panel_b <- p_cal +
-  labs(title = "B. Flexible Calibration Curve (RCS)") +
-  theme(
-    plot.title = element_text(size = 10.5, face = "bold", hjust = 0),
-    axis.title = element_text(size = 9),
-    axis.text = element_text(size = 8),
-    legend.position = c(0.28, 0.80),
-    legend.text = element_text(size = 6.8),
-    legend.key.size = unit(0.32, "cm"),
-    legend.margin = margin(t = 2, r = 3, b = 2, l = 3),
-    legend.background = element_rect(fill = alpha("white", 0.8), color = NA),
-    legend.spacing.y = unit(0.04, "cm")
-  )
+# Align widths of top and bottom grobs for perfect x-axis correspondence
+g_top <- ggplotGrob(panel_a_top)
+g_bottom <- ggplotGrob(panel_a_bottom)
+max_w <- grid::unit.pmax(g_top$widths, g_bottom$widths)
+g_top$widths <- max_w
+g_bottom$widths <- max_w
 
-# Panel C: Decision curve analysis
-panel_c <- p_decision_curve +
+panel_a <- gridExtra::arrangeGrob(g_top, g_bottom, heights = c(3.1, 1.1), ncol = 1)
+
+# Panel B: Decision curve analysis
+panel_b <- p_decision_curve +
   labs(
-    title = "C. Decision Curve Analysis",
+    title = "B. Decision Curve Analysis",
     x = "Threshold probability",
     y = "Net benefit"
   ) +
@@ -1136,46 +1227,28 @@ panel_c <- p_decision_curve +
     values = c("#F8766D", "#00BA38", primary_color),
     labels = c("Treat All", "Treat None", "GUSTO-I Model")
   ) +
+  theme_classic() +
   theme(
     plot.title = element_text(size = 10.5, face = "bold", hjust = 0),
     axis.title = element_text(size = 9),
     axis.text = element_text(size = 8),
     legend.position = c(0.70, 0.72),
     legend.text = element_text(size = 7.5),
-    legend.background = element_rect(fill = alpha("white", 0.8), color = NA)
+    legend.background = element_rect(fill = alpha("white", 0.85), color = NA),
+    panel.border = element_rect(color = "black", fill = NA, linewidth = 0.45),
+    axis.line = element_blank(),
+    plot.margin = margin(t = 3, r = 6, b = 4, l = 4)
   )
 
-# Assemble 3-panel validation row
-validation_panel <- gridExtra::arrangeGrob(
+# Assemble 2-panel validation row
+plots_row <- gridExtra::arrangeGrob(
   panel_a,
   panel_b,
-  panel_c,
-  ncol = 3,
-  nrow = 1
+  ncol = 2,
+  widths = c(1.02, 1.0)
 )
 
-ggsave(
-  file.path(figures_dir, "validation_panel.png"),
-  plot = validation_panel,
-  width = 9.8,
-  height = 3.6,
-  dpi = 300
-)
-ggsave(
-  file.path(figures_dir, "validation_panel.pdf"),
-  plot = validation_panel,
-  width = 9.8,
-  height = 3.6
-)
-
-grid::grid.draw(validation_panel)
-```
-
-```{r}
-#| label: validation-panel-table
-#| echo: false
-#| cache: false
-
+# Table summary
 nb_10_est <- dca_summary$net_benefit[round(dca_summary$threshold, 2) == 0.10][1]
 
 tbl_validation_summary <- data.frame(
@@ -1185,10 +1258,70 @@ tbl_validation_summary <- data.frame(
   check.names = FALSE
 )
 
-knitr::kable(tbl_validation_summary, booktabs = TRUE)
+# Export summary table to CSV
+write.csv(
+  tbl_validation_summary,
+  file.path(tables_dir, "validation_summary_table.csv"),
+  row.names = FALSE
+)
+
+# Publication-grade table grob
+table_theme <- gridExtra::ttheme_minimal(
+  base_size = 9.5,
+  padding = unit(c(10, 4), "mm"),
+  core = list(
+    fg_params = list(
+      hjust = c(0, 0.5, 0.5),
+      x = c(0.06, 0.5, 0.5)
+    ),
+    bg_params = list(fill = c("#fbfcfe", "#ffffff"), col = "#e2e8f0", lwd = 0.5)
+  ),
+  colhead = list(
+    fg_params = list(
+      hjust = c(0, 0.5, 0.5),
+      x = c(0.06, 0.5, 0.5),
+      fontface = "bold"
+    ),
+    bg_params = list(fill = "#f1f5f9", col = "#cbd5e1", lwd = 1)
+  )
+)
+
+tg <- gridExtra::tableGrob(tbl_validation_summary, rows = NULL, theme = table_theme)
+
+table_centered <- gridExtra::arrangeGrob(
+  grid::nullGrob(),
+  tg,
+  grid::nullGrob(),
+  ncol = 3,
+  widths = c(0.18, 0.64, 0.18)
+)
+
+# Assemble composite validation panel: plots on top, summary table below
+validation_panel <- gridExtra::arrangeGrob(
+  plots_row,
+  table_centered,
+  ncol = 1,
+  heights = c(4.8, 0.95)
+)
+
+ggsave(
+  file.path(figures_dir, "validation_panel.png"),
+  plot = validation_panel,
+  width = 9.8,
+  height = 5.75,
+  dpi = 300
+)
+ggsave(
+  file.path(figures_dir, "validation_panel.pdf"),
+  plot = validation_panel,
+  width = 9.8,
+  height = 5.75
+)
+
+grid::grid.draw(validation_panel)
 ```
 
-Consolidated external validation panel for the GUSTO-I prediction model, integrating (A) distribution of estimated risks by 30-day mortality outcome, (B) flexible calibration curve with 95% confidence interval (trimmed for where 99% of predicted risk lie), (C) decision curve analysis across decision thresholds, and key performance metrics summary table (below).
+Consolidated external validation panel for the GUSTO-I prediction model, integrating (A) flexible calibration curve with 95% confidence interval and mirrored distribution of estimated risks by 30-day mortality outcome, (B) decision curve analysis across decision thresholds, and key performance metrics summary table (below).
 :::
 
 
@@ -1221,6 +1354,7 @@ When participant-level validation data cannot be shared, the following section c
 The outcome is generated using classification and regression trees (CART) conditional on the synthesized estimated probability, while the estimated probability is synthesized with a rank-preserving continuous model.
 Non-parametric CART synthesis preserves the empirical risk distribution and non-linear calibration characteristics without imposing parametric logistic link constraints.
 Several synthetic candidates are generated (here 10) and the candidate closest to the observed AUROC, calibration slope and intercept, and event rate is retained.
+Here, the intercept is that of the logistic recalibration model `outcome ~ logit(prediction)` in which the slope is estimated freely; it therefore differs from the calibration-in-the-large reported in @tbl-performance-measures-extended, which fixes the slope at 1 (offset model) and is not used for matching.
 Because the rank-preserving synthesis can reuse observed predicted values, any synthetic record whose estimated probability equals that of an observed participant is slightly perturbed on the logit scale, and it is verified that no synthetic record is identical to an observed one.
 
 Candidate selection calculates the weighted distance between the characteristics of each candidate and the observed (target) characteristics: $$\text{Distance} = \sum_{k=1}^{4} \left(\frac{\text{Candidate}_k - \text{Target}_k}{w_k}\right)^2$$ where $k$ indexes the four characteristics used for matching (AUROC, calibration intercept, calibration slope and event rate) and $w_k$ is the scaling denominator of characteristic $k$.
@@ -1574,7 +1708,7 @@ synthetic_dca_plot <- ggplot(
 # E. Performance Metrics Summary
 measure_labels <- c(
   "auroc" = "AUROC (c-statistic)",
-  "calibration_intercept" = "Calibration intercept",
+  "calibration_intercept" = "Recalibration intercept (slope free)",
   "calibration_slope" = "Calibration slope",
   "event_rate" = "Observed event rate"
 )
@@ -1688,7 +1822,7 @@ Adherence to open-science standards requires thorough documentation even when in
 We provide a flexible, open-source workflow for external validation of binary clinical prediction models that is accessible to investigators with diverse technical backgrounds.By structuring evaluation around the four key performance pillars recommended by @vancalsterEvaluationPerformanceMeasures2025a (risk distributions by outcome, AUROC discrimination, flexible calibration curves, and decision-curve analysis) and aligning reporting with TRIPOD+AI [@collinsTRIPOD+AIStatementUpdated2024], this workflow helps prevent common pitfalls such as not reporting calibration or clinical utility.
 
 A central design goal of this resource is to accommodate the diverse technical backgrounds of clinical investigators, applied epidemiologists, and biostatisticians.
-Rather than assuming familiarity with programming languages or statistical software, the workflow is accessible across three complementary tiers: an interactive web application for point-and-click exploration, a standalone notebook written in plain language for interactive execution in Python and R, and a version-controlled repository with locked package dependencies (`renv`) and automated continuous integration. All three tiers are designed to produce the same results and publishable figures and tables, ensuring that investigators can choose the level of technical engagement that best suits their needs.
+Rather than assuming familiarity with programming languages or statistical software, the workflow is accessible across three complementary tiers: an interactive web application for point-and-click exploration, a standalone notebook written in plain language for interactive execution in Python and R, and a version-controlled repository with locked package dependencies (`renv`) and automated continuous integration. All three tiers are designed to implement the same analysis and to produce equivalent figures and tables, so that investigators can choose the level of technical engagement that best suits their needs.
 
 Furthermore, by integrating rank-preserving synthetic cohort generation (`synthpop`) alongside explicit guidance on data dictionaries and persistent repository DOIs, the workflow enables computational reproducibility even when patient privacy regulations prohibit sharing raw clinical records.
 
@@ -1698,7 +1832,9 @@ Although the workflow automatically flags datasets with fewer than 100 events or
 Second, the workflow operates on complete pairs of observed outcomes and predicted probabilities; investigators remain responsible for inspecting missing predictor values and conducting imputation prior to generating risk predictions (TRIPOD+AI Item 11), as well as comparing baseline patient characteristics and case-mix against the original development study (TRIPOD+AI Items 16, 20b, and 20c).
 Finally, when validation data originate from multiple hospitals or clusters, or when evaluating algorithmic fairness across sociodemographic subgroups (TRIPOD+AI Items 14 and 23a), investigators should extend the core workflow with random-effects meta-analysis, clustered calibration curves [@debrayTransparentReportingMultivariable2023b; @barrenadaClusteredFlexibleCalibration2026], or stratified subgroup evaluations.This issues are not addressed in the current workflow, but the open-source repository is designed to facilitate collaborative development of extensions for these advanced use cases.
 
-## Reproducibility {#reproducibility}
+\newpage
+
+## Reproducibility {#reproducibility .unnumbered}
 
 In accordance with the *Journal of Reproducible Statistics* reproducibility-package requirements, all computational results, figures, tables, and the compiled manuscript are deterministically regenerated from a single executable source repository:
 
@@ -1736,6 +1872,7 @@ table_files <- c(
   "discrimination_results.csv",
   "calibration_results.csv",
   "decision_curve_results.csv",
+  "validation_summary_table.csv",
   "synthetic_performance_comparison.csv",
   "synthetic_performance_comparison.html"
 )
@@ -1797,7 +1934,9 @@ cat(
 )
 ```
 
-## Disclosures
+\newpage
+
+## Disclosures {.unnumbered}
 
 - **Data availability:** The clinical case study uses publicly accessible de-identified trial data from the GUSTO-I trial [@steyerbergClinicalPredictionModels2019], available from the [Vanderbilt Biostatistics repository](https://hbiostat.org/data/repo/gusto.rda) and in the GitLab reproducibility bundle ([validation predictions](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/manuscript_reproducible/data/validation_predictions_used.csv)), evaluated as described by @rileyEvaluationClinicalPrediction2024. In addition, a verified privacy-preserving synthetic companion dataset generated with `synthpop` ([synthetic validation data](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/manuscript_reproducible/data/synthetic_validation_data.csv)) is shipped directly in the bundle to demonstrate surrogate data sharing when raw clinical records cannot be made public (TRIPOD+AI Item 18e; "data available on request" is not used).
 - **Code availability:** The executable [Quarto source](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/reproducible_workflow.qmd), single entry-point script ([`run_all.R`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/run_all.R)), pinned environment lockfiles ([`renv.lock`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/renv.lock) and [`requirements.txt`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/requirements.txt)), and the standalone dual-language notebook ([`notebook_validation.qmd`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/notebook_validation.qmd)) are publicly available under an open license in the [GitLab repository](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow). The [CPM Validation Suite web application](https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud) is also available online; its [application source](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/app.R) is in the repository.
@@ -1806,14 +1945,16 @@ cat(
 - **Competing interests:** None declared.
 - **Ethics approval:** Not applicable (secondary methodological analysis of publicly available, de-identified clinical trial data from the GUSTO-I trial).
 
-## References
+\newpage
+
+## References {.unnumbered}
 
 ::: {#refs}
 :::
 
-## Appendix {.appendix}
+\newpage
 
-### Extended performance measures (Van Calster et al., 2025)
+## Appendix {.appendix .unnumbered}
 
 ```{r}
 #| label: tbl-performance-measures-extended
@@ -2060,16 +2201,16 @@ tbl_extended_gt <- gt(performance_results_extended, groupname_col = "category") 
   )
 gt::gtsave(tbl_extended_gt, file.path(tables_dir, "performance_results_extended.html"))
 if (dir.exists(bundle_dir)) {
-  file.copy(
+  invisible(file.copy(
     file.path(tables_dir, "performance_results_extended.csv"),
     file.path(bundle_dir, "tables", "performance_results_extended.csv"),
     overwrite = TRUE
-  )
-  file.copy(
+  ))
+  invisible(file.copy(
     file.path(tables_dir, "performance_results_extended.html"),
     file.path(bundle_dir, "tables", "performance_results_extended.html"),
     overwrite = TRUE
-  )
+  ))
 }
 tbl_extended_gt
 ```

@@ -743,44 +743,87 @@ risk_distribution_data <- validation_data |>
     )
   )
 
+binwidth_risk <- 0.05
+breaks_risk <- seq(0, 1 + binwidth_risk, by = binwidth_risk)
+
 risk_histogram_data <- risk_distribution_data |>
   mutate(
     risk_bin = cut(
       predicted_prob,
-      breaks = seq(0, 1, by = 0.05),
+      breaks = breaks_risk,
       labels = FALSE,
       include.lowest = TRUE,
       right = FALSE
     ),
-    bin_midpoint = (risk_bin - 0.5) * 0.05
+    bin_midpoint = (risk_bin - 0.5) * binwidth_risk
   ) |>
   count(outcome_group, bin_midpoint, name = "count") |>
-  mutate(count = if_else(outcome_group == "Event", -count, count))
+  group_by(outcome_group) |>
+  mutate(
+    prop = count / sum(count),
+    plot_prop = if_else(outcome_group == "Event", -prop, prop)
+  ) |>
+  ungroup()
 
-max_positive_count <- max(risk_histogram_data$count)
-max_negative_count <- abs(min(risk_histogram_data$count))
+max_prop_risk <- max(risk_histogram_data$prop, na.rm = TRUE)
+y_lim_risk <- ceiling(max_prop_risk * 10) / 10
+if (y_lim_risk < 0.2) y_lim_risk <- 0.2
+y_breaks_risk <- if (y_lim_risk <= 0.4) c(-0.2, 0, 0.2) else if (y_lim_risk <= 0.6) c(-0.4, 0, 0.4) else c(-0.6, 0, 0.6)
 
-risk_histogram_plot <- ggplot(
-  risk_histogram_data,
-  aes(bin_midpoint, count, fill = outcome_group, colour = outcome_group)
-) +
-  geom_col(width = 0.05, alpha = 0.20, linewidth = 0.8) +
-  geom_hline(yintercept = 0, colour = "grey25") +
+risk_histogram_plot <- ggplot() +
+  geom_col(
+    data = risk_histogram_data |> filter(outcome_group == "No event"),
+    aes(bin_midpoint, plot_prop),
+    width = binwidth_risk,
+    fill = alpha(primary_color, 0.30),
+    color = primary_color,
+    linewidth = 0.4
+  ) +
+  geom_col(
+    data = risk_histogram_data |> filter(outcome_group == "Event"),
+    aes(bin_midpoint, plot_prop),
+    width = binwidth_risk,
+    fill = alpha(secondary_color, 0.45),
+    color = "#C88A00",
+    linewidth = 0.4
+  ) +
+  geom_hline(yintercept = 0, linetype = "dashed", colour = "grey55", linewidth = 0.4) +
+  annotate(
+    "text",
+    x = 0.50,
+    y = y_lim_risk * 0.68,
+    label = "NO EVENT",
+    color = primary_color,
+    size = 3.0,
+    fontface = "bold"
+  ) +
+  annotate(
+    "text",
+    x = 0.50,
+    y = -y_lim_risk * 0.68,
+    label = "EVENT",
+    color = "#996500",
+    size = 3.0,
+    fontface = "bold"
+  ) +
   scale_x_continuous(limits = c(0, 1), labels = scales::label_percent()) +
   scale_y_continuous(
-    limits = c(-max_negative_count, max_positive_count),
-    labels = function(x) abs(x),
+    limits = c(-y_lim_risk, y_lim_risk),
+    breaks = y_breaks_risk,
+    labels = function(x) sprintf("%.2f", abs(x)),
     expand = expansion(mult = 0.02)
   ) +
   labs(
     x = "Estimated risk",
-    y = "Count\n(outcome 0 above, outcome 1 below)",
-    fill = "Observed outcome",
-    colour = "Observed outcome"
+    y = "Proportion"
   ) +
   theme_classic() +
-  scale_color_manual(values = c(primary_color, secondary_color)) +
-  scale_fill_manual(values = c(primary_color, secondary_color))
+  theme(
+    axis.title = element_text(size = 9),
+    axis.text = element_text(size = 8),
+    panel.border = element_rect(color = "black", fill = NA, linewidth = 0.45),
+    axis.line = element_blank()
+  )
 
 risk_violin_plot <- ggplot(
   risk_distribution_data,
@@ -1461,7 +1504,7 @@ plot_decision_curve()
 
 ## Summary of key performance measures
 
-To provide an integrated visual and numerical assessment of external performance, @fig-validation-panel synthesizes the three core graphical evaluations—distribution of estimated risks across outcomes (panel A), flexible calibration curve (panel B), and decision curve analysis (panel C)—alongside key quantitative summary metrics (AUROC with 95% CI and Net Benefit at the 10% decision threshold in the summary table below). Full quantitative estimates with analytical and bootstrap confidence intervals across all primary and secondary evaluation domains are detailed in @tbl-performance-measures-extended in the Appendix.
+To provide an integrated visual and numerical assessment of external performance, @fig-validation-panel synthesizes the core graphical evaluations—flexible calibration curve with mirrored distribution of estimated risks across outcomes (panel A) and decision curve analysis (panel B)—alongside key quantitative summary metrics (AUROC with 95% CI and Net Benefit at the 10% decision threshold in the summary table below). Full quantitative estimates with analytical and bootstrap confidence intervals across all primary and secondary evaluation domains are detailed in @tbl-performance-measures-extended in the Appendix.
 
 ::::: {.panel-tabset group="language"}
 ### R
@@ -1514,31 +1557,12 @@ invisible(
 #| label: validation-panel-plots
 #| echo: false
 #| fig-width: 9.8
-#| fig-height: 3.6
+#| fig-height: 5.75
 #| out-width: "100%"
 #| cache: false
 
 library(ggplot2)
 
-# Panel A: Risk Distribution (Violin plot)
-panel_a <- ggplot(risk_distribution_data, aes(outcome_group, predicted_prob, fill = outcome_group)) +
-  geom_violin(trim = FALSE, alpha = 0.65, colour = "grey25") +
-  scale_y_continuous(limits = c(0, 1), breaks = seq(0, 1, by = 0.2)) +
-  labs(
-    title = "A. Distribution of Estimated Risks",
-    x = "Observed outcome",
-    y = "Estimated risk"
-  ) +
-  theme_classic() +
-  scale_fill_manual(values = c(primary_color, secondary_color)) +
-  theme(
-    plot.title = element_text(size = 10.5, face = "bold", hjust = 0),
-    axis.title = element_text(size = 9),
-    axis.text = element_text(size = 8),
-    legend.position = "none"
-  )
-
-# Panel B: Flexible calibration curve (RCS, shaded 95% CI, 99th percentile scaling)
 q99_panel <- as.numeric(stats::quantile(validation_data$predicted_prob, 0.99, na.rm = TRUE))
 max_val_panel <- min(1, max(0.05, ceiling(q99_panel * 100) / 100))
 
@@ -1563,17 +1587,18 @@ curve_data_panel <- data.frame(
 )
 ideal_data_panel <- data.frame(x = c(0, max_val_panel), y = c(0, max_val_panel))
 
-panel_b <- ggplot(curve_data_panel, aes(x = x)) +
+# Panel A (Top tier): Flexible calibration curve (RCS with shaded 95% CI)
+panel_a_top <- ggplot(curve_data_panel, aes(x = x)) +
   geom_ribbon(aes(ymin = pmax(0, lower), ymax = pmin(1, upper), fill = "95% CI"), alpha = 0.22) +
-  geom_line(data = ideal_data_panel, aes(x = x, y = y, color = "Ideal"), linetype = "solid", linewidth = 0.65) +
+  geom_line(data = ideal_data_panel, aes(x = x, y = y, color = "Ideal"), linetype = "dashed", linewidth = 0.65) +
   geom_line(aes(y = xbeta, color = "Flexible calibration (RCS)"), linewidth = 0.75) +
   scale_color_manual(
     name = NULL,
     values = c(
-      "Ideal" = "red",
-      "Flexible calibration (RCS)" = primary_color
+      "Flexible calibration (RCS)" = primary_color,
+      "Ideal" = "grey40"
     ),
-    breaks = c("Ideal", "Flexible calibration (RCS)")
+    breaks = c("Flexible calibration (RCS)", "Ideal")
   ) +
   scale_fill_manual(
     name = NULL,
@@ -1593,27 +1618,109 @@ panel_b <- ggplot(curve_data_panel, aes(x = x)) +
     labels = scales::label_number(accuracy = 0.01)
   ) +
   labs(
-    title = "B. Flexible Calibration Curve (RCS)",
-    x = "Estimated risk",
+    title = "A. Flexible Calibration & Risk Distribution",
+    x = NULL,
     y = "Observed proportion"
   ) +
   theme_classic() +
   theme(
     plot.title = element_text(size = 10.5, face = "bold", hjust = 0),
-    axis.title = element_text(size = 9),
-    axis.text = element_text(size = 8),
-    legend.position = c(0.28, 0.80),
+    axis.title.y = element_text(size = 9),
+    axis.text.y = element_text(size = 8),
+    axis.title.x = element_blank(),
+    axis.text.x = element_blank(),
+    axis.ticks.x = element_line(colour = "black", linewidth = 0.35),
+    panel.border = element_rect(color = "black", fill = NA, linewidth = 0.45),
+    axis.line = element_blank(),
+    legend.position = c(0.32, 0.80),
     legend.text = element_text(size = 6.8),
-    legend.key.size = unit(0.32, "cm"),
+    legend.key.size = unit(0.30, "cm"),
     legend.margin = margin(t = 2, r = 3, b = 2, l = 3),
-    legend.background = element_rect(fill = alpha("white", 0.8), color = NA),
-    legend.spacing.y = unit(0.04, "cm")
+    legend.background = element_rect(fill = alpha("white", 0.85), color = NA),
+    legend.spacing.y = unit(0.04, "cm"),
+    plot.margin = margin(t = 3, r = 6, b = 1, l = 4)
   )
 
-# Panel C: Decision curve analysis
-panel_c <- p_decision_curve +
+# Panel A (Bottom tier): Mirrored estimated-risk distribution histogram
+hist_panel_data <- risk_histogram_data |>
+  filter(bin_midpoint <= max_val_panel)
+
+max_hist_prop <- max(hist_panel_data$prop, na.rm = TRUE)
+y_hist_lim <- ceiling(max_hist_prop * 10) / 10
+if (y_hist_lim < 0.2) y_hist_lim <- 0.2
+y_hist_breaks <- if (y_hist_lim <= 0.4) c(-0.2, 0, 0.2) else if (y_hist_lim <= 0.6) c(-0.4, 0, 0.4) else c(-0.6, 0, 0.6)
+
+panel_a_bottom <- ggplot() +
+  geom_col(
+    data = hist_panel_data |> filter(outcome_group == "No event"),
+    aes(x = bin_midpoint, y = plot_prop),
+    width = binwidth_risk,
+    fill = alpha(primary_color, 0.30),
+    color = primary_color,
+    linewidth = 0.35
+  ) +
+  geom_col(
+    data = hist_panel_data |> filter(outcome_group == "Event"),
+    aes(x = bin_midpoint, y = plot_prop),
+    width = binwidth_risk,
+    fill = alpha(secondary_color, 0.45),
+    color = "#C88A00",
+    linewidth = 0.35
+  ) +
+  geom_hline(yintercept = 0, linetype = "dashed", colour = "grey55", linewidth = 0.4) +
+  annotate(
+    "text",
+    x = max_val_panel * 0.52,
+    y = y_hist_lim * 0.68,
+    label = "NO EVENT",
+    color = primary_color,
+    size = 2.6,
+    fontface = "bold"
+  ) +
+  annotate(
+    "text",
+    x = max_val_panel * 0.52,
+    y = -y_hist_lim * 0.68,
+    label = "EVENT",
+    color = "#996500",
+    size = 2.6,
+    fontface = "bold"
+  ) +
+  coord_cartesian(xlim = c(0, max_val_panel), ylim = c(-y_hist_lim, y_hist_lim), expand = FALSE) +
+  scale_x_continuous(
+    breaks = seq(0, 1, by = if (max_val_panel <= 0.4) 0.1 else 0.2),
+    labels = scales::label_number(accuracy = 0.01)
+  ) +
+  scale_y_continuous(
+    breaks = y_hist_breaks,
+    labels = function(y) sprintf("%.2f", abs(y))
+  ) +
   labs(
-    title = "C. Decision Curve Analysis",
+    x = "Estimated risk",
+    y = "Proportion"
+  ) +
+  theme_classic() +
+  theme(
+    axis.title = element_text(size = 9),
+    axis.text = element_text(size = 8),
+    panel.border = element_rect(color = "black", fill = NA, linewidth = 0.45),
+    axis.line = element_blank(),
+    plot.margin = margin(t = 1, r = 6, b = 4, l = 4)
+  )
+
+# Align widths of top and bottom grobs for perfect x-axis correspondence
+g_top <- ggplotGrob(panel_a_top)
+g_bottom <- ggplotGrob(panel_a_bottom)
+max_w <- grid::unit.pmax(g_top$widths, g_bottom$widths)
+g_top$widths <- max_w
+g_bottom$widths <- max_w
+
+panel_a <- gridExtra::arrangeGrob(g_top, g_bottom, heights = c(3.1, 1.1), ncol = 1)
+
+# Panel B: Decision curve analysis
+panel_b <- p_decision_curve +
+  labs(
+    title = "B. Decision Curve Analysis",
     x = "Threshold probability",
     y = "Net benefit"
   ) +
@@ -1621,46 +1728,28 @@ panel_c <- p_decision_curve +
     values = c("#F8766D", "#00BA38", primary_color),
     labels = c("Treat All", "Treat None", "Model")
   ) +
+  theme_classic() +
   theme(
     plot.title = element_text(size = 10.5, face = "bold", hjust = 0),
     axis.title = element_text(size = 9),
     axis.text = element_text(size = 8),
     legend.position = c(0.70, 0.72),
     legend.text = element_text(size = 7.5),
-    legend.background = element_rect(fill = alpha("white", 0.8), color = NA)
+    legend.background = element_rect(fill = alpha("white", 0.85), color = NA),
+    panel.border = element_rect(color = "black", fill = NA, linewidth = 0.45),
+    axis.line = element_blank(),
+    plot.margin = margin(t = 3, r = 6, b = 4, l = 4)
   )
 
-# Assemble 3-panel validation row
-validation_panel <- gridExtra::arrangeGrob(
+# Assemble 2-panel validation row
+plots_row <- gridExtra::arrangeGrob(
   panel_a,
   panel_b,
-  panel_c,
-  ncol = 3,
-  nrow = 1
+  ncol = 2,
+  widths = c(1.02, 1.0)
 )
 
-ggsave(
-  file.path(figures_dir, "validation_panel.png"),
-  plot = validation_panel,
-  width = 9.8,
-  height = 3.6,
-  dpi = 300
-)
-ggsave(
-  file.path(figures_dir, "validation_panel.pdf"),
-  plot = validation_panel,
-  width = 9.8,
-  height = 3.6
-)
-
-grid::grid.draw(validation_panel)
-```
-
-```{r}
-#| label: validation-panel-table
-#| echo: false
-#| cache: false
-
+# Table summary
 nb_10_est <- dca_summary$net_benefit[round(dca_summary$threshold, 2) == 0.10][1]
 
 tbl_validation_summary <- data.frame(
@@ -1670,10 +1759,70 @@ tbl_validation_summary <- data.frame(
   check.names = FALSE
 )
 
-knitr::kable(tbl_validation_summary, booktabs = TRUE)
+# Export summary table to CSV
+write.csv(
+  tbl_validation_summary,
+  file.path(tables_dir, "validation_summary_table.csv"),
+  row.names = FALSE
+)
+
+# Publication-grade table grob
+table_theme <- gridExtra::ttheme_minimal(
+  base_size = 9.5,
+  padding = unit(c(10, 4), "mm"),
+  core = list(
+    fg_params = list(
+      hjust = c(0, 0.5, 0.5),
+      x = c(0.06, 0.5, 0.5)
+    ),
+    bg_params = list(fill = c("#fbfcfe", "#ffffff"), col = "#e2e8f0", lwd = 0.5)
+  ),
+  colhead = list(
+    fg_params = list(
+      hjust = c(0, 0.5, 0.5),
+      x = c(0.06, 0.5, 0.5),
+      fontface = "bold"
+    ),
+    bg_params = list(fill = "#f1f5f9", col = "#cbd5e1", lwd = 1)
+  )
+)
+
+tg <- gridExtra::tableGrob(tbl_validation_summary, rows = NULL, theme = table_theme)
+
+table_centered <- gridExtra::arrangeGrob(
+  grid::nullGrob(),
+  tg,
+  grid::nullGrob(),
+  ncol = 3,
+  widths = c(0.18, 0.64, 0.18)
+)
+
+# Assemble composite validation panel: plots on top, summary table below
+validation_panel <- gridExtra::arrangeGrob(
+  plots_row,
+  table_centered,
+  ncol = 1,
+  heights = c(4.8, 0.95)
+)
+
+ggsave(
+  file.path(figures_dir, "validation_panel.png"),
+  plot = validation_panel,
+  width = 9.8,
+  height = 5.75,
+  dpi = 300
+)
+ggsave(
+  file.path(figures_dir, "validation_panel.pdf"),
+  plot = validation_panel,
+  width = 9.8,
+  height = 5.75
+)
+
+grid::grid.draw(validation_panel)
 ```
 
-Consolidated external validation panel integrating (A) distribution of estimated risks by observed outcome, (B) flexible calibration curve with 95% confidence interval, (C) decision curve analysis across decision thresholds, and key performance metrics summary table (below).
+Consolidated external validation panel integrating (A) flexible calibration curve with 95% confidence interval and mirrored distribution of estimated risks by observed outcome, (B) decision curve analysis across decision thresholds, and key performance metrics summary table (below).
 :::
 
 Full quantitative estimates with analytical and bootstrap confidence intervals across all primary and secondary evaluation domains are detailed in @tbl-performance-measures-extended in the Appendix.
@@ -1820,7 +1969,7 @@ html_tbl = tbl_validation_summary.to_html(
 print(html_tbl)
 ```
 
-Consolidated external validation panel integrating (A) distribution of estimated risks by observed outcome, (B) flexible calibration curve with 95% confidence interval, (C) decision curve analysis across decision thresholds, and key performance metrics summary table (below).
+Consolidated external validation panel integrating (A) flexible calibration curve with 95% confidence interval and mirrored distribution of estimated risks by observed outcome, (B) decision curve analysis across decision thresholds, and key performance metrics summary table (below).
 :::
 :::::
 
@@ -2373,8 +2522,8 @@ tbl_extended_gt <- gt(performance_results_extended, groupname_col = "category") 
   )
 gt::gtsave(tbl_extended_gt, file.path(tables_dir, "performance_results_extended.html"))
 if (dir.exists(bundle_dir)) {
-  file.copy(file.path(tables_dir, "performance_results_extended.csv"), file.path(bundle_dir, "tables", "performance_results_extended.csv"), overwrite = TRUE)
-  file.copy(file.path(tables_dir, "performance_results_extended.html"), file.path(bundle_dir, "tables", "performance_results_extended.html"), overwrite = TRUE)
+  invisible(file.copy(file.path(tables_dir, "performance_results_extended.csv"), file.path(bundle_dir, "tables", "performance_results_extended.csv"), overwrite = TRUE))
+  invisible(file.copy(file.path(tables_dir, "performance_results_extended.html"), file.path(bundle_dir, "tables", "performance_results_extended.html"), overwrite = TRUE))
 }
 tbl_extended_gt
 ```

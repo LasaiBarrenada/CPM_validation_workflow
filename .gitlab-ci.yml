@@ -66,7 +66,7 @@ render-article:
       tlmgr option repository "$TEXLIVE_REPOSITORY" || true
 
       echo "Installing required LaTeX packages..."
-      PKGS="luatexbase ctablestack fvextra lineno"
+      PKGS="luatexbase ctablestack fvextra lineno orcidlink"
       if ! tlmgr install $PKGS; then
         echo "Initial package install failed; updating tlmgr and trying IBCP mirror..."
         tlmgr update --self || true
@@ -78,7 +78,7 @@ render-article:
         fi
       fi
 
-      for TEX_FILE in luatexbase.sty ctablestack.sty fvextra.sty lineno.sty; do
+      for TEX_FILE in luatexbase.sty ctablestack.sty fvextra.sty lineno.sty orcidlink.sty; do
         test -n "$(kpsewhich "$TEX_FILE")"
       done
     - Rscript -e 'renv::restore(prompt = FALSE)'
