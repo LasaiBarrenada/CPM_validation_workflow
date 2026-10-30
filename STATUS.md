@@ -23,6 +23,11 @@ Last updated: 2026-10-30
 
 ## Done
 
+- **2026-10-30 – CI Resilience: Robust CTAN Mirror Resolution for `render-article`:**
+  - Diagnosed GitLab CI failure where `mirror.ctan.org` round-robin redirected `tlmgr install` to an unresponsive/broken mirror (`mirror.lyrahosting.com`), timing out on `texlive.tlpdb`.
+  - Added pre-flight health checks (`curl --max-time 5`) across high-reliability Tier-1 mirrors (`mirror.ibcp.fr`, `mirror.ox.ac.uk`, `mirror.kumi.systems`, `ctan.math.illinois.edu`, `mirrors.mit.edu`), pinning `tlmgr` directly to a verified mirror.
+  - Added automatic fallback retry loop if package installation encounters a transient mirror failure.
+
 - **2026-10-30 – Harmonized File Naming & Terminology ("Workflow" vs "Notebook"):**
   - **Notebook File Renamed:** Renamed the standalone validation notebook from `template_validation_workflow.qmd` to `notebook_validation.qmd` (and its output report to `notebook_validation.html`).
   - **Role Distinction Established:** "Workflow" refers to the overarching methodological process and framework (represented by `reproducible_workflow.qmd`), while "notebook" specifically refers to the standalone executable `.qmd` document (`notebook_validation.qmd`) and "app" to the Shiny validation suite (`app.R`).
