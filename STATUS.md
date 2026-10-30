@@ -23,6 +23,13 @@ Last updated: 2026-10-30
 
 ## Done
 
+- **2026-10-30 – Repository Cleanup: Removed Obsolete Artifacts from Previous Runs:**
+  - Removed obsolete knitr cache (`template_validation_workflow_cache/`, ~33 MB) and supporting figure files (`template_validation_workflow_files/`, ~1 MB) remaining from earlier runs before the standalone notebook was renamed to `notebook_validation.qmd`.
+  - Removed obsolete knitr intermediate file `template_validation_workflow.rmarkdown`.
+  - Removed legacy, obsolete data CSV files dumped into `tables/` during October 8 runs (`tables/intermediate_validation_results.csv`, `tables/raw_dataset.csv`, `tables/synthetic_validation_data.csv`, and `tables/validation_predictions_used.csv`), which have been superseded by `process_data/` and `raw_data/`.
+  - Removed empty intermediate `.quarto/` directory.
+
+
 - **2026-10-30 – AI/Robot Policy: Strict Prohibition on `git commit` and `git push`:**
   - Instituted an explicit, repository-wide directive forbidding all AI agents, robots, automated systems, and coding assistants from running `git commit`, `git push`, or modifying version control history.
   - Codified the policy in `AGENTS.md` (project root), `GEMINI.md` (project root), `.cursorrules`, and `.github/copilot-instructions.md`.
