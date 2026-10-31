@@ -1,13 +1,15 @@
 # Entry point: regenerates all figures, tables, and the manuscript from scratch.
-# Usage: Rscript run_all.R
+# Usage: Rscript run_all.R [--fast]
 setwd(if (requireNamespace("here", quietly = TRUE)) here::here() else getwd())
 
-is_ci <- nzchar(Sys.getenv("CI")) || nzchar(Sys.getenv("GITLAB_CI"))
-args <- c("render", "reproducible_workflow.qmd", "--cache-refresh")
-if (is_ci) {
-  # In CI runners, subsample validation data to 1,000 to avoid memory exhaustion (OOM killed)
-  args <- c(args, "-P", "validation_sample_size:1000")
+cli_args <- commandArgs(trailingOnly = TRUE)
+render_args <- c("render", "reproducible_workflow.qmd", "--cache-refresh")
+
+# Optional fast preview / testing flag (subsamples to N = 1,000 for rapid iteration):
+# Usage: Rscript run_all.R --fast
+if ("--fast" %in% cli_args) {
+  render_args <- c(render_args, "-P", "validation_sample_size:1000")
 }
 
-status <- system2("quarto", args)
+status <- system2("quarto", render_args)
 if (status != 0) stop("quarto render failed with status ", status)

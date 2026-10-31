@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-10-30
+Last updated: 2026-10-31
 
 ## Current state
 
@@ -22,6 +22,12 @@ Last updated: 2026-10-30
 - Updated the app, notebook, and DOI badge colors to a coordinated blue, gold, and slate palette consistent with the project styling.
 
 ## Done
+
+- **2026-10-31 – Solved CI Subsampling Trap & Unified Canonical Entry-Point:**
+  - Removed implicit environment variable sniffing (`is_ci <- nzchar(Sys.getenv("CI")) || ...`) from both `reproducible_workflow.qmd` and `run_all.R`.
+  - Standardized `run_all.R` so that standard invocation (`Rscript run_all.R`) deterministically renders the full canonical validation cohort ($N = 38,642$), guaranteeing strict numerical equivalence between manuscript narrative text, generated tables, figures, and independent editorial rerun on *jrepstat* verification runners.
+  - Added an explicit optional CLI flag `--fast` (`Rscript run_all.R --fast`) for developer smoke testing when rapid iteration on a 1,000-observation subsample is intentionally desired.
+
 
 - **2026-10-30 – Repository Cleanup: Removed Obsolete Artifacts from Previous Runs:**
   - Removed obsolete knitr cache (`template_validation_workflow_cache/`, ~33 MB) and supporting figure files (`template_validation_workflow_files/`, ~1 MB) remaining from earlier runs before the standalone notebook was renamed to `notebook_validation.qmd`.

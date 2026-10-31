@@ -310,15 +310,12 @@ if (!file.exists(gusto_path)) {
 load(gusto_path)
 
 # Development sample: US West (regl == 1, N = 2,188)
-# Validation sample: Other regions (subsampled to 1,000 to prevent memory exhaustion / OOM in CI)
+# Validation sample: Other regions (N = 38,642)
 dev_data <- gusto[gusto$regl == 1, ]
 val_all <- gusto[gusto$regl != 1, ]
 
-is_ci <- nzchar(Sys.getenv("CI")) || nzchar(Sys.getenv("GITLAB_CI"))
 validation_n <- if (!is.null(params$validation_sample_size)) {
   as.numeric(params$validation_sample_size)
-} else if (is_ci) {
-  1000
 } else {
   NULL
 }
