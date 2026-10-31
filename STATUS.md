@@ -23,6 +23,19 @@ Last updated: 2026-10-31
 
 ## Done
 
+- **2026-10-31 – Transitioned Project License to GNU General Public License v3.0 (GPL-3.0):**
+  - Replaced root `LICENSE` file with the official GNU GPL-3.0 text from the Free Software Foundation.
+  - Updated `README.md` badge, directory tree schema, and distribution footer to reference GPL-3.0.
+
+- **2026-10-31 – User-Centric README Redesign & Documentation Alignment:**
+  - Added an upfront "Choose Your Workflow" triage table directing users cleanly to the Zero-Code Shiny App, Low-Code Standalone Notebook (`notebook_validation.qmd`), or Full Reproduction pipeline (`run_all.R`).
+  - Embedded a visual preview of the consolidated validation panel (`manuscript_reproducible/figures/validation_panel.png`).
+  - Fixed `renv` guidance by replacing `renv::init()`/`renv::snapshot()` with `renv::restore()` to protect the locked environment for external clone users.
+  - Corrected badge URLs (clean vanity Posit Cloud link) and aligned license badge.
+  - Added a concrete 3-row CSV snippet illustrating accepted column aliases.
+  - Harmonized figure numbering and descriptions with the modernized 2-tier composite validation panel (`Figure 1`) and 5-element synthetic comparison panel (`Figure 2`).
+
+
 - **2026-10-31 – Solved CI Subsampling Trap & Unified Canonical Entry-Point:**
   - Removed implicit environment variable sniffing (`is_ci <- nzchar(Sys.getenv("CI")) || ...`) from both `reproducible_workflow.qmd` and `run_all.R`.
   - Standardized `run_all.R` so that standard invocation (`Rscript run_all.R`) deterministically renders the full canonical validation cohort ($N = 38,642$), guaranteeing strict numerical equivalence between manuscript narrative text, generated tables, figures, and independent editorial rerun on *jrepstat* verification runners.
