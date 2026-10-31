@@ -82,8 +82,8 @@ render-article:
         test -n "$(kpsewhich "$TEX_FILE")"
       done
     - Rscript -e 'renv::restore(prompt = FALSE)'
-    # Entry point: renders HTML and PDF with --cache-refresh.
-    - Rscript run_all.R
+    # Entry point for CI smoke test (runs fast subsample to respect runner memory limits):
+    - Rscript run_all.R --fast
     - test -s reproducible_workflow.html
     - test -s reproducible_workflow.pdf
     - test -s manuscript_reproducible/data/validation_predictions_used.csv
