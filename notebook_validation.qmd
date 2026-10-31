@@ -46,6 +46,10 @@ execute:
 [![GitLab Repository](https://img.shields.io/badge/GitLab-Repository-FC6D26.svg?logo=gitlab&logoColor=white&labelColor=1F2937)](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow)
 ![Article DOI forthcoming](https://img.shields.io/badge/Article%20DOI-forthcoming-64748B.svg?labelColor=1F2937)
 
+::: {.callout-note appearance="simple"}
+**Code Origin & Community Contributions:** This code was generated in R and translated using generative AI under supervision to Python. We welcome improvements into the Python and R code (contributions and feedback are welcome via our [GitLab repository](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow)).
+:::
+
 
 ## Introduction
 
@@ -85,6 +89,7 @@ To adhere to the international **TRIPOD+AI** reporting guideline for external va
 :::
 
 ::: {.callout-note collapse="true" title="Technical details for Python users, package management (renv), and command-line rendering"}
+- **Code translation & community improvements:** The code was generated in R and translated using generative AI under supervision to Python. We welcome improvements into the Python and R code.
 - **Dual R and Python tabs:** Every analysis step is shown in two tabs, **R** and **Python**; clicking a language in one tab switches all tabs in the document. R writes its outputs to `figures/`, `tables/`, `process_data/`, and `validation_reproducible/`; Python writes them to the `python/` subfolders and `validation_reproducible_python/`.
 - **Skipping or enabling Python:** If you only use R and do not have Python installed, set `run_python: false` in the YAML header at the top of this file. To run the Python tabs as well, install Python 3 and create a virtual environment named `.venv/` in the project folder (`python -m venv .venv`, then `.venv/Scripts/pip install -r requirements.txt` on Windows or `.venv/bin/pip install -r requirements.txt` on macOS/Linux). The R package `reticulate` automatically detects `.venv/`.
 - **Reproducible R package versions (`renv`):** If a `renv.lock` file is present in the project folder, the first R chunk automatically runs `renv::restore(prompt = FALSE)` so that exact package versions are installed and loaded.
@@ -1159,7 +1164,8 @@ build_calibration_plot <- function(data, smoother = "loess", max_val_plot = max_
     theme(
       axis.title = element_text(size = 9),
       axis.text = element_text(size = 8),
-      legend.position = c(0.28, 0.82),
+      legend.position = c(0.04, 0.96),
+      legend.justification = c(0, 1),
       legend.text = element_text(size = 7.5),
       legend.background = element_rect(fill = alpha("white", 0.8), color = NA),
       legend.margin = margin(t = 2, r = 3, b = 2, l = 3),
@@ -1337,7 +1343,7 @@ def plot_calibration(curve, lower, upper, file_name, label="Flexible calibration
     ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:.2f}"))
     ax.set_xlabel("Estimated risk")
     ax.set_ylabel("Observed proportion")
-    ax.legend(loc=(0.04, 0.70), frameon=True, facecolor="white", edgecolor="none", framealpha=0.8)
+    ax.legend(loc="upper left", frameon=True, facecolor="white", edgecolor="none", framealpha=0.8)
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
     plt.tight_layout()
@@ -1632,7 +1638,8 @@ panel_a_top <- ggplot(curve_data_panel, aes(x = x)) +
     axis.ticks.x = element_line(colour = "black", linewidth = 0.35),
     panel.border = element_rect(color = "black", fill = NA, linewidth = 0.45),
     axis.line = element_blank(),
-    legend.position = c(0.32, 0.80),
+    legend.position = c(0.03, 0.97),
+    legend.justification = c(0, 1),
     legend.text = element_text(size = 6.8),
     legend.key.size = unit(0.30, "cm"),
     legend.margin = margin(t = 2, r = 3, b = 2, l = 3),

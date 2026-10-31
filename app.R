@@ -95,7 +95,7 @@ ui <- page_navbar(
   ),
   title = tags$span(
     style = "font-size: 1.15rem; font-weight: 700; color: #FFFFFF !important; letter-spacing: -0.3px; white-space: nowrap;",
-    "CPM Validation Suite"
+    "CPM Validation"
   ),
   
   # Sidebar (displayed on all analysis tabs, hidden on Getting Started)
@@ -217,7 +217,7 @@ ui <- page_navbar(
       ),
       tags$p(
         icon("robot"),
-        " This app was generated using generative AI."
+        " Code was generated in R and translated using generative AI under supervision to Python. We welcome improvements into the Python and R code."
       )
     )
   ),
@@ -449,7 +449,7 @@ ui <- page_navbar(
       "))
     ),
     conditionalPanel(
-      condition = "input.main_nav != 'tab_data' && input.main_nav != 'tab_reproducibility'",
+      condition = "input.main_nav != 'tab_data' && input.main_nav != 'tab_table' && input.main_nav != 'tab_reproducibility'",
       div(
         class = "kpi-ribbon-container mb-3",
         compact_kpi_card("Sample Size", "kpi_n", "users"),
@@ -484,16 +484,11 @@ ui <- page_navbar(
         card_body(
           layout_column_wrap(
             width = 1/2,
-            # Left: Data source import controls
+            # Left: Data source guidance & example cohort
             div(
-              tags$label(class = "form-label fw-semibold small mb-1", "Upload Dataset (CSV, TSV, or RDS):"),
-              fileInput(
-                "tab_file_upload",
-                label = NULL,
-                accept = c(".csv", ".tsv", ".txt", ".rds"),
-                buttonLabel = "Browse...",
-                placeholder = "Upload CSV / RDS"
-              ),
+              tags$label(class = "form-label fw-semibold small mb-1", "Data Source:"),
+              tags$p(class = "text-muted small mb-2",
+                     "Upload your validation data (CSV, TSV, or RDS) using ", tags$strong("Step 1: Select Data"), " in the sidebar, or test the suite with the pre-loaded example cohort:"),
               div(
                 class = "d-flex gap-2",
                 actionButton(
@@ -504,7 +499,7 @@ ui <- page_navbar(
                 )
               ),
               tags$p(class = "text-muted small mt-2 mb-0",
-                     "Upload validation data with observed outcomes and model-predicted risks, or test the suite with the pre-loaded example cohort.")
+                     "The validation cohort should include observed binary outcomes (0/1) and estimated risks (0 to 1).")
             ),
             # Right: Column selection and live validation
             div(
@@ -833,8 +828,10 @@ ui <- page_navbar(
     icon = icon("box-archive"),
     value = "tab_reproducibility",
     card(
+      fill = FALSE,
       card_header(tags$span(class = "fw-semibold text-truncate", "Export Reproducibility Bundle")),
       card_body(
+        fillable = FALSE,
         p("Download a complete ZIP package containing analysis-ready data, extended performance tables (CSV and HTML), publication-ready high-resolution figures in all formats (PNG, PDF, SVG, TIFF at 300 DPI), the consolidated Figure 1 validation panel, synthetic/observed comparison plots, and an R reproduction script."),
         div(
           class = "d-flex gap-2 flex-wrap mb-3",
@@ -848,6 +845,7 @@ ui <- page_navbar(
           tags$span(class = "badge bg-secondary-subtle text-secondary border", icon("code"), " R Script")
         ),
         card(
+          fill = FALSE,
           class = "shadow-none border mb-3",
           card_header(
             div(class = "d-flex justify-content-between align-items-center",
@@ -856,9 +854,16 @@ ui <- page_navbar(
             )
           ),
           card_body(
-            plotOutput("plot_val_panel_preview", height = "300px"),
-            p(class = "text-muted small mt-2 mb-0",
-              "Consolidated 3-panel external validation figure integrating (A) risk distribution by outcome, (B) flexible calibration curve with 95% CI, and (C) decision curve analysis across clinical thresholds.")
+            fillable = FALSE,
+            style = "overflow: visible; padding: 0.5rem;",
+            plotOutput("plot_val_panel_preview", height = "560px")
+          ),
+          card_footer(
+            class = "bg-light border-top text-muted small py-2 px-3",
+            tags$p(
+              class = "mb-0",
+              "Consolidated external validation figure integrating (A) flexible calibration curve with 95% CI stacked above the mirrored risk distribution by outcome, (B) decision curve analysis across clinical thresholds, and a summary table of AUROC and net benefit at the 10% threshold."
+            )
           )
         ),
         p(class = "text-muted small mb-3",
@@ -956,7 +961,6 @@ server <- function(input, output, session) {
   }
   
   observeEvent(input$file_upload, { handle_file_upload(input$file_upload) })
-  observeEvent(input$tab_file_upload, { handle_file_upload(input$tab_file_upload) })
   
   # Update column selectors dynamically upon new data
   observe({
@@ -1957,7 +1961,8 @@ server <- function(input, output, session) {
       theme(
         axis.title = element_text(size = fs),
         axis.text = element_text(size = round(fs * 0.88)),
-        legend.position = c(0.28, 0.82),
+        legend.position = c(0.04, 0.96),
+    legend.justification = c(0, 1),
         legend.text = element_text(size = round(fs * 0.8)),
         legend.background = element_rect(fill = alpha("white", 0.8), color = NA),
         legend.margin = margin(t = 2, r = 3, b = 2, l = 3),
@@ -2296,7 +2301,8 @@ server <- function(input, output, session) {
         axis.ticks.x = element_line(colour = "black", linewidth = 0.35),
         panel.border = element_rect(color = "black", fill = NA, linewidth = 0.45),
         axis.line = element_blank(),
-        legend.position = c(0.32, 0.80),
+        legend.position = c(0.03, 0.97),
+    legend.justification = c(0, 1),
         legend.text = element_text(size = round(fs * 0.6)),
         legend.key.size = unit(0.30, "cm"),
         legend.margin = margin(t = 2, r = 3, b = 2, l = 3),
@@ -2434,7 +2440,7 @@ server <- function(input, output, session) {
     auroc <- as.numeric(pROC::auc(roc_obj))
     auroc_ci <- as.numeric(pROC::ci.auc(roc_obj, method = "delong"))
     
-    dca_val <- dca_calc_data()
+    dca_val <- dca_full_df()
     nb_10_est <- NA_real_
     if (!is.null(dca_val)) {
       nb_row <- dca_val |> filter(round(threshold, 2) == 0.10)
@@ -2479,8 +2485,12 @@ server <- function(input, output, session) {
     )
   })
   
+  # Preview Figure 1: Consolidated external validation panel
   output$plot_val_panel_preview <- renderPlot({
-    grid::grid.draw(plot_validation_panel_reactive())
+    panel <- plot_validation_panel_reactive()
+    req(panel)
+    grid::grid.newpage()
+    grid::grid.draw(panel)
   })
   
   output$dl_plot_val_panel <- downloadHandler(
@@ -3252,7 +3262,8 @@ p_cal <- ggplot(curve_data, aes(x = x)) +
   theme(
     axis.title = element_text(size = ', fs, '),
     axis.text = element_text(size = round(', fs, ' * 0.88)),
-    legend.position = c(0.28, 0.82),
+    legend.position = c(0.04, 0.96),
+    legend.justification = c(0, 1),
     legend.text = element_text(size = round(', fs, ' * 0.8)),
     legend.background = element_rect(fill = alpha("white", 0.8), color = NA),
     legend.margin = margin(t = 2, r = 3, b = 2, l = 3),
@@ -3310,7 +3321,7 @@ ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:.2f}"))
 ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:.2f}"))
 ax.set_xlabel("Estimated risk", fontsize=', fs, ')
 ax.set_ylabel("Observed proportion", fontsize=', fs, ')
-ax.legend(loc=(0.04, 0.70), frameon=True, facecolor="white", edgecolor="none", framealpha=0.8, fontsize=', fs_py, ')
+ax.legend(loc="upper left", frameon=True, facecolor="white", edgecolor="none", framealpha=0.8, fontsize=', fs_py, ')
 ax.spines["top"].set_visible(False)
 ax.spines["right"].set_visible(False)
 ax.set_box_aspect(1)
@@ -3399,7 +3410,7 @@ plt.show()
           class = "d-flex justify-content-between align-items-center w-100",
           div(
             tags$span(class = "fw-bold", icon("code", class = "text-primary me-2"), paste0("Code to Generate: ", info$title)),
-            tags$div(class = "text-muted small fw-normal mt-1", "Self-contained reproducible code using your current configuration.")
+            tags$div(class = "text-muted small fw-normal mt-1", "Self-contained reproducible code. Originally generated in R and translated using generative AI under supervision to Python; improvements to the Python and R code are welcomed.")
           )
         ),
         size = "xl",
@@ -3431,6 +3442,11 @@ plt.show()
             title = tagList(icon("python", class = "text-warning me-1"), "Python (matplotlib)"),
             div(
               class = "mt-3",
+              div(
+                class = "alert alert-light border py-1 px-2 small text-muted mb-2",
+                icon("robot", class = "me-1"),
+                " This code was generated in R and translated using generative AI under supervision to Python. We welcome improvements into the Python and R code."
+              ),
               div(
                 class = "d-flex justify-content-between align-items-center mb-2",
                 tags$span(class = "text-muted small", "Executable standalone script in Python"),
