@@ -611,6 +611,13 @@ if (!sample_size_adequate) {
   )
 }
 
+write.csv(
+  validation_data[, c("outcome", "predicted_prob")] |>
+    dplyr::mutate(predicted_prob = round(predicted_prob, 4)),
+  file.path(process_data_dir, "validation_predictions_used.csv"),
+  row.names = FALSE
+)
+
 cohort_summary <- data.frame(
   sample_size = as.integer(sample_size),
   events = as.integer(n_events),
@@ -1933,6 +1940,16 @@ Instructions for running the workflow, including environment restoration, are gi
 #| output: asis
 #| cache: false
 bundle_dir <- "manuscript_reproducible"
+# Ensure exported predictions file exists before bundling
+if (!file.exists(file.path(process_data_dir, "validation_predictions_used.csv"))) {
+  write.csv(
+    validation_data[, c("outcome", "predicted_prob")] |>
+      dplyr::mutate(predicted_prob = round(predicted_prob, 4)),
+    file.path(process_data_dir, "validation_predictions_used.csv"),
+    row.names = FALSE
+  )
+}
+
 unlink(bundle_dir, recursive = TRUE)
 figure_files <- c(
   "risk_distribution.png", "risk_distribution_violin.png",

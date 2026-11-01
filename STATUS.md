@@ -4,6 +4,8 @@ Last updated: 2026-10-31
 
 ## Current state
 
+- Parity test: `tests/parity_check.R` renders `notebook_validation.qmd` on `process_data/validation_sample_2000.csv` (in a temp copy) and asserts that the R and Python tabs agree within 1e-6 for AUROC + CI, CITL, slope, O/E, and decision-curve net benefit (observed max difference ~4e-14). Run by the new `parity-test` job in `.gitlab-ci.yml`. Not covered: Shiny app (logic lives inside `server()`), bootstrap/synthetic outputs, required-sample-size (informational only). Open: refactor app computations into shared functions so the app can be added.
+
 - Primary document: `reproducible_workflow.qmd` (HTML and PDF render with closed-form calibration CIs). It is now a code-free, standalone read (`echo: false`, no code-fold, no embedded template appendix); code-level instructions live in `notebook_validation.qmd`.
 
 - Fresh `Rscript run_all.R` render verified on 2026-10-21 with the project R 4.5.2 runtime (`HTML`, `PDF`, and `manuscript_reproducible/` refreshed).

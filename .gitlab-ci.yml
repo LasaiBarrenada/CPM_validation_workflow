@@ -95,6 +95,19 @@ render-article:
       - reproducible_workflow.pdf
       - manuscript_reproducible/
 
+parity-test:
+  stage: test
+  script:
+    - *setup
+    - Rscript -e 'renv::restore(prompt = FALSE)'
+    - Rscript -e 'if (!requireNamespace("reticulate", quietly = TRUE)) install.packages("reticulate")'
+    - python3 -m venv .venv
+    - .venv/bin/pip install --quiet --upgrade pip
+    - .venv/bin/pip install --quiet -r requirements.txt
+    - export RETICULATE_PYTHON="$CI_PROJECT_DIR/.venv/bin/python"
+    # Renders the notebook on the fixed 2,000-row sample and fails if R and Python differ.
+    - Rscript tests/parity_check.R
+
 render-notebook:
   stage: test
   script:
