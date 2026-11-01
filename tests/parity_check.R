@@ -7,13 +7,16 @@ tol <- 1e-6
 sample_file <- file.path("process_data", "validation_sample_2000.csv")
 stopifnot(file.exists(sample_file), file.exists("notebook_validation.qmd"))
 
-work_dir <- file.path(tempdir(), "parity")
-dir.create(file.path(work_dir, "process_data"), recursive = TRUE, showWarnings = FALSE)
-file.copy("notebook_validation.qmd", work_dir, overwrite = TRUE)
-file.copy(sample_file, file.path(work_dir, sample_file), overwrite = TRUE)
-
-old_wd <- setwd(work_dir)
-on.exit(setwd(old_wd), add = TRUE)
+# Locally, render in a temporary copy so project outputs are kept. In CI the job
+# workspace is disposable and must use the restored renv project, so render in place.
+if (!nzchar(Sys.getenv("CI"))) {
+  work_dir <- file.path(tempdir(), "parity")
+  dir.create(file.path(work_dir, "process_data"), recursive = TRUE, showWarnings = FALSE)
+  file.copy("notebook_validation.qmd", work_dir, overwrite = TRUE)
+  file.copy(sample_file, file.path(work_dir, sample_file), overwrite = TRUE)
+  old_wd <- setwd(work_dir)
+  on.exit(setwd(old_wd), add = TRUE)
+}
 
 status <- system2("quarto", c(
   "render", "notebook_validation.qmd", "--cache-refresh",
