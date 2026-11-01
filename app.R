@@ -17,6 +17,7 @@ suppressPackageStartupMessages({
   library(scales)
   library(rms)
   library(gridExtra)
+  library(pmvalsampsize)
 })
 
 # Optional synthpop for synthetic data generation
@@ -107,14 +108,15 @@ ui <- page_navbar(
     div(
       class = "mb-3",
       tags$h6(class = "fw-bold text-dark mb-1", icon("database", class = "text-muted me-1"), " Step 1: Select Data"),
-      tags$p(class = "text-muted small mb-2", "Upload a CSV with outcomes and risks, or test with sample data:"),
+      tags$p(class = "text-muted small mb-2", "Upload a CSV with outcomes and risks (max. 50 MB), or test with sample data:"),
       fileInput(
         "file_upload",
         label = NULL,
         accept = c(".csv", ".tsv", ".txt", ".rds"),
         buttonLabel = "Browse...",
-        placeholder = "Upload CSV / RDS"
+        placeholder = "Upload CSV / RDS (max 50 MB)"
       ),
+      tags$div(class = "text-muted small mb-2", style = "font-size: 0.74rem;", icon("circle-info", class = "me-1"), "Maximum allowed file size: 50 MB"),
       actionButton(
         "btn_load_demo",
         "Load Example Dataset",
@@ -488,7 +490,7 @@ ui <- page_navbar(
             div(
               tags$label(class = "form-label fw-semibold small mb-1", "Data Source:"),
               tags$p(class = "text-muted small mb-2",
-                     "Upload your validation data (CSV, TSV, or RDS) using ", tags$strong("Step 1: Select Data"), " in the sidebar, or test the suite with the pre-loaded example cohort:"),
+                     "Upload your validation data (CSV, TSV, or RDS, max. 50 MB) using ", tags$strong("Step 1: Select Data"), " in the sidebar, or test the suite with the pre-loaded example cohort:"),
               div(
                 class = "d-flex gap-2",
                 actionButton(
@@ -536,6 +538,61 @@ ui <- page_navbar(
       
       # 2. Cohort Summary KPIs
       uiOutput("eda_kpis_ui"),
+      # 2b. Sample Size Adequacy & Precision Planning Card (pmvalsampsize)
+      card(
+        class = "shadow-none border mb-3",
+        card_header(
+          div(
+            class = "d-flex justify-content-between align-items-center",
+            tags$span(class = "fw-semibold text-truncate", icon("calculator", class = "text-muted me-1"), " Sample Size Adequacy & Precision Planning (pmvalsampsize)"),
+            div(
+              class = "d-flex align-items-center gap-2",
+              uiOutput("eda_sampsize_badge_ui", inline = TRUE),
+              actionButton("btn_code_eda_sampsize", "Code", icon = icon("code"), class = "btn-sm btn-outline-secondary shadow-none")
+            )
+          )
+        ),
+        card_body(
+          div(
+            class = "p-2 bg-light border rounded mb-3",
+            div(
+              class = "row g-2 align-items-end",
+              div(
+                class = "col-md-5",
+                numericInput(
+                  "sampsize_input_prev",
+                  "Anticipated Outcome Prevalence:",
+                  value = 0.070,
+                  min = 0.001,
+                  max = 0.999,
+                  step = 0.005
+                )
+              ),
+              div(
+                class = "col-md-5",
+                numericInput(
+                  "sampsize_input_cstat",
+                  "Anticipated c-statistic (AUROC):",
+                  value = 0.82,
+                  min = 0.51,
+                  max = 0.99,
+                  step = 0.01
+                )
+              ),
+              div(
+                class = "col-md-2",
+                actionButton(
+                  "btn_sampsize_reset",
+                  "Reset to Data",
+                  icon = icon("rotate-left"),
+                  class = "btn btn-outline-secondary btn-sm w-100 shadow-none mb-1"
+                )
+              )
+            )
+          ),
+          uiOutput("eda_sampsize_results_ui")
+        )
+      ),
       
       # 3. Exploratory Distribution Visualizations
       layout_column_wrap(
@@ -1225,6 +1282,226 @@ server <- function(input, output, session) {
       d <- if (!is.null(input$digits)) input$digits else 3
       round(stats::quantile(cd$predicted_prob, 0.99, na.rm = TRUE), d)
     }
+  })
+
+  # Observer to initialize or reset custom sample size inputs when dataset loads
+  observeEvent(clean_data(), {
+    cd <- tryCatch(clean_data(), error = function(e) NULL)
+    req(!is.null(cd), nrow(cd) > 10)
+    obs_prev <- mean(cd$outcome)
+    
+    r <- rank(cd$predicted_prob)
+    n1 <- sum(cd$outcome == 1)
+    n0 <- sum(cd$outcome == 0)
+    obs_cstat <- if (n1 > 0 && n0 > 0) {
+      (sum(r[cd$outcome == 1]) - n1 * (n1 + 1) / 2) / (as.numeric(n1) * n0)
+    } else 0.80
+    obs_cstat <- max(0.51, min(0.99, round(obs_cstat, 2)))
+    
+    updateNumericInput(session, "sampsize_input_prev", value = round(obs_prev, 3))
+    updateNumericInput(session, "sampsize_input_cstat", value = obs_cstat)
+  })
+  
+  observeEvent(input$btn_sampsize_reset, {
+    cd <- tryCatch(clean_data(), error = function(e) NULL)
+    req(!is.null(cd), nrow(cd) > 10)
+    obs_prev <- mean(cd$outcome)
+    
+    r <- rank(cd$predicted_prob)
+    n1 <- sum(cd$outcome == 1)
+    n0 <- sum(cd$outcome == 0)
+    obs_cstat <- if (n1 > 0 && n0 > 0) {
+      (sum(r[cd$outcome == 1]) - n1 * (n1 + 1) / 2) / (as.numeric(n1) * n0)
+    } else 0.80
+    obs_cstat <- max(0.51, min(0.99, round(obs_cstat, 2)))
+    
+    updateNumericInput(session, "sampsize_input_prev", value = round(obs_prev, 3))
+    updateNumericInput(session, "sampsize_input_cstat", value = obs_cstat)
+  })
+  
+  # Reactive sample size calculation via pmvalsampsize (Riley et al., 2021)
+  eda_sampsize_calc <- reactive({
+    cd <- tryCatch(clean_data(), error = function(e) NULL)
+    if (is.null(cd) || nrow(cd) < 10) return(NULL)
+    
+    prev <- if (!is.null(input$sampsize_input_prev) && !is.na(input$sampsize_input_prev)) {
+      max(0.001, min(0.999, as.numeric(input$sampsize_input_prev)))
+    } else {
+      mean(cd$outcome)
+    }
+    
+    cstat <- if (!is.null(input$sampsize_input_cstat) && !is.na(input$sampsize_input_cstat)) {
+      max(0.51, min(0.99, as.numeric(input$sampsize_input_cstat)))
+    } else {
+      0.80
+    }
+    
+    # Calibrate LP parameters to user-specified anticipated prevalence and c-statistic
+    # (Archer et al., 2020; Riley et al., 2021)
+    mu_lp <- stats::qlogis(prev)
+    sd_lp <- max(0.1, sqrt(2) * stats::qnorm(cstat))
+    
+    tryCatch({
+      pmvalsampsize::pmvalsampsize(
+        type = "b",
+        prevalence = prev,
+        cstatistic = cstat,
+        lpnormal = c(mu_lp, sd_lp),
+        simobs = 2000,
+        graph = FALSE,
+        trace = FALSE
+      )
+    }, error = function(e) {
+      warning("pmvalsampsize calculation failed: ", conditionMessage(e))
+      NULL
+    })
+  })
+  
+  output$eda_sampsize_badge_ui <- renderUI({
+    cd <- tryCatch(clean_data(), error = function(e) NULL)
+    ss <- eda_sampsize_calc()
+    if (is.null(cd) || is.null(ss)) return(NULL)
+    n_curr <- nrow(cd)
+    n_req <- as.integer(ceiling(ss$sample_size))
+    if (n_curr >= n_req) {
+      tags$span(
+        class = "badge bg-success-subtle text-success border border-success-subtle px-2 py-1",
+        icon("circle-check", class = "me-1"),
+        "Adequate: Target Precision Met"
+      )
+    } else {
+      tags$span(
+        class = "badge bg-warning-subtle text-warning border border-warning-subtle px-2 py-1",
+        icon("triangle-exclamation", class = "me-1"),
+        "Caution: Below Target Precision"
+      )
+    }
+  })
+  
+  output$eda_sampsize_results_ui <- renderUI({
+    cd <- tryCatch(clean_data(), error = function(e) NULL)
+    if (is.null(cd)) return(NULL)
+    ss <- eda_sampsize_calc()
+    if (is.null(ss)) {
+      return(div(
+        class = "alert alert-secondary py-2 px-3 small mb-0",
+        icon("info-circle", class = "me-1"),
+        "Please enter valid prevalence (0 < p < 1) and c-statistic (0.50 < c < 1.00) values to calculate minimum sample size."
+      ))
+    }
+    
+    n_curr <- as.integer(nrow(cd))
+    e_curr <- as.integer(sum(cd$outcome == 1))
+    n_req <- as.integer(ceiling(ss$sample_size))
+    e_req <- as.integer(ceiling(ss$events))
+    is_adequate <- (n_curr >= n_req)
+    
+    prev <- ss$prevalence
+    cstat <- ss$cstatistic
+    
+    alert_ui <- if (is_adequate) {
+      div(
+        class = "alert alert-success py-2 px-3 small mb-3 border-success-subtle",
+        tags$strong(icon("circle-check", class = "me-1"), "Adequate Validation Sample Size: "),
+        sprintf(
+          "Available cohort of %s participants (%s events) exceeds the formal minimum sample size of %s participants (%s anticipated events) calculated using pmvalsampsize (Riley et al., 2021) at anticipated prevalence %.1f%% and c-statistic %.2f to achieve target 95%% CI widths: O/E ratio (<= 0.20), calibration slope (<= 0.20), and c-statistic (<= 0.10).",
+          format(n_curr, big.mark = ","),
+          format(e_curr, big.mark = ","),
+          format(n_req, big.mark = ","),
+          format(e_req, big.mark = ","),
+          prev * 100,
+          cstat
+        )
+      )
+    } else {
+      div(
+        class = "alert alert-warning py-2 px-3 small mb-3 border-warning-subtle",
+        tags$strong(icon("triangle-exclamation", class = "me-1"), "Sample Size Caution: "),
+        sprintf(
+          "Available cohort has %s participants (%s events), which is below the recommended minimum of %s participants (%s anticipated events) calculated using pmvalsampsize (Riley et al., 2021) at anticipated prevalence %.1f%% and c-statistic %.2f. Performance measures (especially calibration slope) may have wider confidence intervals than desirable.",
+          format(n_curr, big.mark = ","),
+          format(e_curr, big.mark = ","),
+          format(n_req, big.mark = ","),
+          format(e_req, big.mark = ","),
+          prev * 100,
+          cstat
+        )
+      )
+    }
+    
+    rt <- as.data.frame(ss$results_table)
+    c1_n <- as.integer(ceiling(rt["Criteria 1 - O/E", "Samp_size"]))
+    c1_e <- as.integer(ceiling(c1_n * prev))
+    c2_n <- as.integer(ceiling(rt["Criteria 2 - C-slope", "Samp_size"]))
+    c2_e <- as.integer(ceiling(c2_n * prev))
+    c3_n <- as.integer(ceiling(rt["Criteria 3 - C statistic", "Samp_size"]))
+    c3_e <- as.integer(ceiling(c3_n * prev))
+    
+    c1_met <- (n_curr >= c1_n)
+    c2_met <- (n_curr >= c2_n)
+    c3_met <- (n_curr >= c3_n)
+    
+    table_ui <- tags$div(
+      class = "table-responsive mb-2",
+      tags$table(
+        class = "table table-sm table-bordered align-middle mb-0 small",
+        tags$thead(
+          class = "table-light",
+          tags$tr(
+            tags$th("Evaluation Criterion (Riley et al., 2021)"),
+            tags$th(class = "text-center", "Target Performance"),
+            tags$th(class = "text-center", "Target 95% CI Width"),
+            tags$th(class = "text-center", "Required Events"),
+            tags$th(class = "text-center", "Required Sample Size (N)"),
+            tags$th(class = "text-center", "Cohort Status")
+          )
+        ),
+        tags$tbody(
+          tags$tr(
+            tags$td(tags$strong("Criterion 1:"), " Observed-to-Expected (O/E) Ratio"),
+            tags$td(class = "text-center", "O/E = 1.00"),
+            tags$td(class = "text-center", "0.20"),
+            tags$td(class = "text-center", format(c1_e, big.mark = ",")),
+            tags$td(class = "text-center", format(c1_n, big.mark = ",")),
+            tags$td(class = "text-center", if (c1_met) tags$span(class = "text-success fw-bold", "✓ Met") else tags$span(class = "text-danger fw-bold", "✗ Shortfall"))
+          ),
+          tags$tr(
+            tags$td(tags$strong("Criterion 2:"), " Calibration Slope"),
+            tags$td(class = "text-center", "Slope = 1.00"),
+            tags$td(class = "text-center", "0.20"),
+            tags$td(class = "text-center", format(c2_e, big.mark = ",")),
+            tags$td(class = "text-center", format(c2_n, big.mark = ",")),
+            tags$td(class = "text-center", if (c2_met) tags$span(class = "text-success fw-bold", "✓ Met") else tags$span(class = "text-danger fw-bold", "✗ Shortfall"))
+          ),
+          tags$tr(
+            tags$td(tags$strong("Criterion 3:"), " Concordance Index / AUROC"),
+            tags$td(class = "text-center", sprintf("c = %.2f", cstat)),
+            tags$td(class = "text-center", "0.10"),
+            tags$td(class = "text-center", format(c3_e, big.mark = ",")),
+            tags$td(class = "text-center", format(c3_n, big.mark = ",")),
+            tags$td(class = "text-center", if (c3_met) tags$span(class = "text-success fw-bold", "✓ Met") else tags$span(class = "text-danger fw-bold", "✗ Shortfall"))
+          ),
+          tags$tr(
+            class = "table-secondary fw-bold",
+            tags$td("Overall Benchmark (Max across criteria)"),
+            tags$td(class = "text-center", "—"),
+            tags$td(class = "text-center", "All targets met"),
+            tags$td(class = "text-center", format(e_req, big.mark = ",")),
+            tags$td(class = "text-center", format(n_req, big.mark = ",")),
+            tags$td(class = "text-center", if (is_adequate) tags$span(class = "text-success", sprintf("✓ Exceeded (%s available)", format(n_curr, big.mark = ","))) else tags$span(class = "text-warning", sprintf("Caution (%s available)", format(n_curr, big.mark = ","))))
+          )
+        )
+      )
+    )
+    
+    tagList(
+      alert_ui,
+      table_ui,
+      tags$p(
+        class = "text-muted small mb-0 mt-2",
+        tags$em("* Calculated via pmvalsampsize (Riley et al., 2021; Archer et al., 2020). Sample sizes and required events are rounded up to the nearest integer. Modify the anticipated prevalence and c-statistic above to test custom sample size planning scenarios.")
+      )
+    )
   })
   
   output$plot_eda_outcome <- renderPlot({
@@ -2846,6 +3123,88 @@ server <- function(input, output, session) {
     r_code <- ""
     py_code <- ""
     
+    if (plot_id == "eda_sampsize") {
+      title <- "Sample Size Adequacy Calculation (pmvalsampsize)"
+      sel_prev <- if (!is.null(input$sampsize_input_prev) && !is.na(input$sampsize_input_prev)) input$sampsize_input_prev else "mean(y)"
+      sel_cstat <- if (!is.null(input$sampsize_input_cstat) && !is.na(input$sampsize_input_cstat)) input$sampsize_input_cstat else 0.82
+      r_code <- paste0(
+'library(pmvalsampsize)
+library(pROC)
+
+# 1. Load data
+# df <- read.csv("your_data.csv")
+y <- df[["', y_col, '"]]
+p <- df[["', p_col, '"]]
+
+# 2. Parameters (user-specified or observed)
+prev <- ', sel_prev, '
+cstat <- ', sel_cstat, '
+mu_lp <- qlogis(prev)
+sd_lp <- max(0.1, sqrt(2) * qnorm(cstat))
+
+# 3. Calculate sample size across 3 criteria (Riley et al., 2021)
+# Criteria: O/E CI width <= 0.20, C-slope CI width <= 0.20, C-statistic CI width <= 0.10
+ss <- pmvalsampsize(
+  type = "b",
+  prevalence = prev,
+  cstatistic = cstat,
+  lpnormal = c(mu_lp, sd_lp),
+  simobs = 10000,
+  graph = FALSE,
+  trace = FALSE
+)
+
+# Round required sample size and events to integers
+req_sample_size <- as.integer(ceiling(ss$sample_size))
+req_events <- as.integer(ceiling(ss$events))
+
+print(ss)
+cat(sprintf("Minimum Required Sample Size: %d (%d events)\n", req_sample_size, req_events))
+'
+      )
+      py_code <- paste0(
+'import numpy as np
+import pandas as pd
+from scipy import stats
+
+# 1. Load data
+# df = pd.read_csv("your_data.csv")
+y = df["', y_col, '"].values
+p = np.clip(df["', p_col, '"].values, 1e-4, 1.0 - 1e-4)
+
+# 2. User-specified or observed parameters
+prev = ', sel_prev, '
+target_cstat = ', sel_cstat, '
+
+# Criterion 1: O/E ratio (target CI width <= 0.20)
+se_oe, w_oe = 0.0, 0.0
+while w_oe < 0.20:
+    se_oe += 0.0001
+    w_oe = np.exp(1.96 * se_oe) - np.exp(-1.96 * se_oe)
+n1 = int(np.ceil((1.0 - prev) / (prev * (se_oe ** 2))))
+
+# Criterion 3: C-statistic (target CI width <= 0.10)
+target_se_c = 0.10 / (2.0 * 1.96)
+q1 = target_cstat / (2.0 - target_cstat)
+q2 = (2.0 * (target_cstat ** 2)) / (1.0 + target_cstat)
+var_factor = ((q1 - target_cstat ** 2) / prev) + ((q2 - target_cstat ** 2) / (1.0 - prev))
+n3 = int(np.ceil(var_factor / (target_se_c ** 2)))
+
+# Criterion 2: Calibration slope (target CI width <= 0.20)
+target_se_slope = 0.20 / (2.0 * 1.96)
+mu_lp = np.log(prev / (1.0 - prev))
+sd_lp = float(np.sqrt(2) * stats.norm.ppf(target_cstat))
+sim_lp = np.random.normal(mu_lp, sd_lp, size=10000)
+sim_p = 1.0 / (1.0 + np.exp(-sim_lp))
+var_lp_info = float(np.mean(sim_p * (1.0 - sim_p) * ((sim_lp - np.mean(sim_lp)) ** 2)))
+n2 = int(np.ceil(1.0 / (var_lp_info * (target_se_slope ** 2))))
+
+req_n = int(max(n1, n2, n3))
+req_events = int(np.ceil(req_n * prev))
+print(f"Required N: {req_n:,} ({req_events:,} events)")
+'
+      )
+    } else 
     if (plot_id == "eda_outcome") {
       title <- "Observed Outcome Distribution"
       r_code <- paste0(
@@ -3468,6 +3827,7 @@ plt.show()
     )
   }
   
+  observeEvent(input$btn_code_eda_sampsize, { show_plot_code_modal("eda_sampsize") })
   observeEvent(input$btn_code_eda_outcome, { show_plot_code_modal("eda_outcome") })
   observeEvent(input$btn_code_eda_risk, { show_plot_code_modal("eda_risk") })
   observeEvent(input$btn_code_hist, { show_plot_code_modal("risk_hist") })

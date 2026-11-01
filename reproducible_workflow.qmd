@@ -49,6 +49,8 @@ params:
   generate_synthetic_data: true
   synthetic_replicates: 10
   synthetic_seed: 20261016
+  sample_size_prevalence: null
+  sample_size_cstatistic: null
 lightbox: auto
 abstract: |
   Before a prediction model can be safely used in clinical practice, it requires external validation. However, external validation is often neglected, and when performed, key performance measures are frequently missing. To facilitate rigorous and accessible evaluation, we present a reproducible workflow and methodological guide for validating binary clinical prediction models. The workflow can be used in three ways depending on the user's coding skills: (1) as an interactive Shiny web application, (2) as a standalone Quarto notebook (R and Python), and (3) as a version-controlled repository that allows contributions and extensions. The workflow accepts a dataset containing observed binary outcomes and model-predicted risks, performs automated input and sample size checks, and executes the four core validation pillars recommended in a recent overview: (1) visualization of estimated-risk distributions by outcome, (2) discrimination (AUROC), (3) flexible calibration, and (4) clinical utility (decision-curve analysis). The workflow exports consolidated summary tables and publication-ready figures. For settings where raw patient data cannot be shared due to privacy regulations, the workflow shows how a privacy-preserving synthetic dataset can be generated with the synthpop R package to replicate key validation statistics. The workflow is illustrated using the GUSTO-I trial and is designed in accordance with the TRIPOD+AI reporting guideline for external validation of clinical prediction models.
@@ -114,29 +116,29 @@ The statistical evaluation of external validation results is uniform across bina
 In every case, external validation fundamentally compares observed binary events against the model's probabilistic predictions.
 To support applied researchers and clinicians, we present an automated, reproducible validation workflow and methodological guide based on recent international performance evaluation guidance [@vancalsterEvaluationPerformanceMeasures2025a; @rileyEvaluationClinicalPrediction2024].
 
-### What the workflow does and does not
+### TRIPOD+AI alignment and scope of the workflow
 
-To ensure transparency and rigorous application, it is essential to be explicit about what this semi-automated workflow accomplishes versus what investigators must conduct and report independently to comply with the TRIPOD+AI reporting guideline [@collinsTRIPOD+AIStatementUpdated2024] (see @tbl-tripod-scope):
+This worklfow has been designed in accordance with the TRIPOD+AI reporting guideline for external validations [@collinsTRIPOD+AIStatementUpdated2024]. It specifically covers the reporting of analytical methods (item 12),  open science (item 18, partially) and model performance (item 23). Table @tbl-tripod-scope presents TRIPOD+AI items covered by the workflow with additional instructions for investigators to ensure complete reporting as well as items closely related to the workflow that are not automated and require investigator action. We want to highlight the importance of adequate reporting and recommend investigators to follow the TRIPOD+AI checklist fully and in detail.  
 
-- **What the automated workflow covers:**
+<!-- - **What the automated workflow covers:** -->
 
-  1.  *Input verification & sample size adequacy checks:* Verifies binary outcome coding ($0/1$), bounds extreme estimated probabilities strictly inside $(0, 1)$, and automatically evaluates sample size, event counts, and non-event counts ($\ge 100$ events and $\ge 100$ non-events). We strongly recommend investigators perform sample size calculations according to [@rileyEvaluationClinicalPrediction2024a; @pavlouEstimationRequiredSample2021a; @steyerbergRecentCriteriaSimple2026].
-  2.  *Descriptive baseline summary of predictors (when provided):* Automatically tabulates median (IQR) \[range\] for continuous predictors and counts (percentages) for categorical predictors whenever predictor columns are included alongside the outcome and predicted risk (TRIPOD+AI Item 20b; @tbl-predictors).
-  3.  *The four core validation pillars:*
-      - **Pillar 1 (Risk Distribution):** Histograms and violin plots of predicted risks stratified by observed outcome (TRIPOD+AI Items 12e & 23a).
-      - **Pillar 2 (Discrimination):** Concordance index / AUROC with 95% confidence intervals (TRIPOD+AI Items 12e & 23a).
-      - **Pillar 3 (Flexible Calibration):** Numerical summary measures (calibration-in-the-large, calibration slope with 95% CIs) paired with flexible LOESS and restricted cubic spline calibration curves (TRIPOD+AI Items 12e & 23a).
-      - **Pillar 4 (Clinical Utility):** Decision Curve Analysis (DCA) quantifying Net Benefit across clinically relevant threshold probabilities compared to treat-all and treat-none strategies (TRIPOD+AI Items 12e & 23a).
-  4.  *Consolidated reporting:* Assembles all quantitative performance metrics into a publication-ready validation panel (@fig-validation-panel) and builds a complete reproducibility suite including all necessary code and data (`manuscript_reproducible/`).
-  5.  *Privacy-preserving synthetic data generation:* Implements a rank-preserving `synthpop` algorithm for open-science code verification when participant-level data cannot be made public (TRIPOD+AI Items 18e & 18f).
+<!--   1.  *Input verification & sample size adequacy checks:* Verifies binary outcome coding ($0/1$), bounds extreme estimated probabilities strictly inside $(0, 1)$, and automatically evaluates sample size, event counts, and non-event counts ($\ge 100$ events and $\ge 100$ non-events). We strongly recommend investigators perform sample size calculations according to [@rileyEvaluationClinicalPrediction2024a; @pavlouEstimationRequiredSample2021a; @steyerbergRecentCriteriaSimple2026]. -->
+<!--   2.  *Descriptive baseline summary of predictors (when provided):* Automatically tabulates median (IQR) \[range\] for continuous predictors and counts (percentages) for categorical predictors whenever predictor columns are included alongside the outcome and predicted risk (TRIPOD+AI Item 20b; @tbl-predictors). -->
+<!--   3.  *The four core validation pillars:* -->
+<!--       - **Pillar 1 (Risk Distribution):** Histograms and violin plots of predicted risks stratified by observed outcome (TRIPOD+AI Items 12e & 23a). -->
+<!--       - **Pillar 2 (Discrimination):** Concordance index / AUROC with 95% confidence intervals (TRIPOD+AI Items 12e & 23a). -->
+<!--       - **Pillar 3 (Flexible Calibration):** Numerical summary measures (calibration-in-the-large, calibration slope with 95% CIs) paired with flexible LOESS and restricted cubic spline calibration curves (TRIPOD+AI Items 12e & 23a). -->
+<!--       - **Pillar 4 (Clinical Utility):** Decision Curve Analysis (DCA) quantifying Net Benefit across clinically relevant threshold probabilities compared to treat-all and treat-none strategies (TRIPOD+AI Items 12e & 23a). -->
+<!--   4.  *Consolidated reporting:* Assembles all quantitative performance metrics into a publication-ready validation panel (@fig-validation-panel) and builds a complete reproducibility suite including all necessary code and data (`manuscript_reproducible/`). -->
+<!--   5.  *Privacy-preserving synthetic data generation:* Implements a rank-preserving `synthpop` algorithm for open-science code verification when participant-level data cannot be made public (TRIPOD+AI Items 18e & 18f). -->
 
-- **What the workflow does not cover (investigator responsibilities):**
+<!-- - **What the workflow does not cover (investigator responsibilities):** -->
 
-  1.  *Missing data handling and multiple imputation (TRIPOD+AI Item 11):* Because missingness mechanisms and auxiliary variables are study-specific, the workflow requires complete pairs of observed outcomes and predicted probabilities. Investigators must document predictor missingness and perform multiple imputation prior to computing predicted probabilities.
-  2.  *Case-mix comparison with the development study (TRIPOD+AI Items 16, 20b & 20c):* While the workflow tabulates predictors present in the validation CSV, investigators must still compare the validation cohort's eligibility criteria, care setting, predictor distributions, and outcome prevalence against the original development cohort.
-  3.  *Clustered or multicenter data structures (TRIPOD-Cluster):* The workflow assumes independent participant observations. When validating across multiple hospitals or centers, investigators must extend the analysis with random-effects meta-analysis or clustered calibration curves [@debrayTransparentReportingMultivariable2023b; @wynantsDoesIgnoringClustering2018; @barrenadaClusteredFlexibleCalibration2026].
-  4.  *Subgroup and fairness evaluations (TRIPOD+AI Items 14 & 23a):* Model performance across key demographic or clinical subgroups (e.g., age, sex, race/ethnicity, or disease severity) is not stratified automatically; investigators must re-run the workflow on prespecified subgroup files or extend the script to assess fairness and transportability.
-  5.  *Study metadata, data dictionaries, and persistent identifiers (TRIPOD+AI Items 18c, 18e & 18f):* Investigators must accompany their validation package with a variable dictionary, study provenance metadata, and a persistent repository DOI.
+<!--   1.  *Missing data handling and multiple imputation (TRIPOD+AI Item 11):* Because missingness mechanisms and auxiliary variables are study-specific, the workflow requires complete pairs of observed outcomes and predicted probabilities. Investigators must document predictor missingness and perform multiple imputation prior to computing predicted probabilities. -->
+<!--   2.  *Case-mix comparison with the development study (TRIPOD+AI Items 16, 20b & 20c):* While the workflow tabulates predictors present in the validation CSV, investigators must still compare the validation cohort's eligibility criteria, care setting, predictor distributions, and outcome prevalence against the original development cohort. -->
+<!--   3.  *Clustered or multicenter data structures (TRIPOD-Cluster):* The workflow assumes independent participant observations. When validating across multiple hospitals or centers, investigators must extend the analysis with random-effects meta-analysis or clustered calibration curves [@debrayTransparentReportingMultivariable2023b; @wynantsDoesIgnoringClustering2018; @barrenadaClusteredFlexibleCalibration2026]. -->
+<!--   4.  *Subgroup and fairness evaluations (TRIPOD+AI Items 14 & 23a):* Model performance across key demographic or clinical subgroups (e.g., age, sex, race/ethnicity, or disease severity) is not stratified automatically; investigators must re-run the workflow on prespecified subgroup files or extend the script to assess fairness and transportability. -->
+<!--   5.  *Study metadata, data dictionaries, and persistent identifiers (TRIPOD+AI Items 18c, 18e & 18f):* Investigators must accompany their validation package with a variable dictionary, study provenance metadata, and a persistent repository DOI. -->
 
 ::: {style="font-size: 80%;"}
 ```{=latex}
@@ -145,15 +147,15 @@ To ensure transparency and rigorous application, it is essential to be explicit 
 
 | TRIPOD+AI Item | Validation Requirement | Covered by Workflow? | Investigator Action Required |
 |:-----------------|:-----------------|:-----------------|:-----------------|
-| **Items 10 & 21** | Sample size, required event counts & number of participants/events analysed | **Partial (Diagnostic check)** | Perform formal pre-study sample size calculation (e.g., `pmvalsampsize`); workflow automatically flags if events or non-events $< 100$. |
-| **Item 11** | Missing data handling | **No** | Report missingness per predictor and apply multiple imputation *before* computing model predictions. |
+| **Items 10 & 21** | Sample size, required event counts & number of participants/events analysed | **Yes (Automated)** | Automated formal sample size calculation via `pmvalsampsize` (Riley et al., 2021/2024); verifies whether cohort meets target precision for O/E ratio, calibration slope, and c-statistic. |
+| **Item 11** | Missing data handling | **No** | Report missingness per predictor and apply imputation *before* computing model predictions. |
 | **Items 12e & 23a (Metrics)** | Discrimination & calibration metrics with 95% CIs | **Yes (Automated)** | Interpret clinical implications of AUROC, CITL, calibration slope, and O/E ratio (@fig-validation-panel and @tbl-performance-measures-extended). |
 | **Items 12e & 23a (Utility)** | Clinical utility / Net Benefit | **Yes (Automated)** | Prespecify clinically meaningful decision thresholds for the target clinical intervention. |
 | **Items 16, 20b & 20c** | Participant characteristics & case-mix comparison | **Partial (Validation table)** | Include predictor columns in the CSV to auto-generate @tbl-predictors; manually compare case-mix and event rate against the development study. |
 | **Items 14 & 23a** | Subgroup & fairness analyses | **No** | Run the workflow separately on prespecified demographic/clinical subgroups to evaluate sociodemographic fairness. |
 | **Items 12e & 23a (Plots)** | Risk distributions, calibration plots & decision curves | **Yes (Automated)** | Inspect the consolidated validation panel (@fig-validation-panel). |
 | **Items 18c, 18e & 18f** | Protocol, data sharing (synthetic data), code sharing & DOIs | **Partial (Code & synthetic data)** | The workflow generates a reproducible suite to be shared with the research community. |
-| **TRIPOD-Cluster (Items 12d & 23b)** | Multicenter / clustered validation | **No** | Use random-effects meta-analysis or clustered calibration curves when patients are clustered within centers. |
+| **TRIPOD-Cluster (Items 12d & 23b)** | Multicenter / clustered validation | **No** | Perform the validation by cluster and then combine the performance using adequate methods [@debrayFrameworkMetaanalysisPrediction2019; @wynantsRandomeffectsMetaanalysisClinical2018; barrenadaClusteredFlexibleCalibration2026 |
 
 : Summary of TRIPOD+AI external validation requirements automated by the workflow versus those requiring separate investigator action {#tbl-tripod-scope}
 
@@ -208,9 +210,11 @@ If necessary, harmonize variable definitions to align with the original model's 
 ### Ensure Sufficient Sample Size and Event Counts
 
 Adequate sample size is critical to achieve acceptable precision for key validation performance measures (such as the c-statistic, calibration slope, and calibration-in-the-large).
-Historical rules of thumb (such as requiring 10 events per parameter) are insufficient for validation; modern criteria emphasize minimum event counts—typically recommending at least 100 events and 100 non-events, with formal criteria based on desired target confidence interval widths [@rileyEvaluationClinicalPrediction2024a; @pavlouEstimationRequiredSample2021a; @steyerbergRecentCriteriaSimple2026].
-The workflow described here only incorporates automated diagnostic checks that evaluate total sample size, event counts, and observed event rates, warning the investigator if sample size is insufficient to support stable calibration curves or reliable slope estimation.
-If the sample size is inadequate, investigators should consider multicenter data pooling or delaying validation until sufficient events accrue.
+Historical rules of thumb (such as requiring 10 events per parameter or arbitrary minimums like 100 events and 100 non-events) are insufficient for rigorous validation [@rileyMinimumSampleSizeExternal2021; @rileyEvaluationClinicalPrediction2024a].
+Instead, modern methodological standards require sample size to be formally calculated to ensure acceptable precision (target 95% confidence interval width) across three core criteria: (1) precise estimation of the Observed/Expected (O/E) ratio (target CI width $\le 0.20$), (2) precise estimation of the calibration slope (target CI width $\le 0.20$), and (3) precise estimation of the concordance index / AUROC (target CI width $\le 0.10$) [@rileyMinimumSampleSizeExternal2021; @steyerbergRecentCriteriaSimple2026; @sadatsafaviBayesianSampleSize2026a].
+The workflow automates this formal sample size calculation directly via the `pmvalsampsize` R package [@archerMinimumSampleSizeExternal2020; @ensorPmvalsampsizeCalculatesMinimum2021].
+Based on the validation dataset's observed outcome prevalence and estimated c-statistic (or user-prespecified anticipated values via document parameters or application controls), along with the linear predictor distribution, the workflow computes the required minimum sample size and event count across all three criteria (rounding required numbers of participants and events to integers), benchmarks the available validation cohort against these targets, and flags potential sample size shortfalls.
+If the sample size is inadequate, investigators should consider multicenter data pooling, Bayesian sample size frameworks [@sadatsafaviBayesianSampleSize2026a], or delaying validation until sufficient events accrue.
 
 ### Transparently Address Missing Data
 
@@ -230,8 +234,8 @@ To protect data provenance, raw source files should never be edited manually; ra
 This workflow requires an analysis-ready dataset (such as a `.csv` or `.rds` file) containing one row per participant and at least two core columns: an observed binary outcome (coded 0/1) and an estimated probability (strictly between 0 and 1).
 Estimated probabilities of exactly 0 or 1, which can occur when there is perfect separation, are moved slightly inwards (to the interval \[0.0001, 0.9999\]) so that their logit can be computed.
 External validation can also include information about subgroups or clusters (e.g. different hospitals in a multicenter study).
-If clustering is present, it should be accounted for in the analysis [@wynantsDoesIgnoringClustering2018].
-This requires specialized methods for discrimination, calibration and decision-curve analysis, which are not covered in this workflow [@debrayTransparentReportingMultivariable2023b; @debrayFrameworkMetaanalysisPrediction2019; @barrenadaClusteredFlexibleCalibration2026; @wynantsRandomeffectsMetaanalysisClinical2018].
+<!-- If clustering is present, it should be accounted for in the analysis [@wynantsDoesIgnoringClustering2018]. -->
+<!-- This requires specialized methods for discrimination, calibration and decision-curve analysis, which are not covered in this workflow [@debrayTransparentReportingMultivariable2023b; @debrayFrameworkMetaanalysisPrediction2019; @barrenadaClusteredFlexibleCalibration2026; @wynantsRandomeffectsMetaanalysisClinical2018]. -->
 
 <!-- :::: {.callout-tip title="Download clean template"} -->
 
@@ -405,7 +409,7 @@ write.csv(
 
 ### Data import and checks
 
-The validation dataset is imported and checked before any analysis: the outcome and estimated-probability columns are identified, missing and invalid values are handled explicitly, estimated probabilities of exactly 0 or 1 are bounded away from these values so that their logit can be computed for the calibration analysis, and sample size adequacy is automatically verified against minimum event and non-event criteria ($\ge 100$ events and $\ge 100$ non-events) [@rileyEvaluationClinicalPrediction2024a; @steyerbergRecentCriteriaSimple2026].
+The validation dataset is imported and checked before any analysis: the outcome and estimated-probability columns are identified, missing and invalid values are handled explicitly, estimated probabilities of exactly 0 or 1 are bounded away from these values so that their logit can be computed for the calibration analysis, and sample size adequacy is formally evaluated across O/E, calibration slope, and c-statistic precision criteria using the `pmvalsampsize` R package [@archerMinimumSampleSizeExternal2020; @rileyMinimumSampleSizeExternal2021; @steyerbergRecentCriteriaSimple2026].
 The environment is managed so that the package versions are restored consistently across systems (see the [Reproducibility](#reproducibility) section).
 
 ```{r setup}
@@ -421,6 +425,7 @@ library(ggplot2)
 library(synthpop)
 library(gt)
 library(dcurves)
+library(pmvalsampsize)
 
 digits <- params$digits
 
@@ -549,48 +554,105 @@ sample_size <- nrow(validation_data)
 n_events <- sum(validation_data$outcome == 1)
 n_non_events <- sum(validation_data$outcome == 0)
 
-min_required_events <- 100L
-sample_size_adequate <- (n_events >= min_required_events) && (n_non_events >= min_required_events)
-sample_size_status <- if (sample_size_adequate) {
-  "Adequate (>= 100 events and >= 100 non-events)"
+# Formal sample size calculation via pmvalsampsize (Riley et al., 2021)
+# Benchmark c-statistic for precision requirements
+cstat_init <- as.numeric(pROC::auc(pROC::roc(
+  response = validation_data$outcome,
+  predictor = validation_data$predicted_prob,
+  quiet = TRUE
+)))
+
+# Allow user to specify anticipated prevalence and c-statistic via params (or fall back to observed)
+target_prevalence <- if (!is.null(params$sample_size_prevalence)) {
+  as.numeric(params$sample_size_prevalence)
 } else {
-  "Caution: < 100 events or non-events (wide confidence intervals expected)"
+  event_rate
+}
+
+target_cstat <- if (!is.null(params$sample_size_cstatistic)) {
+  as.numeric(params$sample_size_cstatistic)
+} else {
+  cstat_init
+}
+
+ss_calc <- pmvalsampsize::pmvalsampsize(
+  type = "b",
+  prevalence = target_prevalence,
+  cstatistic = target_cstat,
+  lpnormal = c(mean(validation_data$logit_prediction), sd(validation_data$logit_prediction)),
+  simobs = 10000,
+  graph = FALSE,
+  trace = FALSE
+)
+
+req_sample_size <- as.integer(ceiling(ss_calc$sample_size))
+req_events <- as.integer(ceiling(ss_calc$events))
+sample_size_adequate <- (sample_size >= req_sample_size) && (n_events >= req_events)
+sample_size_status <- if (sample_size_adequate) {
+  sprintf("Adequate: N = %s >= %s required (%s >= %s events)",
+          format(sample_size, big.mark = ","),
+          format(req_sample_size, big.mark = ","),
+          format(n_events, big.mark = ","),
+          format(req_events, big.mark = ","))
+} else {
+  sprintf("Caution: Insufficient (N = %s < %s required or %s < %s events)",
+          format(sample_size, big.mark = ","),
+          format(req_sample_size, big.mark = ","),
+          format(n_events, big.mark = ","),
+          format(req_events, big.mark = ","))
 }
 if (!sample_size_adequate) {
   warning(
     "Sample size adequacy check: The validation dataset contains ",
-    n_events, " events and ", n_non_events, " non-events. ",
-    "At least 100 events and 100 non-events are recommended for reliable ",
-    "estimation of calibration slope and flexible calibration curves ",
-    "(Riley et al., 2024; Steyerberg, 2026)."
+    n_events, " events (N = ", sample_size, "). ",
+    "Formal calculation via pmvalsampsize requires at least ",
+    req_sample_size, " participants and ", req_events, " events ",
+    "to achieve target precision for calibration and discrimination (Riley et al., 2021)."
   )
 }
 
-write.csv(
-  validation_data[, c("outcome", "predicted_prob")] |>
-    mutate(predicted_prob = round(predicted_prob, 4)),
-  file.path(process_data_dir, "validation_predictions_used.csv"),
-  row.names = FALSE
-)
-
 cohort_summary <- data.frame(
-  sample_size = sample_size,
-  events = n_events,
-  non_events = n_non_events,
-  observed_event_rate = event_rate,
-  sample_size_adequacy = sample_size_status
+  sample_size = as.integer(sample_size),
+  events = as.integer(n_events),
+  non_events = as.integer(n_non_events),
+  observed_event_rate = round(event_rate, 4),
+  required_sample_size = as.integer(req_sample_size),
+  required_events = as.integer(req_events),
+  sample_size_status = sample_size_status,
+  sample_size_adequacy = if (sample_size_adequate) "Adequate (pmvalsampsize criteria met)" else "Caution (below pmvalsampsize target)"
 )
 write.csv(
   cohort_summary,
   file.path(tables_dir, "cohort_summary.csv"),
   row.names = FALSE
 )
+
+# Export pmvalsampsize criteria breakdown table
+sampsize_criteria_df <- as.data.frame(ss_calc$results_table)
+sampsize_criteria_df$Criterion <- rownames(ss_calc$results_table)
+sampsize_criteria_df$Samp_size <- as.integer(ceiling(sampsize_criteria_df$Samp_size))
+sampsize_criteria_df$Required_Events <- as.integer(ceiling(sampsize_criteria_df$Samp_size * target_prevalence))
+write.csv(
+  sampsize_criteria_df,
+  file.path(tables_dir, "sample_size_criteria_breakdown.csv"),
+  row.names = FALSE
+)
+
 format_results_table(
   cohort_summary,
   file_name = "cohort_summary.html",
-  count_columns = c("sample_size", "events", "non_events"),
+  count_columns = c("sample_size", "events", "non_events", "required_sample_size", "required_events"),
   percent_columns = "observed_event_rate"
-)
+) |>
+  cols_label(
+    sample_size = "Sample size (N)",
+    events = "Events",
+    non_events = "Non-events",
+    observed_event_rate = "Observed event rate",
+    required_sample_size = "Required N (pmvalsampsize)",
+    required_events = "Required events",
+    sample_size_adequacy = "Precision adequacy"
+  )
 ```
 
 ```{r aesthetics}
@@ -1840,7 +1902,7 @@ Furthermore, by integrating rank-preserving synthetic cohort generation (`synthp
 
 The automated workflow comes with some limitations.
 First, automated calculation of performance metrics cannot compensate for deficiencies in study design, inadequate sample size, or unrepresentative validation cohorts [@rileyEvaluationClinicalPrediction2024].
-Although the workflow automatically flags datasets with fewer than 100 events or 100 non-events, formal sample size calculations  should be performed prior to data collection [@rileyEvaluationClinicalPrediction2024a; @steyerbergRecentCriteriaSimple2026; @sadatsafaviBayesianSampleSize2026a].
+Rather than relying on historical rules of thumb (e.g., 100 events / 100 non-events), the workflow incorporates formal sample size calculations via the `pmvalsampsize` package [@archerMinimumSampleSizeExternal2020; @rileyMinimumSampleSizeExternal2021] to ensure target precision across calibration and discrimination metrics; nonetheless, formal sample size planning should ideally be performed prior to study launch [@rileyEvaluationClinicalPrediction2024a; @steyerbergRecentCriteriaSimple2026; @sadatsafaviBayesianSampleSize2026a].
 Second, the workflow operates on complete pairs of observed outcomes and predicted probabilities; investigators remain responsible for inspecting missing predictor values and conducting imputation prior to generating risk predictions (TRIPOD+AI Item 11), as well as comparing baseline patient characteristics and case-mix against the original development study (TRIPOD+AI Items 16, 20b, and 20c).
 Finally, when validation data originate from multiple hospitals or clusters, or when evaluating algorithmic fairness across sociodemographic subgroups (TRIPOD+AI Items 14 and 23a), investigators should extend the core workflow with random-effects meta-analysis, clustered calibration curves [@debrayTransparentReportingMultivariable2023b; @barrenadaClusteredFlexibleCalibration2026], or stratified subgroup evaluations. These issues are not addressed in the current workflow, but the open-source repository is designed to facilitate collaborative development of extensions for these advanced use cases.
 
@@ -1879,7 +1941,7 @@ figure_files <- c(
   "synthetic_dca.png"
 )
 table_files <- c(
-  "cohort_summary.csv", "cohort_summary.html",
+  "cohort_summary.csv", "cohort_summary.html", "sample_size_criteria_breakdown.csv",
   "performance_results.csv", "performance_results.html",
   "discrimination_results.csv",
   "calibration_results.csv",

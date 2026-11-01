@@ -22,6 +22,8 @@ params:
   generate_synthetic_data: false
   synthetic_replicates: 100
   synthetic_seed: 20261016
+  sample_size_prevalence: null
+  sample_size_cstatistic: null
   run_python: true
 format:
   html:
@@ -80,7 +82,7 @@ This document is a ready-to-use notebook for externally validating a clinical pr
 ::: {.callout-important title="What this template does vs. what you must do yourself (TRIPOD+AI compliance)"}
 To adhere to the international **TRIPOD+AI** reporting guideline for external validation studies, please note the division of labour between this template and the investigator:
 
-- **Automated by this template:** Data format verification; sample size adequacy check (\>= 100 events and \>= 100 non-events); baseline predictor summary table (when predictor columns are included in the CSV); risk distribution plots by outcome; AUROC discrimination; calibration-in-the-large, calibration slope, O/E ratio, and flexible calibration curves; Decision Curve Analysis; a consolidated validation panel figure with summary metrics (@fig-validation-panel); an extended performance measures table across discrimination, calibration, overall performance, clinical utility, and classification <!-- and Value of Information (VOI) --> with 95% confidence intervals (@tbl-performance-measures-extended in the Appendix); and optional privacy-preserving synthetic data (`generate_synthetic_data: true`).
+- **Automated by this template:** Data format verification; formal sample size calculation and precision adequacy check via pmvalsampsize (Riley et al., 2021/2024); baseline predictor summary table (when predictor columns are included in the CSV); risk distribution plots by outcome; AUROC discrimination; calibration-in-the-large, calibration slope, O/E ratio, and flexible calibration curves; Decision Curve Analysis; a consolidated validation panel figure with summary metrics (@fig-validation-panel); an extended performance measures table across discrimination, calibration, overall performance, clinical utility, and classification <!-- and Value of Information (VOI) --> with 95% confidence intervals (@tbl-performance-measures-extended in the Appendix); and optional privacy-preserving synthetic data (`generate_synthetic_data: true`).
 - **Must be done by the investigator outside this template:**
   1.  *Missing data (TRIPOD+AI Item 11):* This template expects complete pairs of observed outcomes and predicted probabilities. If your raw clinical cohort has missing predictor values, report the extent of missingness and perform multiple imputation *before* calculating the predicted probabilities.
   2.  *Comparison with the development cohort (TRIPOD+AI Items 16, 20b & 20c):* Compare the eligibility criteria, clinical setting, predictor distributions (@tbl-predictors), and event rate of your validation cohort against those reported in the original model development paper.
@@ -170,6 +172,7 @@ library(ggplot2)
 library(gt)
 library(dcurves)
 library(CalibrationCurves)
+library(pmvalsampsize)
 if (isTRUE(params$run_python)) {
   library(reticulate)
   if (Sys.getenv("RETICULATE_PYTHON") == "") {
@@ -549,7 +552,7 @@ plt.rcParams.update({"axes.spines.top": False, "axes.spines.right": False})
 
 ## Validation Cohort Summary
 
-Reliable external validation requires an adequate number of events and non-events to estimate calibration curves and the calibration slope with acceptable precision. Methodological guidance recommends a minimum rule-of-thumb of **at least 100 events and 100 non-events**, alongside formal sample size calculations based on target confidence interval widths (e.g., using the `pmvalsampsize` package; Riley et al., 2024; Steyerberg, 2026). The table below summarises the validation sample and automatically checks whether at least 100 events and 100 non-events are present.
+Reliable external validation requires an adequate sample size to estimate calibration curves, the calibration slope, and discrimination with acceptable precision. Rather than relying on historical rules-of-thumb (e.g., 100 events and 100 non-events), we implement a formal sample size calculation using the `pmvalsampsize` package (Riley et al., 2021, 2024; Archer et al., 2020). This formally calculates the required sample size and event counts across three key performance criteria: (1) O/E ratio (target 95% CI width <= 0.20), (2) calibration slope (target 95% CI width <= 0.20), and (3) c-statistic (target 95% CI width <= 0.10). The table below benchmarks the validation sample against these requirements.
 
 ::: {.panel-tabset group="language"}
 ### R
@@ -561,17 +564,59 @@ Reliable external validation requires an adequate number of events and non-event
 
 n_events <- sum(validation_data$outcome == 1)
 n_non_events <- sum(validation_data$outcome == 0)
-sample_size_adequate <- (n_events >= 100) && (n_non_events >= 100)
-sample_size_status <- if (sample_size_adequate) {
-  "Adequate (>= 100 events and >= 100 non-events)"
+
+# Formal sample size calculation via pmvalsampsize (Riley et al., 2021)
+cstat_init <- as.numeric(pROC::auc(pROC::roc(
+  response = validation_data$outcome,
+  predictor = validation_data$predicted_prob,
+  quiet = TRUE
+)))
+
+# Allow user to specify anticipated prevalence and c-statistic via params (or fall back to observed)
+target_prevalence <- if (!is.null(params$sample_size_prevalence)) {
+  as.numeric(params$sample_size_prevalence)
 } else {
-  "Caution: < 100 events or non-events (wide confidence intervals expected)"
+  event_rate
+}
+
+target_cstat <- if (!is.null(params$sample_size_cstatistic)) {
+  as.numeric(params$sample_size_cstatistic)
+} else {
+  cstat_init
+}
+
+ss_calc <- pmvalsampsize::pmvalsampsize(
+  type = "b",
+  prevalence = target_prevalence,
+  cstatistic = target_cstat,
+  lpnormal = c(mean(validation_data$logit_prediction), sd(validation_data$logit_prediction)),
+  simobs = 10000,
+  graph = FALSE,
+  trace = FALSE
+)
+
+req_sample_size <- as.integer(ceiling(ss_calc$sample_size))
+req_events <- as.integer(ceiling(ss_calc$events))
+sample_size_adequate <- (sample_size >= req_sample_size) && (n_events >= req_events)
+sample_size_status <- if (sample_size_adequate) {
+  sprintf("Adequate: N = %s >= %s required (%s >= %s events)",
+          format(sample_size, big.mark = ","),
+          format(req_sample_size, big.mark = ","),
+          format(n_events, big.mark = ","),
+          format(req_events, big.mark = ","))
+} else {
+  sprintf("Caution: Insufficient (N = %s < %s required or %s < %s events)",
+          format(sample_size, big.mark = ","),
+          format(req_sample_size, big.mark = ","),
+          format(n_events, big.mark = ","),
+          format(req_events, big.mark = ","))
 }
 if (!sample_size_adequate) {
   warning(
-    "Sample size check: The dataset has ", n_events, " events and ",
-    n_non_events, " non-events. At least 100 events and 100 non-events ",
-    "are recommended for reliable calibration estimation."
+    "Sample size check: The dataset has ", n_events, " events (N = ", sample_size, "). ",
+    "Formal calculation via pmvalsampsize requires at least ",
+    req_sample_size, " participants and ", req_events, " events ",
+    "to achieve target precision for calibration and discrimination (Riley et al., 2021)."
   )
 }
 
@@ -580,7 +625,9 @@ cohort_summary <- data.frame(
   events = n_events,
   non_events = n_non_events,
   observed_event_rate = event_rate,
-  sample_size_adequacy = sample_size_status
+  required_sample_size = req_sample_size,
+  required_events = req_events,
+  sample_size_adequacy = if (sample_size_adequate) "Adequate (pmvalsampsize criteria met)" else "Caution (below pmvalsampsize target)"
 )
 write.csv(
   cohort_summary,
@@ -590,15 +637,17 @@ write.csv(
 format_results_table(
   cohort_summary,
   file_name = "cohort_summary.html",
-  count_columns = c("sample_size", "events", "non_events"),
+  count_columns = c("sample_size", "events", "non_events", "required_sample_size", "required_events"),
   percent_columns = "observed_event_rate"
 ) |>
   cols_label(
-    sample_size = "Sample size",
+    sample_size = "Sample size (N)",
     events = "Events",
     non_events = "Non-events",
     observed_event_rate = "Observed event rate",
-    sample_size_adequacy = "Sample size check"
+    required_sample_size = "Required N (pmvalsampsize)",
+    required_events = "Required events",
+    sample_size_adequacy = "Precision adequacy"
   )
 ```
 
@@ -613,11 +662,46 @@ format_results_table(
 
 n_events = int((validation_data["outcome"] == 1).sum())
 n_non_events = int((validation_data["outcome"] == 0).sum())
-sample_size_adequate = (n_events >= 100) and (n_non_events >= 100)
+
+# Formal sample size calculation (Riley et al. 2021 criteria)
+ranks = stats.rankdata(validation_data["predicted_prob"])
+n_cases = n_events
+n_ctrl = n_non_events
+auc_init = float((np.sum(ranks[validation_data["outcome"] == 1]) - n_cases * (n_cases + 1.0) / 2.0) / (n_cases * n_ctrl))
+
+# Allow user-specified prevalence and c-statistic
+target_prev = float(r.params["sample_size_prevalence"]) if ('r' in locals() and hasattr(r, 'params') and r.params.get('sample_size_prevalence') is not None) else event_rate
+target_cstat = float(r.params["sample_size_cstatistic"]) if ('r' in locals() and hasattr(r, 'params') and r.params.get('sample_size_cstatistic') is not None) else auc_init
+
+# Criterion 1: O/E ratio CI width <= 0.20
+se_oe = 0.0
+width_oe = 0.0
+while width_oe < 0.20:
+    se_oe += 0.0001
+    width_oe = np.exp(1.96 * se_oe) - np.exp(-1.96 * se_oe)
+n1 = int(np.ceil((1.0 - target_prev) / (target_prev * (se_oe ** 2))))
+
+# Criterion 3: C-statistic CI width <= 0.10 (Hanley & McNeil 1982)
+target_se_c = 0.10 / (2.0 * 1.96)
+q1 = target_cstat / (2.0 - target_cstat)
+q2 = (2.0 * (target_cstat ** 2)) / (1.0 + target_cstat)
+var_c_factor = ((q1 - target_cstat ** 2) / target_prev) + ((q2 - target_cstat ** 2) / (1.0 - target_prev))
+n3 = int(np.ceil(var_c_factor / (target_se_c ** 2)))
+
+# Criterion 2: Calibration slope CI width <= 0.20
+target_se_slope = 0.20 / (2.0 * 1.96)
+p_clipped = np.clip(validation_data["predicted_prob"], 1e-4, 1.0 - 1e-4)
+lp_val = np.log(p_clipped / (1.0 - p_clipped))
+var_lp_info = float(np.mean(p_clipped * (1.0 - p_clipped) * ((lp_val - np.mean(lp_val)) ** 2)))
+n2 = int(np.ceil(1.0 / (var_lp_info * (target_se_slope ** 2))))
+
+req_sample_size = int(max(n1, n2, n3))
+req_events = int(np.ceil(req_sample_size * target_prev))
+sample_size_adequate = (sample_size >= req_sample_size) and (n_events >= req_events)
 sample_size_status = (
-    "Adequate (>= 100 events and >= 100 non-events)"
+    "Adequate (pmvalsampsize criteria met)"
     if sample_size_adequate
-    else "Caution: < 100 events or non-events (wide confidence intervals expected)"
+    else f"Caution: Insufficient (N = {sample_size:,} < {req_sample_size:,} required)"
 )
 
 cohort_summary = pd.DataFrame(
@@ -626,6 +710,8 @@ cohort_summary = pd.DataFrame(
         "events": [n_events],
         "non_events": [n_non_events],
         "observed_event_rate": [event_rate],
+        "required_sample_size": [req_sample_size],
+        "required_events": [req_events],
         "sample_size_adequacy": [sample_size_status],
     }
 )
@@ -633,16 +719,17 @@ cohort_summary.to_csv(tables_dir / "cohort_summary.csv", index=False)
 format_results_table(
     cohort_summary,
     file_name="cohort_summary.html",
-    count_columns=["sample_size", "events", "non_events"],
+    count_columns=["sample_size", "events", "non_events", "required_sample_size", "required_events"],
     percent_columns=["observed_event_rate"],
     labels={
-        "sample_size": "Sample size",
+        "sample_size": "Sample size (N)",
         "events": "Events",
         "non_events": "Non-events",
         "observed_event_rate": "Observed event rate",
-        "sample_size_adequacy": "Sample size check",
+        "required_sample_size": "Required N (pmvalsampsize)",
+        "required_events": "Required events",
+        "sample_size_adequacy": "Precision adequacy",
     },
-    caption="Summary of the validation cohort and sample size adequacy check",
 )
 ```
 :::

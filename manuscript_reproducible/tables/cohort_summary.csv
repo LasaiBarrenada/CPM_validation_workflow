@@ -1,2 +1,2 @@
-"sample_size","events","non_events","observed_event_rate","sample_size_adequacy"
-38642,2716,35926,0.0702862170695099,"Adequate (>= 100 events and >= 100 non-events)"
+"sample_size","events","non_events","observed_event_rate","required_sample_size","required_events","sample_size_status","sample_size_adequacy"
+1000,80,920,0.08,4959,397,"Caution: Insufficient (N = 1,000 < 4,959 required or 80 < 397 events)","Caution (below pmvalsampsize target)"

@@ -1,0 +1,5 @@
+"Samp_size","Perf","SE","CI width","Criterion","Required_Events"
+4422,1,0.051,0.2,"Criteria 1 - O/E",354
+4959,1,0.051,0.2,"Criteria 2 - C-slope",397
+1131,0.775,0.026,0.1,"Criteria 3 - C statistic",91
+4959,1,0.051,0.2,"Final SS",397

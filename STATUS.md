@@ -23,6 +23,16 @@ Last updated: 2026-10-31
 
 ## Done
 
+- **2026-11-01 – Formal Sample Size Integration via `pmvalsampsize` & Interactive Precision Planning:**
+  - Replaced the arbitrary 100 events / 100 non-events rule of thumb across the entire workflow with formal sample size calculations using the `pmvalsampsize` package (Riley et al., 2021/2024; Archer et al., 2020).
+  - All sample size requirements and event counts are rounded up to the nearest integer (`as.integer(ceiling(...))`).
+  - **Reactivity & Evaluation Bugfix in App (`app.R`)**: Fixed the issue where the sample size table failed to update or reported false shortfalls when prevalence and AUC were adjusted. Calibrated the LP distribution parameters dynamically to user inputs ($\mu_{\text{LP}} = \text{logit}(p)$, $\sigma_{\text{LP}} = \sqrt{2}\,\Phi^{-1}(\text{AUC})$), ensuring Criterion 2 (Calibration Slope) recalculates dynamically instead of remaining locked to dataset empirical LP. Status checks now benchmark cohort sample size against each criterion's required $N$, accurately reflecting adequacy when criteria are met.
+  - **Strict Elimination of "Power" Language**: Replaced all mentions of "underpowered" or "power" with target estimation precision framing ("Adequate: Target Precision Met", "Caution: Below Target Precision"), aligning with methodological consensus that validation sample sizes govern estimation precision (CI width) rather than hypothesis testing power.
+  - **Standalone Notebook (`notebook_validation.qmd`)**: Upgraded both R and Python tabs in the cohort summary to calculate and benchmark observed validation data against formal sample size and event requirements, supporting parameter overrides.
+  - **Manuscript (`reproducible_workflow.qmd`)**: Aligned the narrative, TRIPOD+AI scope table, data import checks, discussion limitations, and cohort summary table (`@tbl-cohort-summary`), exporting `sample_size_criteria_breakdown.csv` to the reproducibility bundle.
+  - **UI File Upload Limit Notice**: Added explicit notices and placeholder text in both the sidebar ("Step 1: Select Data") and the Dataset Selection card indicating the maximum allowed file size of 50 MB (`shiny.maxRequestSize = 50 * 1024^2`).
+  - **Bibliography & Environment (`reproducible.bib`, `renv.lock`)**: Added BibTeX entries for `archerMinimumSampleSizeExternal2020`, `rileyMinimumSampleSizeExternal2021`, and `ensorPmvalsampsizeCalculatesMinimum2021`; pinned `pmvalsampsize` (0.1.0) into `renv.lock`.
+
 - **2026-10-31 – Transitioned Project License to GNU General Public License v3.0 (GPL-3.0):**
   - Replaced root `LICENSE` file with the official GNU GPL-3.0 text from the Free Software Foundation.
   - Updated `README.md` badge, directory tree schema, and distribution footer to reference GPL-3.0.
