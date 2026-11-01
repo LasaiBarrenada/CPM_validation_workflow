@@ -20,7 +20,7 @@ params:
   threshold_max: 0.99
   threshold_step: 0.01
   generate_synthetic_data: false
-  synthetic_replicates: 100
+  synthetic_replicates: 10
   synthetic_seed: 20261016
   sample_size_prevalence: null
   sample_size_cstatistic: null
@@ -67,7 +67,7 @@ This document is a ready-to-use notebook for externally validating a clinical pr
 
 ### How to run this template on your own data (3 steps)
 
-1.  **Prepare your spreadsheet as a CSV file:** Create a comma-separated values (`.csv`) file (for example, using Excel *"Save As -\> CSV UTF-8"* or exporting from R/SPSS/Stata) with **one row per patient** and at least **two columns**:
+1.  **Prepare your spreadsheet as a CSV, TSV or RDS file:** Create a comma-separated values (`.csv`), tab-separated (`.tsv` or `.txt`) or R data (`.rds`, a data frame) file (for example, using Excel *"Save As -\> CSV UTF-8"* or exporting from R/SPSS/Stata) with **one row per patient** and at least **two columns**:
     - **Observed binary outcome** coded strictly as `0` (no event) or `1` (event). Name this column `outcome` (the template also automatically recognizes `y`, `event`, `target`, `observed`, or `status`).
     - **Estimated risk (predicted probability)** between `0` and `1` (for example, `0.12` for a 12% predicted risk). Name this column `predicted_prob` (it also recognizes `p`, `risk`, `prediction`, or `probability`). Values of exactly `0` or `1` are automatically nudged inside `[0.0001, 0.9999]` so log-odds can be calculated safely.
     - *(Optional)* If you also include columns for the model's clinical predictors (such as age, sex, or lab values) in the same CSV file, the template will automatically create a descriptive baseline table (@tbl-predictors).
@@ -82,7 +82,7 @@ This document is a ready-to-use notebook for externally validating a clinical pr
 ::: {.callout-important title="What this template does vs. what you must do yourself (TRIPOD+AI compliance)"}
 To adhere to the international **TRIPOD+AI** reporting guideline for external validation studies, please note the division of labour between this template and the investigator:
 
-- **Automated by this template:** Data format verification; formal sample size calculation and precision adequacy check via pmvalsampsize (Riley et al., 2021/2024); baseline predictor summary table (when predictor columns are included in the CSV); risk distribution plots by outcome; AUROC discrimination; calibration-in-the-large, calibration slope, O/E ratio, and flexible calibration curves; Decision Curve Analysis; a consolidated validation panel figure with summary metrics (@fig-validation-panel); an extended performance measures table across discrimination, calibration, overall performance, clinical utility, and classification <!-- and Value of Information (VOI) --> with 95% confidence intervals (@tbl-performance-measures-extended in the Appendix); and optional privacy-preserving synthetic data (`generate_synthetic_data: true`).
+- **Automated by this template:** Data format verification; formal sample size calculation and precision adequacy check via pmvalsampsize (Riley et al., 2021/2024); baseline predictor summary table (when predictor columns are included in the CSV); risk distribution plots by outcome; AUROC discrimination; calibration-in-the-large, calibration slope, O/E ratio, and flexible calibration curves; Decision Curve Analysis; a consolidated validation panel figure with summary metrics (@fig-validation-panel); an extended performance measures table across discrimination, calibration, overall performance, clinical utility, and classification <!-- and Value of Information (VOI) --> with 95% confidence intervals (@tbl-performance-measures-extended in the Appendix); and optional illustrative synthetic data (not a privacy guarantee) (`generate_synthetic_data: true`).
 - **Must be done by the investigator outside this template:**
   1.  *Missing data (TRIPOD+AI Item 11):* This template expects complete pairs of observed outcomes and predicted probabilities. If your raw clinical cohort has missing predictor values, report the extent of missingness and perform multiple imputation *before* calculating the predicted probabilities.
   2.  *Comparison with the development cohort (TRIPOD+AI Items 16, 20b & 20c):* Compare the eligibility criteria, clinical setting, predictor distributions (@tbl-predictors), and event rate of your validation cohort against those reported in the original model development paper.
@@ -260,7 +260,29 @@ if (!file.exists(data_path)) {
   )
 }
 
-raw_data <- read.csv(data_path, stringsAsFactors = FALSE, check.names = FALSE)
+read_validation_file <- function(path) {
+  extension <- tolower(tools::file_ext(path))
+  data <- switch(
+    extension,
+    rds = readRDS(path),
+    tsv = , txt = read.delim(
+      path, stringsAsFactors = FALSE, check.names = FALSE
+    ),
+    read.csv(path, stringsAsFactors = FALSE, check.names = FALSE)
+  )
+  if (!is.data.frame(data)) {
+    stop("The validation file must contain a data frame (rows = participants).")
+  }
+  as.data.frame(data, stringsAsFactors = FALSE)
+}
+
+raw_data <- read_validation_file(data_path)
+
+# All random seeds used by the notebook (the Python tab reuses the bootstrap seed)
+analysis_seeds <- c(
+  synthetic_data = params$synthetic_seed,
+  bootstrap = 20261029
+)
 normalised_names <- tolower(gsub("[^a-z0-9]", "", names(raw_data)))
 
 find_column <- function(candidates, label) {
@@ -320,9 +342,12 @@ if (!all(validation_data$outcome %in% c(0, 1))) {
 # Bound extreme predicted probabilities to avoid numerical errors in
 # logit transformation (e.g. tree-based models)
 eps_prob <- 1e-4
+if (any(validation_data$predicted_prob < 0 | validation_data$predicted_prob > 1)) {
+  stop("Predicted probabilities must lie between 0 and 1.")
+}
 if (any(validation_data$predicted_prob <= 0 | validation_data$predicted_prob >= 1)) {
   warning(
-    "Some predicted probabilities were outside (0, 1). Bounding values to [",
+    "Some predicted probabilities were exactly 0 or 1. Bounding values to [",
     eps_prob, ", ", 1 - eps_prob, "] to enable logit transformation."
   )
   validation_data$predicted_prob <- pmin(
@@ -433,7 +458,19 @@ if not Path(data_path).exists():
         "\nPlease check the path or place your file in process_data/."
     )
 
-raw_data = pd.read_csv(data_path)
+suffix = Path(data_path).suffix.lower()
+if suffix == ".rds":
+    # RDS is an R format: reuse the data frame already read by the R tab.
+    try:
+        raw_data = r.raw_data.copy()
+    except NameError:
+        import pyreadr
+
+        raw_data = next(iter(pyreadr.read_r(data_path).values()))
+elif suffix in (".tsv", ".txt"):
+    raw_data = pd.read_csv(data_path, sep="\t")
+else:
+    raw_data = pd.read_csv(data_path)
 normalised_names = [
     re.sub("[^a-z0-9]", "", str(name).lower()) for name in raw_data.columns
 ]
@@ -502,9 +539,11 @@ validation_data["predicted_prob"] = validation_data["predicted_prob"].astype(
 # logit transformation (e.g. tree-based models)
 eps_prob = 1e-4
 predicted = validation_data["predicted_prob"]
+if (predicted < 0).any() or (predicted > 1).any():
+    raise ValueError("Predicted probabilities must lie between 0 and 1.")
 if ((predicted <= 0) | (predicted >= 1)).any():
     warnings.warn(
-        "Some predicted probabilities were outside (0, 1). Bounding values "
+        "Some predicted probabilities were exactly 0 or 1. Bounding values "
         f"to [{eps_prob}, {1 - eps_prob}] to enable logit transformation."
     )
     validation_data["predicted_prob"] = predicted.clip(eps_prob, 1 - eps_prob)
@@ -2081,7 +2120,6 @@ Set the parameter `generate_synthetic_data: true` to create a shareable syntheti
 #| eval: !expr params$generate_synthetic_data
 
 library(synthpop)
-analysis_seeds <- c(synthetic_data = params$synthetic_seed)
 set.seed(analysis_seeds[["synthetic_data"]])
 synthetic_replicates <- params$synthetic_replicates
 
@@ -2442,7 +2480,7 @@ y_vec <- validation_data$outcome
 p_vec <- validation_data$predicted_prob
 lp_vec <- validation_data$logit_prediction
 B_reps <- 200
-set.seed(20261029)
+set.seed(analysis_seeds[["bootstrap"]])
 
 boot_mat <- matrix(NA, nrow = B_reps, ncol = 19)
 colnames(boot_mat) <- c(
@@ -2685,9 +2723,10 @@ spec_10 = tn_10 / (tn_10 + fp_10) if (tn_10 + fp_10) > 0 else np.nan
 ppv_10 = tp_10 / (tp_10 + fp_10) if (tp_10 + fp_10) > 0 else np.nan
 npv_10 = tn_10 / (tn_10 + fn_10) if (tn_10 + fn_10) > 0 else np.nan
 
-# 4. Bootstrap 95% Confidence Intervals (200 replicates, matching R seed 20261029)
+# 4. Bootstrap 95% Confidence Intervals (200 replicates; seed = analysis_seeds["bootstrap"] in the R tab)
 B_reps = 200
-rng = np.random.default_rng(20261029)
+BOOTSTRAP_SEED = 20261029
+rng = np.random.default_rng(BOOTSTRAP_SEED)
 boot_results = []
 opt_b_list = []
 nb_all_b_list = []

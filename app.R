@@ -114,7 +114,7 @@ ui <- page_navbar(
         label = NULL,
         accept = c(".csv", ".tsv", ".txt", ".rds"),
         buttonLabel = "Browse...",
-        placeholder = "Upload CSV / RDS (max 50 MB)"
+        placeholder = "Upload CSV / RDS"
       ),
       tags$div(class = "text-muted small mb-2", style = "font-size: 0.74rem;", icon("circle-info", class = "me-1"), "Maximum allowed file size: 50 MB"),
       actionButton(
@@ -490,17 +490,8 @@ ui <- page_navbar(
             div(
               tags$label(class = "form-label fw-semibold small mb-1", "Data Source:"),
               tags$p(class = "text-muted small mb-2",
-                     "Upload your validation data (CSV, TSV, or RDS, max. 50 MB) using ", tags$strong("Step 1: Select Data"), " in the sidebar, or test the suite with the pre-loaded example cohort:"),
-              div(
-                class = "d-flex gap-2",
-                actionButton(
-                  "tab_btn_load_demo",
-                  "Load Example Cohort (GUSTO-I)",
-                  icon = icon("table"),
-                  class = "btn btn-outline-secondary btn-sm shadow-none flex-grow-1"
-                )
-              ),
-              tags$p(class = "text-muted small mt-2 mb-0",
+                     "Upload your validation data (CSV, TSV, or RDS, max. 50 MB) or load the example cohort (GUSTO-I) using ", tags$strong("Step 1: Select Data"), " in the sidebar."),
+              tags$p(class = "text-muted small mb-0",
                      "The validation cohort should include observed binary outcomes (0/1) and estimated risks (0 to 1).")
             ),
             # Right: Column selection and live validation
@@ -961,7 +952,7 @@ server <- function(input, output, session) {
         df <- df[sample(nrow(df), 2000), ]
       }
       loaded_data(df)
-      data_source_name("Example validation dataset (N = 2,000)")
+      data_source_name("GUSTO-I")
     } else if (file.exists(full_path)) {
       df <- read.csv(full_path, stringsAsFactors = FALSE)
       if (nrow(df) > 2000) {
@@ -969,7 +960,7 @@ server <- function(input, output, session) {
         df <- df[sample(nrow(df), 2000), ]
       }
       loaded_data(df)
-      data_source_name("Example validation dataset (subsample N = 2,000)")
+      data_source_name("GUSTO-I (subsample)")
     } else {
       set.seed(42)
       n_sim <- 500
@@ -984,7 +975,6 @@ server <- function(input, output, session) {
   
   # Load example dataset from sidebar or from first tab
   observeEvent(input$btn_load_demo, { load_demo_data() })
-  observeEvent(input$tab_btn_load_demo, { load_demo_data() })
   
   # Initialize with demo dataset on launch
   observe({
@@ -1026,11 +1016,11 @@ server <- function(input, output, session) {
     cols <- names(df)
     
     # Auto-detect outcome
-    outcome_guess <- find_col_match(cols, c("outcome", "y", "status", "event", "target", "label", "class"))
+    outcome_guess <- find_col_match(cols, c("outcome", "y", "event", "target", "observed", "status"))
     if (is.null(outcome_guess)) outcome_guess <- cols[1]
     
     # Auto-detect predicted risk
-    prob_guess <- find_col_match(cols, c("predicted_prob", "prob", "risk", "p", "prediction", "pred", "score"))
+    prob_guess <- find_col_match(cols, c("predicted_prob", "p", "risk", "prediction", "predicted_risk", "probability", "predicted_probability"))
     if (is.null(prob_guess)) {
       remaining <- setdiff(cols, outcome_guess)
       prob_guess <- if (length(remaining) > 0) remaining[1] else cols[1]
@@ -1098,7 +1088,7 @@ server <- function(input, output, session) {
   output$upload_status <- renderUI({
     df <- loaded_data()
     if (is.null(df)) {
-      tags$div(class = "badge bg-warning text-dark w-100 p-2", "No dataset loaded. Upload a CSV or load demo data.")
+      tags$div(class = "badge bg-warning text-dark w-100 p-2", "No dataset loaded. Upload a CSV/RDS or load demo data.")
     } else {
       tags$div(
         class = "badge bg-success-subtle text-success border border-success-subtle w-100 p-2 text-start",
@@ -1132,19 +1122,14 @@ server <- function(input, output, session) {
     
     # Validate outcome binary
     unique_y <- sort(unique(raw_y))
+    # Outcome must be coded 0/1, as in the manuscript and notebook
     shiny::validate(
       shiny::need(
-        length(unique_y) == 2,
-        paste0("Outcome column must be binary (have exactly 2 unique levels). Found: ", paste(unique_y, collapse = ", "))
+        all(unique_y %in% c(0, 1)) && length(unique_y) == 2,
+        paste0("Outcome must be coded 0/1 with both classes present. Found: ", paste(unique_y, collapse = ", "))
       )
     )
-    
-    # Coerce to 0 / 1
-    if (!all(unique_y %in% c(0, 1))) {
-      y <- as.numeric(factor(raw_y)) - 1
-    } else {
-      y <- as.numeric(raw_y)
-    }
+    y <- as.numeric(raw_y)
     
     # Validate and bound probabilities
     p_num <- suppressWarnings(as.numeric(raw_p))

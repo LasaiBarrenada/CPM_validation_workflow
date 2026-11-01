@@ -1,17 +1,22 @@
-# Parity test: R vs Python tabs of notebook_validation.qmd on the fixed 2,000-row sample.
+# Parity test: R vs Python tabs of notebook_validation.qmd on the fixed
+# 2,000-row sample.
 # Usage (from the project root): Rscript tests/parity_check.R
 # Renders in a temporary copy so project outputs are not overwritten.
-# Exit status is non-zero if any deterministic metric differs by more than `tol`.
+# Exits non-zero if any deterministic metric differs by more than `tol`.
 
 tol <- 1e-6
 sample_file <- file.path("process_data", "validation_sample_2000.csv")
 stopifnot(file.exists(sample_file), file.exists("notebook_validation.qmd"))
 
-# Locally, render in a temporary copy so project outputs are kept. In CI the job
-# workspace is disposable and must use the restored renv project, so render in place.
+# Locally, render in a temporary copy so project outputs are kept. In CI the
+# workspace is disposable and must use the restored renv project, so render
+# in place.
 if (!nzchar(Sys.getenv("CI"))) {
   work_dir <- file.path(tempdir(), "parity")
-  dir.create(file.path(work_dir, "process_data"), recursive = TRUE, showWarnings = FALSE)
+  dir.create(
+    file.path(work_dir, "process_data"),
+    recursive = TRUE, showWarnings = FALSE
+  )
   file.copy("notebook_validation.qmd", work_dir, overwrite = TRUE)
   file.copy(sample_file, file.path(work_dir, sample_file), overwrite = TRUE)
   old_wd <- setwd(work_dir)
@@ -42,7 +47,11 @@ compare <- function(file, key, value_cols) {
     data.frame(
       file = file,
       column = col,
-      max_abs_diff = if (all(is.na(diff))) NA_real_ else max(diff, na.rm = TRUE),
+      max_abs_diff = if (all(is.na(diff))) {
+        NA_real_
+      } else {
+        max(diff, na.rm = TRUE)
+      },
       stringsAsFactors = FALSE
     )
   }))
@@ -52,22 +61,30 @@ cohort <- read_pair("cohort_summary.csv")
 stopifnot(cohort$r$sample_size == 2000, cohort$py$sample_size == 2000)
 stopifnot(cohort$r$events == cohort$py$events)
 
+ci_cols <- c("estimate", "lower_95", "upper_95")
 results <- rbind(
-  compare("discrimination_results.csv", "measure", c("estimate", "lower_95", "upper_95")),
-  compare("calibration_results.csv", "measure", c("estimate", "lower_95", "upper_95")),
-  compare("decision_curve_results.csv", "threshold", c("model", "treat_none", "treat_all")),
-  compare("performance_results.csv", c("category", "measure"), c("estimate", "lower_95", "upper_95"))
+  compare("discrimination_results.csv", "measure", ci_cols),
+  compare("calibration_results.csv", "measure", ci_cols),
+  compare(
+    "decision_curve_results.csv", "threshold",
+    c("model", "treat_none", "treat_all")
+  ),
+  compare("performance_results.csv", c("category", "measure"), ci_cols)
 )
 results$pass <- is.na(results$max_abs_diff) | results$max_abs_diff <= tol
 print(results, row.names = FALSE)
 
-# Informational only: R uses pmvalsampsize (simulation), Python a closed-form approximation.
+# Informational only: R uses pmvalsampsize (simulation), Python a closed-form
+# approximation.
 message(
   "Required N (informational): R = ", cohort$r$required_sample_size,
   ", Python = ", cohort$py$required_sample_size
 )
 
 if (!all(results$pass)) {
-  stop("Parity check FAILED for ", sum(!results$pass), " metric(s); tolerance = ", tol)
+  stop(
+    "Parity check FAILED for ", sum(!results$pass),
+    " metric(s); tolerance = ", tol
+  )
 }
-message("Parity check passed: R and Python agree within ", tol, " on N = 2,000.")
+message("Parity check passed: R and Python agree within ", tol, " (N = 2,000).")

@@ -9,7 +9,7 @@
 
 This repository provides an open-source, end-to-end reproducible workflow, standalone validation notebook (R & Python), and interactive web suite for externally validating binary clinical prediction models.
 
-The methodology follows international reporting and evaluation standards from [TRIPOD+AI](https://doi.org/10.1136/bmj-2023-078378), [PROBAST+AI](https://doi.org/10.1136/bmj-2024-082505), and [Van Calster et al. (*Lancet Digit Health* 2025)](https://doi.org/10.1016/j.landig.2025.100916), structuring assessment around the four core validation pillars: **predicted risk distributions**, **discrimination (AUROC)**, **flexible calibration (restricted cubic splines & CITL/slope)**, and **clinical utility (Decision Curve Analysis)**. To facilitate computational reproducibility when clinical data cannot be shared publicly, the workflow demonstrates privacy-preserving surrogate generation using `synthpop`.
+The methodology follows international reporting and evaluation standards from [TRIPOD+AI](https://doi.org/10.1136/bmj-2023-078378), [PROBAST+AI](https://doi.org/10.1136/bmj-2024-082505), and [Van Calster et al. (*Lancet Digit Health* 2025)](https://doi.org/10.1016/j.landig.2025.100916), structuring assessment around the four core validation pillars: **predicted risk distributions**, **discrimination (AUROC)**, **flexible calibration (restricted cubic splines & CITL/slope)**, and **clinical utility (Decision Curve Analysis)**. To facilitate computational reproducibility when clinical data cannot be shared publicly, the workflow demonstrates illustrative synthetic-data generation using `synthpop` (not a privacy guarantee).
 
 ---
 
@@ -54,7 +54,7 @@ To validate a custom clinical prediction model within your own computational env
 
 ### Data Requirements
 
-Your validation dataset should be an analysis-ready CSV or RDS file containing **one row per participant** and at least two core columns:
+Your validation dataset should be an analysis-ready CSV, TSV or RDS (data frame) file containing **one row per participant** and at least two core columns:
 
 ```csv
 outcome,predicted_prob,age,sex
@@ -65,7 +65,7 @@ outcome,predicted_prob,age,sex
 
 1. **Observed Binary Outcome** (`0` = no event, `1` = event):
    - Accepted column names: `outcome`, `y`, `event`, `target`, `observed`, or `status`.
-2. **Predicted Probability** (continuous risk strictly between `0` and `1`):
+2. **Predicted Probability** (continuous risk between `0` and `1`; exact `0`/`1` are moved to [0.0001, 0.9999], values outside [0, 1] or outcomes not coded 0/1 stop the analysis in the manuscript, notebook and app):
    - Accepted column names: `predicted_prob`, `p`, `risk`, `prediction`, `predicted_risk`, `probability`, or `predicted_probability`.
 3. **Optional Predictors** (e.g. `age`, `sex`):
    - When additional clinical predictors are included in the CSV, the notebook automatically tabulates baseline patient characteristics by outcome status (TRIPOD+AI Item 20b).
@@ -82,14 +82,14 @@ All analytical decisions are configured in the Quarto `params:` block at the top
 | `threshold_min` | `0.01` | Minimum threshold probability for Decision Curve Analysis |
 | `threshold_max` | `0.99` | Maximum threshold probability for Decision Curve Analysis |
 | `threshold_step` | `0.01` | Step size across threshold probabilities |
-| `generate_synthetic_data`| `false` | When `true`, synthesizes a privacy-preserving companion copy using `synthpop` |
-| `synthetic_replicates` | `100` | Number of synthetic candidate cohorts generated to match observed metrics |
+| `generate_synthetic_data`| `false` | When `true`, generates an illustrative synthetic companion copy using `synthpop` (not a privacy guarantee; the manuscript sets it to `true`) |
+| `synthetic_replicates` | `10` | Number of synthetic candidate cohorts generated to match observed metrics (same as the manuscript) |
 | `synthetic_seed` | `20261016` | Random seed for synthetic data generation |
 | `run_python` | `true` | Set to `false` to skip Python code execution if Python is not configured |
 
 ### Synchronized R and Python Tabs
 
-The notebook features **linked R and Python tabs** (`group="language"`) across each validation step. Choosing R or Python in one tab switches the entire document. Both languages execute mathematically identical formulas and export matching outputs to `validation_reproducible/` and `validation_reproducible_python/`.
+The notebook features **linked R and Python tabs** (`group="language"`) across each validation step. Choosing R or Python in one tab switches the entire document. Both languages implement the same estimators and export matching outputs to `validation_reproducible/` and `validation_reproducible_python/`. Deterministic metrics (AUROC with DeLong CI, CITL, slope, O/E, net benefit) are checked for agreement by `tests/parity_check.R`; bootstrap intervals, calibration-curve smoothers and the required sample size differ by design, and synthetic data are R-only. The bootstrap seed (`20261029`) is stored in `analysis_seeds`.
 
 ### Execution Commands
 
@@ -188,7 +188,7 @@ The workflow operationalizes the evaluation hierarchy recommended by Van Calster
    - **Panel B (Clinical Utility / Decision Curve Analysis)**: Net Benefit curve of the prediction model plotted across clinical decision thresholds against default Treat All and Treat None strategies.
    - **Summary Table**: Bottom tier reporting primary summary metrics (AUROC with DeLong 95% CI and Net Benefit at the 10% decision threshold).
 2. **Unified Synthetic Evaluation Panel (`Figure 2` / `synthetic_panel.png`)**:
-   - Comprehensive 5-element panel comparing observed data against the privacy-preserving `synthpop` companion dataset (non-parametric CART + normrank synthesis) across calibration curves (Panels A & B), risk distributions (Panel C), smoothed decision curves (Panel D), and numerical performance comparisons (Panel E).
+   - Comprehensive 5-element panel comparing observed data against the illustrative `synthpop` companion dataset (non-parametric CART + normrank synthesis; not a privacy guarantee) across calibration curves (Panels A & B), risk distributions (Panel C), smoothed decision curves (Panel D), and numerical performance comparisons (Panel E).
 
 ---
 
