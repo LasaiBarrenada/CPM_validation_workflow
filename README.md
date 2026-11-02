@@ -25,11 +25,27 @@ Depending on your coding background and research goals, choose one of the three 
 
 ---
 
-## 📊 Visual Preview: Consolidated Validation Panel
+## 📁 Repository at a Glance
+
+| Component | File / Directory | Purpose |
+| :--- | :--- | :--- |
+| **Manuscript** | [`reproducible_workflow.qmd`](./reproducible_workflow.qmd) | Primary executable manuscript document (compiles to HTML & PDF) |
+| **Validation Notebook** | [`notebook_validation.qmd`](./notebook_validation.qmd) | Standalone validation report with synchronized R and Python tabs |
+| **Interactive Web Suite** | [`app.R`](./app.R) | Zero-code Shiny web application for interactive model validation |
+| **Master Reproduction** | [`run_all.R`](./run_all.R) | Canonical entry-point command regenerating all manuscript outputs |
+| **Validation Datasets** | [`process_data/`](./process_data/) | Preprocessed validation datasets & illustrative demo sample |
+| **Manuscript Bundle** | [`manuscript_reproducible/`](./manuscript_reproducible/) | Curated transparency bundle (clean data, 300 DPI figures, tables) |
+| **Notebook Bundles** | [`validation_reproducible/`](./validation_reproducible/) / `_python/` | Consolidated standalone validation output bundles (R and Python) |
+
+*(For the complete directory schema and file hierarchy, see [📁 Full Repository Structure](#-repository-structure) below.)*
+
+---
+
+## 📊 Visual Preview: Validation Panel
 
 The workflow automatically synthesizes key performance dimensions into a unified, publication-grade composite figure (`Figure 1` / `validation_panel.png`):
 
-![Consolidated Validation Panel](manuscript_reproducible/figures/validation_panel.png)
+![Validation Panel](manuscript_reproducible/figures/validation_panel.png)
 
 ---
 
@@ -44,7 +60,7 @@ For clinicians, epidemiologists, and researchers seeking an immediate, code-free
   - **Automatic Column Detection**: Recognizes common synonyms for outcome and predicted probability columns.
   - **Instant Exploration**: Pre-loaded with an illustrative demo cohort (`process_data/validation_sample_2000.csv`).
   - **Interactive Controls**: Toggle between LOESS and Restricted Cubic Splines (RCS), customize decision-curve threshold bounds, and apply dynamic coordinate zooming bounded by the 99th percentile of predicted risks.
-  - **One-Click Export Suite**: Download 300 DPI publication plots, consolidated HTML/CSV summary tables, or a complete `validation_reproducible.zip` bundle containing all raw assets and a standalone reproduction script.
+  - **One-Click Export Suite**: Download 300 DPI publication plots, HTML/CSV summary tables, or a complete `validation_reproducible.zip` bundle containing all raw assets and a standalone reproduction script.
 
 ---
 
@@ -95,7 +111,8 @@ The notebook features **linked R and Python tabs** (`group="language"`) across e
 
 - **Render from RStudio:** Open `notebook_validation.qmd` and click **Render**.
 - **One-line execution in R:**
-  ```r
+  **Environment: R Console / RStudio**
+  ```{r}
   quarto::quarto_render(
     "notebook_validation.qmd",
     execute_params = list(
@@ -105,7 +122,8 @@ The notebook features **linked R and Python tabs** (`group="language"`) across e
   )
   ```
 - **One-line execution in Python:**
-  ```python
+  **Environment: Python Script / Console**
+  ```{python}
   import subprocess
 
   subprocess.run([
@@ -114,8 +132,12 @@ The notebook features **linked R and Python tabs** (`group="language"`) across e
       "-P", "generate_synthetic_data:true"
   ], check=True)
   ```
+  > [!TIP]
+  > **Quarto Executable on Windows:** If Python throws `FileNotFoundError: [Errno 2] No such file or directory: 'quarto'`, ensure Quarto is in your system `PATH` (restart your terminal or IDE after installing Quarto), or specify the full binary path directly (e.g., `r"C:\Program Files\Quarto\bin\quarto.exe"` on Windows or `"/usr/local/bin/quarto"` on macOS/Linux).
+
 - **Command Line:**
-  ```bash
+  **Environment: Terminal (Bash / PowerShell / Command Prompt)**
+  ```{bash}
   quarto render notebook_validation.qmd --cache-refresh
   ```
 
@@ -135,12 +157,28 @@ To re-execute the entire primary manuscript ([`reproducible_workflow.qmd`](./rep
 
 2. **Restore Pinned R Dependencies**:
    Clone the repository and restore the exact locked environment:
-   ```r
+   **Environment: R Console / RStudio**
+   ```{r}
    renv::restore()
    ```
 
+   > [!TIP]
+   > **Troubleshooting `renv::restore()` on Windows or Different R Versions:**
+   > - **R Version Compatibility:** The lockfile was generated on R 4.5.2 (verified on R $\ge 4.3$). If you run an earlier R version (e.g., R 4.3.x or 4.4.x), precompiled binaries may not match the locked package versions, causing `renv` to compile packages from source.
+   > - **Missing Compiler on Windows (Rtools):** Compiling packages from source on Windows requires [Rtools](https://cran.r-project.org/bin/windows/Rtools/) matching your R version (e.g., Rtools43 for R 4.3, Rtools44 for R 4.4, Rtools45 for R 4.5).
+   > - **Non-Transactional Installs:** If `renv::restore()` fails during package unpacking or file locking on Windows, run:
+   >   ```r
+   >   options(renv.config.install.transactional = FALSE)
+   >   renv::restore(prompt = FALSE)
+   >   ```
+   > - **Direct Binary Fallback:** You can also install current compatible binaries directly into your environment:
+   >   ```r
+   >   install.packages(c("tidyverse", "pROC", "rms", "dcurves", "gt", "patchwork", "synthpop", "pmvalsampsize"))
+   >   ```
+
 3. **(Optional) Set Up Python Environment**:
-   ```bash
+   **Environment: Terminal (Bash / PowerShell / Command Prompt)**
+   ```{bash}
    python -m venv .venv
    # Windows
    .\.venv\Scripts\pip install -r requirements.txt
@@ -151,13 +189,14 @@ To re-execute the entire primary manuscript ([`reproducible_workflow.qmd`](./rep
 ### Execution
 
 Execute the canonical entry-point script:
-
-```bash
+**Environment: Terminal (Bash / PowerShell / Command Prompt)**
+```{bash}
 Rscript run_all.R
 ```
 
 *Tip for rapid developer iteration / smoke testing:* To test execution quickly without computing the full 38,642-patient dataset, pass the `--fast` flag to render a representative 1,000-observation subsample:
-```bash
+**Environment: Terminal (Bash / PowerShell / Command Prompt)**
+```{bash}
 Rscript run_all.R --fast
 ```
 
@@ -172,7 +211,7 @@ The workflow operationalizes the evaluation hierarchy recommended by Van Calster
 │                           4 VALIDATION PILLARS                              │
 ├───────────────────────┬────────────────────────┬────────────────────────────┤
 │ 1. Risk Distribution  │ 2. Discrimination      │ 3. Calibration             │
-│ - Mirrored Histograms │ - AUROC (DeLong 95% CI)│ - Calibration-in-the-large │
+│ - Histograms          │ - AUROC (DeLong 95% CI)│ - Calibration-in-the-large │
 │ - Violin Plots [0, 1] │ - Sensitivity & Spec.  │ - Calibration Slope        │
 │                       │   Classification Curves│ - Observed/Expected Ratio  │
 │                       │                        │ - Flexible RCS Spline Curve│
@@ -183,8 +222,8 @@ The workflow operationalizes the evaluation hierarchy recommended by Van Calster
 
 ### Composite Publication Figures
 
-1. **Consolidated Validation Panel (`Figure 1` / `validation_panel.png`, `validation_panel.pdf`)**:
-   - **Panel A (Flexible Calibration & Risk Distribution)**: A vertically aligned two-tier plot featuring restricted cubic splines (RCS, 4 knots) with a shaded 95% confidence ribbon on top and mirrored risk histograms (Events vs. Non-Events) on the bottom, sharing identical decimal x-axes dynamically scaled to the 99th percentile of predicted risks.
+1. **Validation Panel (`Figure 1` / `validation_panel.png`, `validation_panel.pdf`)**:
+   - **Panel A (Flexible Calibration & Risk Distribution)**: A vertically aligned two-tier plot featuring restricted cubic splines (RCS, 4 knots) with a shaded 95% confidence ribbon on top and risk histograms (Events vs. Non-Events) on the bottom, sharing identical decimal x-axes dynamically scaled to the 99th percentile of predicted risks.
    - **Panel B (Clinical Utility / Decision Curve Analysis)**: Net Benefit curve of the prediction model plotted across clinical decision thresholds against default Treat All and Treat None strategies.
    - **Summary Table**: Bottom tier reporting primary summary metrics (AUROC with DeLong 95% CI and Net Benefit at the 10% decision threshold).
 2. **Unified Synthetic Evaluation Panel (`Figure 2` / `synthetic_panel.png`)**:
@@ -210,10 +249,12 @@ The workflow operationalizes the evaluation hierarchy recommended by Van Calster
 ├── LICENSE                                        # GNU General Public License v3.0 (GPL-3.0)
 ├── README.md                                      # Documentation and user guide
 ├── STATUS.md                                      # Project development changelog and audit log
-├── manuscript_reproducible/                       # Public transparency bundle (data, figures, tables)
+├── manuscript_reproducible/                       # Primary manuscript transparency bundle
 │   ├── data/                                      # Processed validation predictions & synthetic dataset
 │   ├── figures/                                   # High-resolution (300 DPI) publication figures
 │   └── tables/                                    # Exported CSV and HTML validation tables
+├── validation_reproducible/                       # Standalone notebook R bundle (data, figures, tables)
+├── validation_reproducible_python/                # Standalone notebook Python bundle (matching outputs)
 ├── process_data/                                  # Preprocessed validation CSVs and demo datasets
 ├── renv.lock / .Rprofile                          # Locked R package environment
 └── requirements.txt                               # Pinned Python package dependencies
@@ -221,25 +262,30 @@ The workflow operationalizes the evaluation hierarchy recommended by Van Calster
 
 ---
 
-## 📦 Generated Artifacts
+## 📦 Generated Artifacts & Output Bundles
 
-Executing the workflow populates the following publication-ready files:
+The workflow organizes generated artifacts into self-contained, shareable reproducibility bundles:
 
-- **Statistical Tables** (`tables/` and `manuscript_reproducible/tables/`):
-  - `cohort_summary.csv` & `.html`: Sample size, event counts, observed incidence, and adequacy checks ($\ge 100$ events/non-events).
+- **Manuscript Reproduction Bundle (`manuscript_reproducible/`)**: Generated by `Rscript run_all.R` from the complete primary case study ($N = 38,642$).
+- **Standalone Notebook Bundles (`validation_reproducible/` & `validation_reproducible_python/`)**: Generated directly by `notebook_validation.qmd` for custom validation cohorts in R and Python respectively, keeping all outputs consolidated without cluttering the root workspace.
+
+### Core Generated Files (Synchronized Across R and Python Bundles)
+
+- **Statistical Tables** (`tables/` within each bundle):
+  - `cohort_summary.csv` & `.html`: Sample size, event counts, observed incidence, and sample size adequacy benchmarks via `pmvalsampsize` (Riley et al., 2021).
   - `discrimination_results.csv`: AUROC / c-statistic with DeLong 95% confidence intervals.
   - `calibration_results.csv` & `.html`: CITL (offset model), calibration slope, and O/E ratio with Poisson log CIs.
-  - `performance_results.csv` & `.html`: Consolidated primary validation measures.
+  - `performance_results.csv` & `.html`: Primary validation measures across discrimination, calibration, and net benefit.
+  - `validation_summary_table.csv`: Compact 2-metric summary table (AUROC + Net Benefit @ 10%) embedded in Figure 1.
   - `performance_results_extended.csv` & `.html`: Extended 21-measure performance table adhering to Van Calster et al. (2025) spanning discrimination, calibration (ICI, Emax, E90, ECI, ECE), overall performance (Brier score, scaled Brier / IPA, log loss, pseudo $R^2$), clinical utility, and paired descriptive classification metrics with analytical and bootstrap 95% CIs.
   - `decision_curve_results.csv`: Net Benefit across evaluated threshold probabilities.
-  - `synthetic_performance_comparison.csv` & `.html`: Metric fidelity comparison between observed and synthetic cohorts.
-- **Publication Figures** (`figures/` and `manuscript_reproducible/figures/`):
+  - `synthetic_performance_comparison.csv` & `.html`: Metric fidelity comparison between observed and synthetic cohorts (R workflow).
+- **Publication Figures** (`figures/` within each bundle):
   - `validation_panel.png` & `.pdf`: Primary composite validation figure (Figure 1).
-  - `synthetic_panel.png`: Unified 5-element synthetic comparison figure (Figure 2).
+  - `synthetic_panel.png`: Unified 5-element synthetic comparison figure (Figure 2, manuscript & R workflow).
   - `risk_distribution.png` & `risk_distribution_violin.png`: Risk distribution histograms and violin plots.
-  - `calibration.png`: Flexible restricted cubic spline calibration curve.
+  - `calibration.png` & `calibration2.png`: Flexible restricted cubic spline calibration curves.
   - `decision_curve.png`: Decision curve analysis plot.
-- **Python Verification**: Matching tables and figures generated in `tables/python/` and `figures/python/`.
 
 ---
 

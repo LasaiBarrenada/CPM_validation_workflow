@@ -75,6 +75,8 @@ The target journal is the Journal of Reproducible Statistics (https://jrepstat.f
 - Do not commit changes or revert unrelated user edits.
 - **NEVER run `git commit` or `git push`. Leave all staging, commits, and pushes to the human user.**
 
-## Updating the downloadable .qmd
+## Synchronization across deliverables (Manuscript, Notebook, App, and README)
 
-- Make sure to update the downloadable `notebook_validation.qmd` file when the `reproducible_workflow.qmd` file is updated. The downloadable notebook should be a clean version of the main analysis file, with all user-specific content removed and only the workflow structure preserved. Ready-to-use notebook files should be provided to users for their own analyses.
+- **Strict synchronization:** All changes done to the manuscript (`reproducible_workflow.qmd`) must be reflected in the same way in the standalone notebook (`notebook_validation.qmd`), the interactive Shiny application (`app.R`), and the README (`README.md`), and vice versa.
+- When updating features, figure labels, terminology, table structures, or methodological parameters, ensure identical consistency across all four deliverables.
+- Make sure to update the downloadable `notebook_validation.qmd` file whenever `reproducible_workflow.qmd` is updated. The downloadable notebook should be a clean version of the main analysis file, with all user-specific content removed and only the workflow structure preserved. Ready-to-use notebook files should be provided to users for their own analyses.

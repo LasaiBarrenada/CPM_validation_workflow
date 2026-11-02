@@ -130,28 +130,30 @@ render-notebook:
                   "process_data/intermediate_validation_results.csv", row.names = FALSE)'
     - quarto render notebook_validation.qmd --to html --cache-refresh -P run_python:true
     - test -s notebook_validation.html
-    - test -s tables/discrimination_results.csv
-    - test -s tables/calibration_results.csv
-    - test -s tables/decision_curve_results.csv
-    - test -s figures/calibration.png
-    - test -s figures/calibration2.png
-    - test -s figures/decision_curve.png
-    - test -s tables/python/discrimination_results.csv
-    - test -s tables/python/calibration_results.csv
-    - test -s tables/python/decision_curve_results.csv
-    - test -s figures/python/calibration.png
-    - test -s figures/python/calibration2.png
-    - test -s figures/python/decision_curve.png
     - test -s validation_reproducible/data/validation_predictions_used.csv
+    - test -s validation_reproducible/tables/cohort_summary.csv
+    - test -s validation_reproducible/tables/discrimination_results.csv
     - test -s validation_reproducible/tables/calibration_results.csv
+    - test -s validation_reproducible/tables/decision_curve_results.csv
+    - test -s validation_reproducible/tables/validation_summary_table.csv
+    - test -s validation_reproducible/figures/calibration.png
+    - test -s validation_reproducible/figures/calibration2.png
+    - test -s validation_reproducible/figures/decision_curve.png
+    - test -s validation_reproducible/figures/validation_panel.png
     - test -s validation_reproducible_python/data/validation_predictions_used.csv
+    - test -s validation_reproducible_python/tables/cohort_summary.csv
+    - test -s validation_reproducible_python/tables/discrimination_results.csv
     - test -s validation_reproducible_python/tables/calibration_results.csv
+    - test -s validation_reproducible_python/tables/decision_curve_results.csv
+    - test -s validation_reproducible_python/tables/validation_summary_table.csv
+    - test -s validation_reproducible_python/figures/calibration.png
+    - test -s validation_reproducible_python/figures/calibration2.png
+    - test -s validation_reproducible_python/figures/decision_curve.png
+    - test -s validation_reproducible_python/figures/validation_panel.png
   artifacts:
     when: always
     expire_in: 1 week
     paths:
       - notebook_validation.html
-      - tables/
-      - figures/
       - validation_reproducible/
       - validation_reproducible_python/

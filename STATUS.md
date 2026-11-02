@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-11-01
+Last updated: 2026-11-02
 
 ## Current state
 
@@ -35,6 +35,14 @@ Last updated: 2026-11-01
 
 ## Done
 
+- **2026-11-02 – Portability, Parity, and Output Bundle Consolidation (Items 1B, 2B, 3B, 4A, 5B, 6B):**
+  - **1B (Repository Orientation in README):** Added a concise "Repository at a Glance" orientation table directly after "Choose Your Workflow" mapping key files and directories to their purpose, while retaining the full hierarchical schema in Section 5.
+  - **2B (`renv::restore()` Troubleshooting):** Documented comprehensive recovery steps for `renv::restore()` in `README.md`, including R version mismatch handling (lockfile generated on R 4.5.2 vs R 4.3/4.4), Rtools requirements on Windows, non-transactional install settings (`options(renv.config.install.transactional = FALSE)`), and direct binary package installation fallbacks.
+  - **3B (Code Block Environment Labeling):** Added explicit execution environment labels across all code blocks in `README.md` (`R Console / RStudio`, `Python Script / Console`, and `Terminal (Bash / PowerShell / Command Prompt)`) to prevent user confusion between shell and interactive console commands.
+  - **4A (Summary Table Parity):** Added matching `validation_summary_table.csv` export (AUROC + Net Benefit @ 10%) to the Python tab in `notebook_validation.qmd` and app zip bundle in `app.R`, achieving 1:1 file parity with R and the primary manuscript. Added automated parity assertion in `tests/parity_check.R`.
+  - **5B (Direct Output Bundle Consolidation):** Refactored `notebook_validation.qmd` (R and Python tabs) to write output assets (`data/`, `figures/`, `tables/`) directly into their respective reproducibility bundles (`validation_reproducible/` and `validation_reproducible_python/`). This eliminates intermediate file copying, avoids overwriting root `figures/` and `tables/` used by the manuscript, and simplifies the export bundle code chunks. Updated CI checks in `.gitlab-ci.yml` accordingly.
+  - **6B (Quarto Path Guidance for Python):** Added actionable troubleshooting tips in `README.md` and `notebook_validation.qmd` on handling `FileNotFoundError` for `quarto.exe` in Python (`subprocess.run`), explaining system PATH configuration and providing explicit binary path fallbacks.
+
 - **2026-11-01 – Formal Sample Size Integration via `pmvalsampsize` & Interactive Precision Planning:**
   - Replaced the arbitrary 100 events / 100 non-events rule of thumb across the entire workflow with formal sample size calculations using the `pmvalsampsize` package (Riley et al., 2021/2024; Archer et al., 2020).
   - All sample size requirements and event counts are rounded up to the nearest integer (`as.integer(ceiling(...))`).
@@ -51,7 +59,7 @@ Last updated: 2026-11-01
 
 - **2026-10-31 – User-Centric README Redesign & Documentation Alignment:**
   - Added an upfront "Choose Your Workflow" triage table directing users cleanly to the Zero-Code Shiny App, Low-Code Standalone Notebook (`notebook_validation.qmd`), or Full Reproduction pipeline (`run_all.R`).
-  - Embedded a visual preview of the consolidated validation panel (`manuscript_reproducible/figures/validation_panel.png`).
+  - Embedded a visual preview of the validation panel (`manuscript_reproducible/figures/validation_panel.png`).
   - Fixed `renv` guidance by replacing `renv::init()`/`renv::snapshot()` with `renv::restore()` to protect the locked environment for external clone users.
   - Corrected badge URLs (clean vanity Posit Cloud link) and aligned license badge.
   - Added a concrete 3-row CSV snippet illustrating accepted column aliases.

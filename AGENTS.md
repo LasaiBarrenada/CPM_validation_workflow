@@ -27,3 +27,9 @@
      - `git branch`
      - `git grep`
 
+## Synchronization Across Deliverables (Manuscript, Notebook, App, and README)
+
+> [!IMPORTANT]
+> **All changes done to the manuscript (`reproducible_workflow.qmd`) must be reflected in the same way in the notebook (`notebook_validation.qmd`), the app (`app.R`), and the README (`README.md`), and vice versa.**
+> Whenever any feature, figure label, wording/terminology, table format, or methodological parameter is updated in one deliverable, the identical change must be applied across all other deliverables to keep them perfectly synchronized.
+

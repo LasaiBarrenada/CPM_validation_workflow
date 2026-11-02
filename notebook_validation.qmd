@@ -55,7 +55,7 @@ execute:
 
 ## Introduction
 
-This document is a ready-to-use notebook for externally validating a clinical prediction model with a binary outcome. After you provide observed outcomes and model-predicted probabilities, it checks the input data and summarizes the cohort and sample-size precision; generates predicted-risk distributions by outcome and AUROC with a 95% confidence interval; assesses calibration with a flexible plot and calibration-in-the-large, slope, and observed-to-expected ratio estimates with 95% confidence intervals; and evaluates clinical utility by comparing the model with treat-all and treat-none strategies across the selected decision thresholds. The consolidated validation panel, tables, figures, and reproducibility bundle summarize and preserve the results.
+This document is a ready-to-use notebook for externally validating a clinical prediction model with a binary outcome. After you provide observed outcomes and model-predicted probabilities, it checks the input data and summarizes the cohort and sample-size precision; generates predicted-risk distributions by outcome and AUROC with a 95% confidence interval; assesses calibration with a flexible plot and calibration-in-the-large, slope, and observed-to-expected ratio estimates with 95% confidence intervals; and evaluates clinical utility by comparing the model with treat-all and treat-none strategies across the selected decision thresholds. The validation panel, tables, figures, and reproducibility bundle summarize and preserve the results.
 
 ### New to Quarto or RStudio? Read this first
 
@@ -82,7 +82,7 @@ This document is a ready-to-use notebook for externally validating a clinical pr
 ::: {.callout-important title="What this template does vs. what you must do yourself (TRIPOD+AI compliance)"}
 To adhere to the international **TRIPOD+AI** reporting guideline for external validation studies, please note the division of labour between this template and the investigator:
 
-- **Automated by this template:** Data format verification; formal sample size calculation and precision adequacy check via pmvalsampsize (Riley et al., 2021/2024); baseline predictor summary table (when predictor columns are included in the CSV); risk distribution plots by outcome; AUROC discrimination; calibration-in-the-large, calibration slope, O/E ratio, and flexible calibration curves; Decision Curve Analysis; a consolidated validation panel figure with summary metrics (@fig-validation-panel); an extended performance measures table across discrimination, calibration, overall performance, clinical utility, and classification <!-- and Value of Information (VOI) --> with 95% confidence intervals (@tbl-performance-measures-extended in the Appendix); and optional illustrative synthetic data (not a privacy guarantee) (`generate_synthetic_data: true`).
+- **Automated by this template:** Data format verification; formal sample size calculation and precision adequacy check via pmvalsampsize (Riley et al., 2021/2024); baseline predictor summary table (when predictor columns are included in the CSV); risk distribution plots by outcome; AUROC discrimination; calibration-in-the-large, calibration slope, O/E ratio, and flexible calibration curves; Decision Curve Analysis; a validation panel figure with summary metrics (@fig-validation-panel); an extended performance measures table across discrimination, calibration, overall performance, clinical utility, and classification <!-- and Value of Information (VOI) --> with 95% confidence intervals (@tbl-performance-measures-extended in the Appendix); and optional illustrative synthetic data (not a privacy guarantee) (`generate_synthetic_data: true`).
 - **Must be done by the investigator outside this template:**
   1.  *Missing data (TRIPOD+AI Item 11):* This template expects complete pairs of observed outcomes and predicted probabilities. If your raw clinical cohort has missing predictor values, report the extent of missingness and perform multiple imputation *before* calculating the predicted probabilities.
   2.  *Comparison with the development cohort (TRIPOD+AI Items 16, 20b & 20c):* Compare the eligibility criteria, clinical setting, predictor distributions (@tbl-predictors), and event rate of your validation cohort against those reported in the original model development paper.
@@ -92,7 +92,7 @@ To adhere to the international **TRIPOD+AI** reporting guideline for external va
 
 ::: {.callout-note collapse="true" title="Technical details for Python users, package management (renv), and command-line rendering"}
 - **Code translation & community improvements:** The code was generated in R and translated using generative AI under supervision to Python. We welcome improvements into the Python and R code.
-- **Dual R and Python tabs:** Every analysis step is shown in two tabs, **R** and **Python**; clicking a language in one tab switches all tabs in the document. R writes its outputs to `figures/`, `tables/`, `process_data/`, and `validation_reproducible/`; Python writes them to the `python/` subfolders and `validation_reproducible_python/`.
+- **Dual R and Python tabs:** Every analysis step is shown in two tabs, **R** and **Python**; clicking a language in one tab switches all tabs in the document. R writes its outputs directly to `validation_reproducible/` (with `data/`, `figures/`, and `tables/` subfolders); Python writes matching outputs directly to `validation_reproducible_python/`.
 - **Skipping or enabling Python:** If you only use R and do not have Python installed, set `run_python: false` in the YAML header at the top of this file. To run the Python tabs as well, install Python 3 and create a virtual environment named `.venv/` in the project folder (`python -m venv .venv`, then `.venv/Scripts/pip install -r requirements.txt` on Windows or `.venv/bin/pip install -r requirements.txt` on macOS/Linux). The R package `reticulate` automatically detects `.venv/`.
 - **Reproducible R package versions (`renv`):** If a `renv.lock` file is present in the project folder, the first R chunk automatically runs `renv::restore(prompt = FALSE)` so that exact package versions are installed and loaded.
 - **Command-line rendering:** Advanced users can render from a terminal using `quarto render notebook_validation.qmd --cache-refresh` (or override parameters via `-P data_path:process_data/my_data.csv`).
@@ -143,6 +143,8 @@ print("Results (Python):", Path("validation_reproducible_python").resolve())
 ```
 
 The Python snippet opens the same file chooser window (using `tkinter`) and calls Quarto to build the report.
+
+*Note on Quarto executable on Windows:* If Python raises `FileNotFoundError: [Errno 2] No such file or directory: 'quarto'`, ensure Quarto is included in your system `PATH` (restart your IDE/terminal after installing), or specify the full path directly (e.g., `r"C:\Program Files\Quarto\bin\quarto.exe"` on Windows or `"/usr/local/bin/quarto"` on macOS/Linux).
 :::
 
 ::: callout-tip
@@ -194,13 +196,15 @@ if (isTRUE(params$run_python)) {
   }
 }
 
-# Create working directories
-figures_dir <- "figures"
-tables_dir <- "tables"
-process_data_dir <- "process_data"
+# Create working directories (consolidated directly into validation_reproducible bundle)
+bundle_dir <- "validation_reproducible"
+figures_dir <- file.path(bundle_dir, "figures")
+tables_dir <- file.path(bundle_dir, "tables")
+data_dir <- file.path(bundle_dir, "data")
+process_data_dir <- data_dir
 dir.create(figures_dir, showWarnings = FALSE, recursive = TRUE)
 dir.create(tables_dir, showWarnings = FALSE, recursive = TRUE)
-dir.create(process_data_dir, showWarnings = FALSE, recursive = TRUE)
+dir.create(data_dir, showWarnings = FALSE, recursive = TRUE)
 
 # Helper function to format result tables with gt
 format_results_table <- function(
@@ -388,11 +392,13 @@ from matplotlib.ticker import FuncFormatter, PercentFormatter
 from scipy import stats
 from scipy.special import expit, logit
 
-# Create working directories (Python results go to `python/` subfolders)
-figures_dir = Path("figures") / "python"
-tables_dir = Path("tables") / "python"
-process_data_dir = Path("process_data") / "python"
-for directory in (figures_dir, tables_dir, process_data_dir):
+# Create working directories (consolidated directly into validation_reproducible_python bundle)
+bundle_dir = Path("validation_reproducible_python")
+figures_dir = bundle_dir / "figures"
+tables_dir = bundle_dir / "tables"
+data_dir = bundle_dir / "data"
+process_data_dir = data_dir
+for directory in (figures_dir, tables_dir, data_dir):
     directory.mkdir(parents=True, exist_ok=True)
 
 # Helper function to format result tables as HTML (saved and printed)
@@ -857,12 +863,12 @@ else:
 
 ```{r}
 #| label: fig-risk-distribution
-#| fig-cap: "Mirrored estimated-risk count histogram on a shared axis scaled to each outcome's maximum count, with outcome 0 above and outcome 1 below."
+#| fig-cap: "Estimated-risk count histogram on a shared axis scaled to each outcome's maximum count, with outcome 0 above and outcome 1 below."
 #| fig-alt: "A count histogram on one shared axis, with outcome 0 bars extending upward and outcome 1 bars extending downward; violin plots show individual participant values."
 #| fig-show: hold
 #| layout-ncol: 2
 #| fig-subcap:
-#|   - "Mirrored estimated-risk count histogram by observed outcome"
+#|   - "Histograms by observed outcome"
 #|   - "Estimated-risk violin plot"
 
 risk_distribution_data <- validation_data |>
@@ -993,13 +999,13 @@ print(risk_violin_plot)
 
 ```{python}
 #| label: fig-risk-distribution-py
-#| fig-cap: "Mirrored estimated-risk count histogram on a shared axis scaled to each outcome's maximum count, with outcome 0 above and outcome 1 below."
+#| fig-cap: "Estimated-risk count histogram on a shared axis scaled to each outcome's maximum count, with outcome 0 above and outcome 1 below."
 #| fig-alt: "A count histogram on one shared axis, with outcome 0 bars extending upward and outcome 1 bars extending downward; violin plots show individual participant values."
 #| code-summary: "Show estimated-risk distribution code"
 #| fig-show: hold
 #| layout-ncol: 2
 #| fig-subcap:
-#|   - "Mirrored estimated-risk count histogram by observed outcome"
+#|   - "Histograms by observed outcome"
 #|   - "Estimated-risk violin plot"
 #| eval: !expr params$run_python
 #| cache: false
@@ -1636,7 +1642,7 @@ plot_decision_curve()
 
 ## Summary of key performance measures
 
-To provide an integrated visual and numerical assessment of external performance, @fig-validation-panel synthesizes the core graphical evaluations—flexible calibration curve with mirrored distribution of estimated risks across outcomes (panel A) and decision curve analysis (panel B)—alongside key quantitative summary metrics (AUROC with 95% CI and Net Benefit at the 10% decision threshold in the summary table below). Full quantitative estimates with analytical and bootstrap confidence intervals across all primary and secondary evaluation domains are detailed in @tbl-performance-measures-extended in the Appendix.
+To provide an integrated visual and numerical assessment of external performance, @fig-validation-panel synthesizes the core graphical evaluations—flexible calibration curve with histograms of estimated risks across outcomes (panel A) and decision curve analysis (panel B)—alongside key quantitative summary metrics (AUROC with 95% CI and Net Benefit at the 10% decision threshold in the summary table below). Full quantitative estimates with analytical and bootstrap confidence intervals across all primary and secondary evaluation domains are detailed in @tbl-performance-measures-extended in the Appendix.
 
 ::::: {.panel-tabset group="language"}
 ### R
@@ -1774,7 +1780,7 @@ panel_a_top <- ggplot(curve_data_panel, aes(x = x)) +
     plot.margin = margin(t = 3, r = 6, b = 1, l = 4)
   )
 
-# Panel A (Bottom tier): Mirrored estimated-risk distribution histogram
+# Panel A (Bottom tier): Estimated-risk distribution histogram
 hist_panel_data <- risk_histogram_data |>
   filter(bin_midpoint <= max_val_panel)
 
@@ -1955,7 +1961,7 @@ ggsave(
 grid::grid.draw(validation_panel)
 ```
 
-Consolidated external validation panel integrating (A) flexible calibration curve with 95% confidence interval and mirrored distribution of estimated risks by observed outcome, (B) decision curve analysis across decision thresholds, and key performance metrics summary table (below).
+Validation panel integrating (A) flexible calibration curve with 95% confidence interval and histograms of estimated risks by observed outcome, (B) decision curve analysis across decision thresholds, and key performance metrics summary table (below).
 :::
 
 Full quantitative estimates with analytical and bootstrap confidence intervals across all primary and secondary evaluation domains are detailed in @tbl-performance-measures-extended in the Appendix.
@@ -1988,6 +1994,26 @@ performance_results = pd.concat(
 )
 performance_results.to_csv(
     tables_dir / "performance_results.csv", index=False
+)
+
+# Export validation summary table to CSV (matches R validation_summary_table.csv)
+nb_10_match = decision_curve.loc[
+    np.isclose(decision_curve["threshold"], 0.10, atol=1e-3), "model"
+]
+nb_10_val = nb_10_match.values[0] if not nb_10_match.empty else float("nan")
+
+tbl_validation_summary = pd.DataFrame(
+    {
+        "Validation Metric": [
+            "AUROC (c-statistic)",
+            "Net Benefit (at 10% threshold)",
+        ],
+        "Estimate": [f"{auroc:.2f}", f"{nb_10_val:.3f}"],
+        "95% CI": [f"[{auroc_lower:.2f}, {auroc_upper:.2f}]", "—"],
+    }
+)
+tbl_validation_summary.to_csv(
+    tables_dir / "validation_summary_table.csv", index=False
 )
 
 ci_labels = {
@@ -2102,7 +2128,7 @@ html_tbl = tbl_validation_summary.to_html(
 print(html_tbl)
 ```
 
-Consolidated external validation panel integrating (A) flexible calibration curve with 95% confidence interval and mirrored distribution of estimated risks by observed outcome, (B) decision curve analysis across decision thresholds, and key performance metrics summary table (below).
+Validation panel integrating (A) flexible calibration curve with 95% confidence interval and histograms of estimated risks by observed outcome, (B) decision curve analysis across decision thresholds, and key performance metrics summary table (below).
 :::
 :::::
 
@@ -2270,76 +2296,22 @@ The synthetic-data step uses the R package `synthpop`, which has no Python equiv
 
 ## Where the results are saved
 
-All results of this validation are collected in the folder `validation_reproducible/` (observed outcomes with estimated risks, and the figures and tables above) so that they can be shared and reviewed independently. The folder is rebuilt on every run, and its structure is shown below. Intermediate files are also written to `process_data/`, `tables/` and `figures/`. The Python tab builds the same structure in `validation_reproducible_python/` from the Python results in the `python/` subfolders (it has no synthetic data).
+All results of this validation are saved directly into `validation_reproducible/` for R (and `validation_reproducible_python/` for Python), keeping all observed outcomes with estimated risks, figures, and tables self-contained and ready to share or review independently. The folder structure is shown below (the Python workflow contains the matching outputs without synthetic data).
 
 ::: {.panel-tabset group="language"}
 ### R
 
 ```{r}
 #| label: validation-folder-tree
-#| code-summary: "Show code that builds and lists the validation_reproducible folder"
+#| code-summary: "Show code that lists the validation_reproducible folder"
 #| output: asis
 
 write.csv(
   validation_data[, c("outcome", "predicted_prob")] |>
     mutate(predicted_prob = round(predicted_prob, 4)),
-  file.path(process_data_dir, "validation_predictions_used.csv"),
+  file.path(data_dir, "validation_predictions_used.csv"),
   row.names = FALSE
 )
-
-bundle_dir <- "validation_reproducible"
-unlink(bundle_dir, recursive = TRUE)
-figure_files <- c(
-  "risk_distribution.png", "risk_distribution_violin.png",
-  "calibration.png", "calibration2.png", "decision_curve.png", "validation_panel.png"
-)
-table_files <- c(
-  "cohort_summary.csv", "cohort_summary.html",
-  "performance_results.csv", "performance_results.html", "performance_results_extended.csv", "performance_results_extended.html",
-  "discrimination_results.csv",
-  "calibration_results.csv",
-  "decision_curve_results.csv"
-)
-data_files <- c("validation_predictions_used.csv")
-if (isTRUE(params$generate_synthetic_data)) {
-  data_files <- c(data_files, "synthetic_validation_data.csv")
-  figure_files <- c(figure_files, "synthetic_distribution.png")
-  table_files <- c(
-    table_files,
-    "synthetic_performance_comparison.csv",
-    "synthetic_performance_comparison.html"
-  )
-}
-bundle_files <- c(
-  setNames(
-    file.path(process_data_dir, data_files),
-    file.path("data", data_files)
-  ),
-  setNames(
-    file.path(figures_dir, figure_files),
-    file.path("figures", figure_files)
-  ),
-  setNames(
-    file.path(tables_dir, table_files),
-    file.path("tables", table_files)
-  )
-)
-for (target in names(bundle_files)) {
-  src <- bundle_files[[target]]
-  if (!file.exists(src)) {
-    if (grepl("extended", src)) next
-    stop(paste("Required bundle file does not exist:", src))
-  }
-  dir.create(
-    file.path(bundle_dir, dirname(target)),
-    recursive = TRUE,
-    showWarnings = FALSE
-  )
-  copied <- file.copy(src, file.path(bundle_dir, target), overwrite = TRUE)
-  if (!copied) {
-    stop(paste("Failed to copy", src, "to", file.path(bundle_dir, target)))
-  }
-}
 
 tree_lines <- function(path, prefix = "") {
   entries <- list.files(path, full.names = TRUE)
@@ -2367,22 +2339,13 @@ cat(
 
 ```{python}
 #| label: validation-folder-tree-py
-#| code-summary: "Show code that builds and lists the validation_reproducible_python folder"
+#| code-summary: "Show code that lists the validation_reproducible_python folder"
 #| eval: !expr params$run_python
 #| cache: false
 
 validation_data[["outcome", "predicted_prob"]].round(
     {"predicted_prob": 4}
-).to_csv(process_data_dir / "validation_predictions_used.csv", index=False)
-
-bundle_dir = Path("validation_reproducible_python")
-shutil.rmtree(bundle_dir, ignore_errors=True)
-for folder, source in [
-    ("data", process_data_dir),
-    ("figures", figures_dir),
-    ("tables", tables_dir),
-]:
-    _ = shutil.copytree(source, bundle_dir / folder, dirs_exist_ok=True)
+).to_csv(data_dir / "validation_predictions_used.csv", index=False)
 
 def tree_lines(path, prefix=""):
     entries = sorted(
@@ -2653,10 +2616,6 @@ tbl_extended_gt <- gt(performance_results_extended, groupname_col = "category") 
     )
   )
 gt::gtsave(tbl_extended_gt, file.path(tables_dir, "performance_results_extended.html"))
-if (dir.exists(bundle_dir)) {
-  invisible(file.copy(file.path(tables_dir, "performance_results_extended.csv"), file.path(bundle_dir, "tables", "performance_results_extended.csv"), overwrite = TRUE))
-  invisible(file.copy(file.path(tables_dir, "performance_results_extended.html"), file.path(bundle_dir, "tables", "performance_results_extended.html"), overwrite = TRUE))
-}
 tbl_extended_gt
 ```
 
@@ -2872,9 +2831,6 @@ format_results_table(
     labels={"category": "Category", "measure": "Performance Measure", "estimate": "Estimate", "ci_95": "95% CI", "target_value": "Ideal Target"},
     caption="Extended performance measures across evaluation domains according to Van Calster et al. (2025)"
 )
-if bundle_dir.exists():
-    shutil.copy2(tables_dir / "performance_results_extended.csv", bundle_dir / "tables" / "performance_results_extended.csv")
-    shutil.copy2(tables_dir / "performance_results_extended.html", bundle_dir / "tables" / "performance_results_extended.html")
 ```
 :::
 

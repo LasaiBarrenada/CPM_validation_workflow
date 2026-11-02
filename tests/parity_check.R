@@ -33,8 +33,8 @@ if (status != 0) stop("Notebook render failed with status ", status)
 
 read_pair <- function(file) {
   list(
-    r = read.csv(file.path("tables", file)),
-    py = read.csv(file.path("tables", "python", file))
+    r = read.csv(file.path("validation_reproducible", "tables", file)),
+    py = read.csv(file.path("validation_reproducible_python", "tables", file))
   )
 }
 
@@ -73,6 +73,13 @@ results <- rbind(
 )
 results$pass <- is.na(results$max_abs_diff) | results$max_abs_diff <= tol
 print(results, row.names = FALSE)
+
+# Check summary table parity
+val_sum <- read_pair("validation_summary_table.csv")
+stopifnot(identical(names(val_sum$r), names(val_sum$py)))
+stopifnot(identical(val_sum$r[["Validation Metric"]], val_sum$py[["Validation Metric"]]))
+stopifnot(identical(val_sum$r$Estimate, val_sum$py$Estimate))
+stopifnot(identical(val_sum$r[["95% CI"]], val_sum$py[["95% CI"]]))
 
 # Informational only: R uses pmvalsampsize (simulation), Python a closed-form
 # approximation.

@@ -669,7 +669,7 @@ ui <- page_navbar(
         width = 280,
         open = "open",
         tags$h6(class = "fw-bold text-dark", "Table Exports"),
-        p(class = "text-muted small", "Download the consolidated performance results:"),
+        p(class = "text-muted small", "Download the performance results:"),
         downloadButton("dl_perf_csv", "Download CSV", class = "btn-outline-secondary btn-sm w-100 mb-2"),
         downloadButton("dl_perf_html", "Download HTML", class = "btn-outline-secondary btn-sm w-100 mb-3"),
         tags$hr(),
@@ -710,7 +710,7 @@ ui <- page_navbar(
       card(
         card_header(
           div(class = "d-flex justify-content-between align-items-center",
-              tags$span(class = "fw-semibold text-truncate", "Mirrored Risk Histogram"),
+              tags$span(class = "fw-semibold text-truncate", "Histograms"),
               div(class = "d-flex align-items-center gap-2",
                   actionButton("btn_code_hist", "Code", icon = icon("code"), class = "btn-sm btn-outline-secondary shadow-none"),
                   downloadButton("dl_plot_hist", "PNG", class = "btn-sm btn-outline-secondary plot-dl-btn")
@@ -720,7 +720,7 @@ ui <- page_navbar(
         card_body(
           plotOutput("plot_risk_histogram", height = "400px"),
           p(class = "text-muted small mt-2",
-            "Mirrored count histogram on a shared axis: outcome 0 (non-events) bars extend upward; outcome 1 (events) bars extend downward.")
+            "Count histogram on a shared axis: outcome 0 (non-events) bars extend upward; outcome 1 (events) bars extend downward.")
         )
       ),
       card(
@@ -880,7 +880,7 @@ ui <- page_navbar(
       card_header(tags$span(class = "fw-semibold text-truncate", "Export Reproducibility Bundle")),
       card_body(
         fillable = FALSE,
-        p("Download a complete ZIP package containing analysis-ready data, extended performance tables (CSV and HTML), publication-ready high-resolution figures in all formats (PNG, PDF, SVG, TIFF at 300 DPI), the consolidated Figure 1 validation panel, synthetic/observed comparison plots, and an R reproduction script."),
+        p("Download a complete ZIP package containing analysis-ready data, extended performance tables (CSV and HTML), publication-ready high-resolution figures in all formats (PNG, PDF, SVG, TIFF at 300 DPI), the Figure 1 validation panel, synthetic/observed comparison plots, and an R reproduction script."),
         div(
           class = "d-flex gap-2 flex-wrap mb-3",
           tags$span(class = "badge bg-secondary-subtle text-secondary border", icon("file-image"), " PNG (300 DPI)"),
@@ -897,7 +897,7 @@ ui <- page_navbar(
           class = "shadow-none border mb-3",
           card_header(
             div(class = "d-flex justify-content-between align-items-center",
-                tags$span(class = "fw-semibold text-truncate", "Figure 1: Consolidated External Validation Panel"),
+                tags$span(class = "fw-semibold text-truncate", "Figure 1: Validation Panel"),
                 downloadButton("dl_plot_val_panel", "PNG", class = "btn-sm btn-outline-secondary plot-dl-btn")
             )
           ),
@@ -910,12 +910,12 @@ ui <- page_navbar(
             class = "bg-light border-top text-muted small py-2 px-3",
             tags$p(
               class = "mb-0",
-              "Consolidated external validation figure integrating (A) flexible calibration curve with 95% CI stacked above the mirrored risk distribution by outcome, (B) decision curve analysis across clinical thresholds, and a summary table of AUROC and net benefit at the 10% threshold."
+              "Validation panel integrating (A) flexible calibration curve with 95% CI stacked above the histograms of risk distribution by outcome, (B) decision curve analysis across clinical thresholds, and a summary table of AUROC and net benefit at the 10% threshold."
             )
           )
         ),
         p(class = "text-muted small mb-3",
-          "Figures included across all 4 formats: Consolidated Figure 1 validation panel, synthetic/observed comparison plot, mirrored risk histogram, violin distribution, sensitivity & specificity curves, flexible calibration curve, and decision curves."),
+          "Figures included across all 4 formats: Figure 1 validation panel, synthetic/observed comparison plot, histograms, violin distribution, sensitivity & specificity curves, flexible calibration curve, and decision curves."),
         downloadButton("dl_bundle_zip", "Download validation_reproducible.zip (All Formats & Figures)", class = "btn-success btn-lg mb-0", icon = icon("file-zipper"))
       )
     )
@@ -1652,7 +1652,7 @@ server <- function(input, output, session) {
     paste0(round(res$oe_ratio, d), " [", round(res$oe_ci[1], d), ", ", round(res$oe_ci[2], d), "]")
   })
   
-  # Reactive dataframe of consolidated performance results (Van Calster et al., 2025 Table 3)
+  # Reactive dataframe of performance results (Van Calster et al., 2025 Table 3)
   perf_df <- reactive({
     data <- clean_data()
     req(data)
@@ -1954,7 +1954,7 @@ server <- function(input, output, session) {
     session$sendCustomMessage("update_plot_dl_labels", fmt)
   })
   
-  # Plot: Mirrored Risk Count Histogram
+  # Plot: Histograms (Risk Distribution)
   plot_risk_hist_reactive <- reactive({
     data <- clean_data()
     pri <- if (!is.null(input$col_primary)) input$col_primary else DEFAULT_PRIMARY
@@ -2484,7 +2484,7 @@ server <- function(input, output, session) {
     })
   })
   
-  # Reactive for Figure 1: Consolidated External Validation Panel (2 panels: A stacked calibration+risk distribution, B DCA)
+  # Reactive for Figure 1: Validation Panel (2 panels: A stacked calibration+risk distribution, B DCA)
   plot_validation_panel_reactive <- reactive({
     data <- clean_data()
     req(data)
@@ -2573,7 +2573,7 @@ server <- function(input, output, session) {
         plot.margin = margin(t = 3, r = 6, b = 1, l = 4)
       )
     
-    # Bottom tier: Mirrored risk distribution histogram
+    # Bottom tier: Risk distribution histogram
     binwidth_risk <- 0.05
     breaks_risk <- seq(0, 1 + binwidth_risk, by = binwidth_risk)
     v_data <- data |>
@@ -2747,7 +2747,7 @@ server <- function(input, output, session) {
     )
   })
   
-  # Preview Figure 1: Consolidated external validation panel
+  # Preview Figure 1: Validation panel
   output$plot_val_panel_preview <- renderPlot({
     panel <- plot_validation_panel_reactive()
     req(panel)
@@ -2996,6 +2996,24 @@ server <- function(input, output, session) {
       gt::gtsave(build_gt_table(), file.path(tables_dir, "performance_results.html"))
       write.csv(dca_full_df(), file.path(tables_dir, "decision_curve_results.csv"), row.names = FALSE)
       
+      # Validation summary table (AUROC + Net Benefit @ 10%)
+      roc_obj <- pROC::roc(data$outcome, data$predicted_prob, quiet = TRUE)
+      auroc <- as.numeric(pROC::auc(roc_obj))
+      auroc_ci <- as.numeric(pROC::ci.auc(roc_obj, method = "delong"))
+      dca_val <- dca_full_df()
+      nb_10_est <- NA_real_
+      if (!is.null(dca_val)) {
+        nb_row <- dca_val |> filter(round(threshold, 2) == 0.10)
+        if (nrow(nb_row) > 0) nb_10_est <- nb_row$model[1]
+      }
+      tbl_val_summary <- data.frame(
+        `Validation Metric` = c("AUROC (c-statistic)", "Net Benefit (at 10% threshold)"),
+        Estimate = c(sprintf("%.2f", auroc), if (!is.na(nb_10_est)) sprintf("%.3f", nb_10_est) else "—"),
+        `95% CI` = c(sprintf("[%.2f, %.2f]", auroc_ci[1], auroc_ci[3]), "—"),
+        check.names = FALSE
+      )
+      write.csv(tbl_val_summary, file.path(tables_dir, "validation_summary_table.csv"), row.names = FALSE)
+      
       # 3. Figures (All formats: PNG, PDF, SVG, TIFF)
       # Including:
       # - validation_panel (Figure 1 from the main paper)
@@ -3060,7 +3078,7 @@ server <- function(input, output, session) {
         "oe_ratio <- mean(df$outcome) / mean(df$predicted_prob)",
         "cat('O/E Ratio:', round(oe_ratio, 4), '\\n')",
         "",
-        "# 4. Consolidated Extended Performance Results",
+        "# 4. Extended Performance Results",
         "# Contains 21 metrics across Discrimination, Calibration, Overall Performance,",
         "# Clinical Utility, and Classification (Van Calster et al., 2025)",
         "# (Value of Information / VOI metrics commented out per configuration)",
@@ -3311,13 +3329,13 @@ plt.tight_layout()
 plt.show()
 '      )
     } else if (plot_id == "risk_hist") {
-      title <- "Mirrored Risk Histogram"
+      title <- "Histograms"
       r_code <- paste0(
 'library(ggplot2)
 library(dplyr)
 library(scales)
 
-# 1. Prepare mirrored histogram bins
+# 1. Prepare histogram bins
 # df <- read.csv("your_data.csv")
 hist_data <- df %>%
   mutate(
@@ -3337,7 +3355,7 @@ hist_data <- df %>%
 max_pos <- max(hist_data$count, 1)
 max_neg <- abs(min(hist_data$count, -1))
 
-# 2. Create mirrored count plot
+# 2. Create count plot
 p <- ggplot(hist_data, aes(bin_midpoint, count, fill = outcome_group, colour = outcome_group)) +
   geom_col(width = 0.05, alpha = 0.35, linewidth = 0.8) +
   geom_hline(yintercept = 0, colour = "grey25") +
@@ -3365,7 +3383,7 @@ print(p)
 import numpy as np
 import pandas as pd
 
-# 1. Prepare mirrored histogram bins
+# 1. Prepare histogram bins
 # df = pd.read_csv("your_data.csv")
 bins = np.linspace(0, 1, 21)  # 0.05 step
 p_nonevents = df[df["', y_col, '"] == 0]["', p_col, '"]
@@ -3376,7 +3394,7 @@ counts_ev, _ = np.histogram(p_events, bins=bins)
 bin_midpoints = (bins[:-1] + bins[1:]) / 2
 width = bins[1] - bins[0]
 
-# 2. Create mirrored count plot
+# 2. Create count plot
 fig, ax = plt.subplots(figsize=(8, 5))
 ax.bar(bin_midpoints, counts_non, width=width, color="', pri, '", alpha=0.35, edgecolor="', pri, '", label="No event")
 ax.bar(bin_midpoints, -counts_ev, width=width, color="', sec, '", alpha=0.35, edgecolor="', sec, '", label="Event")
