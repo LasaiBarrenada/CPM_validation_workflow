@@ -8,6 +8,10 @@ Last updated: 2026-11-01
 
 - Review fixes (2026-11-01): input validation now identical across manuscript, notebook (R and Python) and app (outcome must be 0/1; probabilities outside [0, 1] stop; exact 0/1 are bounded to [1e-4, 1-1e-4]; same column aliases); "equivalent/identical" claims replaced by what is verified (parity test) and what differs by design; privacy-preserving wording replaced by "illustrative, not a privacy guarantee"; notebook `synthetic_replicates` default 10 (as in manuscript); bootstrap seed 20261029 added to `analysis_seeds` and documented; README/manuscript text corrected (CSV vs RDS); typos fixed. Manuscript HTML and parity test re-run successfully; PDF not re-rendered.
 
+- Validation report overview (2026-11-01): completed the expected-output description in the manuscript and aligned the notebook overview, including input and sample-size checks, discrimination, calibration, clinical utility, and exported results.
+
+- Manuscript references (2026-11-01): corrected malformed/missing multi-citation syntax, replaced obsolete keys with existing binary-validation references, aligned the manuscript metadata with `2026XXXX_Repro.bib` (available to clean checkouts), and removed the requested package citation and entry.
+
 - App: the Data Exploration tab no longer has its own example-cohort button; it points users to Step 1 in the sidebar.
 
 - Parity test: `tests/parity_check.R` renders `notebook_validation.qmd` on `process_data/validation_sample_2000.csv` (in a temp copy) and asserts that the R and Python tabs agree within 1e-6 for AUROC + CI, CITL, slope, O/E, and decision-curve net benefit (observed max difference ~4e-14). Run by the new `parity-test` job in `.gitlab-ci.yml`. Not covered: Shiny app (logic lives inside `server()`), bootstrap/synthetic outputs, required-sample-size (informational only). Open: refactor app computations into shared functions so the app can be added.

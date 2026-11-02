@@ -55,7 +55,7 @@ execute:
 
 ## Introduction
 
-This document is a ready-to-use notebook for externally validating a clinical prediction model with a binary outcome. It automatically generates all recommended validation figures and tables—risk distribution plots, discrimination (AUROC / c-statistic), flexible calibration curves with summary metrics, and Decision Curve Analysis with 95% confidence intervals.
+This document is a ready-to-use notebook for externally validating a clinical prediction model with a binary outcome. After you provide observed outcomes and model-predicted probabilities, it checks the input data and summarizes the cohort and sample-size precision; generates predicted-risk distributions by outcome and AUROC with a 95% confidence interval; assesses calibration with a flexible plot and calibration-in-the-large, slope, and observed-to-expected ratio estimates with 95% confidence intervals; and evaluates clinical utility by comparing the model with treat-all and treat-none strategies across the selected decision thresholds. The consolidated validation panel, tables, figures, and reproducibility bundle summarize and preserve the results.
 
 ### New to Quarto or RStudio? Read this first
 

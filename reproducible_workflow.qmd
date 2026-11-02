@@ -53,7 +53,7 @@ params:
   sample_size_cstatistic: null
 lightbox: auto
 abstract: |
-  Before a prediction model can be safely used in clinical practice, it requires external validation. However, external validation is often neglected, and when performed, key performance measures are frequently missing. To facilitate rigorous and accessible evaluation, we present a reproducible workflow and methodological guide for validating binary clinical prediction models. The workflow can be used in three ways depending on the user's coding skills: (1) as an interactive Shiny web application, (2) as a standalone Quarto notebook (R and Python), and (3) as a version-controlled repository that allows contributions and extensions. The workflow accepts a dataset containing observed binary outcomes and model-predicted risks, performs automated input and sample size checks, and executes the four core validation pillars recommended in a recent overview: (1) visualization of estimated-risk distributions by outcome, (2) discrimination (AUROC), (3) flexible calibration, and (4) clinical utility (decision-curve analysis). The workflow exports consolidated summary tables and publication-ready figures. For settings where raw patient data cannot be shared due to privacy regulations, the workflow shows how an illustrative synthetic dataset can be generated with the synthpop R package to replicate key validation statistics. The workflow is illustrated using the GUSTO-I trial and is designed in accordance with the TRIPOD+AI reporting guideline for external validation of clinical prediction models.
+  Before a prediction model can be safely used in clinical practice, it requires external validation. However, external validation is often neglected, and when performed, key performance measures are frequently missing. To facilitate rigorous and accessible evaluation, we present a reproducible workflow and methodological guide for validating binary clinical prediction models. The workflow can be used in three ways depending on the user's preference: (1) as an interactive Shiny web application, (2) as a standalone Quarto notebook (R and Python), and (3) as a version-controlled repository that allows contributions and extensions. The workflow accepts a dataset containing observed binary outcomes and model-predicted risks, performs automated input and sample size checks, and executes the four core validation pillars recommended in a recent overview: (1) visualization of estimated-risk distributions by outcome, (2) discrimination (AUROC), (3) flexible calibration, and (4) clinical utility (decision-curve analysis). The workflow exports summary tables and publication-ready figures. For settings where raw patient data cannot be shared due to privacy regulations, the workflow can also generate an illustrative synthetic dataset with the synthpop R package to replicate key validation statistics. The workflow is illustrated using the GUSTO-I trial and is designed in accordance with the TRIPOD+AI reporting guideline for external validation of clinical prediction models.
 keywords:
   - clinical prediction models
   - external validation
@@ -118,7 +118,7 @@ To support applied researchers and clinicians, we present an automated, reproduc
 
 ### TRIPOD+AI alignment and scope of the workflow
 
-This workflow has been designed in accordance with the TRIPOD+AI reporting guideline for external validations [@collinsTRIPOD+AIStatementUpdated2024]. It specifically covers the reporting of analytical methods (item 12),  open science (item 18, partially) and model performance (item 23). Table @tbl-tripod-scope presents TRIPOD+AI items covered by the workflow with additional instructions for investigators to ensure complete reporting as well as items closely related to the workflow that are not automated and require investigator action. We want to highlight the importance of adequate reporting and recommend investigators to follow the TRIPOD+AI checklist fully and in detail.  
+This workflow has been designed in accordance with the TRIPOD+AI reporting guideline for external validations [@collinsTRIPOD+AIStatementUpdated2024]. It specifically covers the reporting of sample size considerations (items 10 and 21), analytical methods (item 12),  open science (item 18, partially) and model performance (item 23). Table @tbl-tripod-scope presents TRIPOD+AI items covered by the workflow with additional instructions for investigators to ensure complete reporting as well as items closely related to the workflow that are not automated and require investigator's action. We want to highlight the importance of adequate reporting and recommend investigators to follow the TRIPOD+AI checklist fully and in detail.  
 
 <!-- - **What the automated workflow covers:** -->
 
@@ -147,15 +147,15 @@ This workflow has been designed in accordance with the TRIPOD+AI reporting guide
 
 | TRIPOD+AI Item | Validation Requirement | Covered by Workflow? | Investigator Action Required |
 |:-----------------|:-----------------|:-----------------|:-----------------|
-| **Items 10 & 21** | Sample size, required event counts & number of participants/events analysed | **Yes (Automated)** | Automated formal sample size calculation via `pmvalsampsize` (Riley et al., 2021/2024); verifies whether cohort meets target precision for O/E ratio, calibration slope, and c-statistic. |
-| **Item 11** | Missing data handling | **No** | Report missingness per predictor and apply imputation *before* computing model predictions. |
+| **Items 10 & 21** | Sample size, required event counts & number of participants/events analysed | **Yes (Automated)** | Automated formal sample size calculation via `pmvalsampsize` [@rileyMinimumSampleSize2021a]; verifies whether dataset meets target precision for O/E ratio, calibration slope, and c-statistic. By default it uses the observed prevalence and c-statistic. |
+| **Item 11** | Missing data handling | **No** | Report missingness per predictor and apply imputation *before* computing model predictions. In case multiple imputation is used performance should be calculated per imputation and combine using Rubin's rules. |
 | **Items 12e & 23a (Metrics)** | Discrimination & calibration metrics with 95% CIs | **Yes (Automated)** | Interpret clinical implications of AUROC, CITL, calibration slope, and O/E ratio (@fig-validation-panel and @tbl-performance-measures-extended). |
 | **Items 12e & 23a (Utility)** | Clinical utility / Net Benefit | **Yes (Automated)** | Prespecify clinically meaningful decision thresholds for the target clinical intervention. |
 | **Items 16, 20b & 20c** | Participant characteristics & case-mix comparison | **Partial (Validation table)** | Include predictor columns in the CSV to auto-generate @tbl-predictors; manually compare case-mix and event rate against the development study. |
-| **Items 14 & 23a** | Subgroup & fairness analyses | **No** | Run the workflow separately on prespecified demographic/clinical subgroups to evaluate sociodemographic fairness. |
+| **Items 14 & 23a** | Subgroup & fairness analyses | **Yes (indirectly)** | Run the workflow separately on prespecified demographic/clinical subgroups to evaluate performance on that subgroup.  |
 | **Items 12e & 23a (Plots)** | Risk distributions, calibration plots & decision curves | **Yes (Automated)** | Inspect the consolidated validation panel (@fig-validation-panel). |
-| **Items 18c, 18e & 18f** | Protocol, data sharing (synthetic data), code sharing & DOIs | **Partial (Code & synthetic data)** | The workflow generates a reproducible suite to be shared with the research community. |
-| **TRIPOD-Cluster (Items 12d & 23b)** | Multicenter / clustered validation | **No** | Perform the validation by cluster and then combine the performance using adequate methods [@debrayFrameworkMetaanalysisPrediction2019; @wynantsRandomeffectsMetaanalysisClinical2018; barrenadaClusteredFlexibleCalibration2026 |
+| **Items 18c, 18e & 18f** | Protocol, data sharing (synthetic data), code sharing & DOIs | **Partial (Code & synthetic data)** | The workflow generates a reproducible suite to be shared with the published paper. |
+| **TRIPOD-Cluster (Items 12d & 23b)** | Multicenter / clustered validation | **No** | Perform the validation by cluster and then combine the performance using adequate methods [@debrayFrameworkMetaanalysisPrediction2019; @wynantsRandomeffectsMetaanalysisClinical2018; @barrenadaClusteredFlexibleCalibration2026]. |
 
 : Summary of TRIPOD+AI external validation requirements automated by the workflow versus those requiring separate investigator action {#tbl-tripod-scope}
 
@@ -170,9 +170,9 @@ The workflow is intentionally designed to minimize technical barriers.
 While full programmatic control is available via Quarto (including R and Python), users are not required to be advanced programmers.
 The workflow is distributed through three complementary access pathways:
 
-1.  *Interactive Web Application (Zero-Code):* An interactive CPM Validation Suite (Shiny application) allowing clinicians to drag-and-drop their validation dataset (CSV or RDS format), inspect all figures interactively, and download 300 DPI publication plots and summary tables without writing code. The app can be accessed at <https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud>. We do not collect any user data, and the app is hosted on a secure server but we recommend only uploading minimally necessary data (e.g., outcome and predicted probabilities).
-2.  *Standalone Quarto Notebook:* A clean, downloadable notebook ([`notebook_validation.qmd`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/notebook_validation.qmd)) that can be executed interactively with plain-language parameter options. We recommend users to download the whole repository to ensure all dependencies are available and to avoid potential issues with missing files or version mismatches.
-3.  *Version-Controlled Repository:* A public repository for computational reproducibility and continuous integration. Users can fork or clone the repository to run the workflow locally, modify it, or extend it for their own research purposes. The repository includes a `renv.lock` file to ensure consistent package versions across systems. We welcome community contributions, bug reports, and feature requests via the repository's issue tracker.
+1.  *Interactive Web Application (ShinyApp):* An interactive CPM Validation Suite allowing clinicians to drag-and-drop their validation dataset (CSV or RDS format), inspect all figures interactively, and download 300 DPI publication plots and summary tables without writing code. The app can be accessed at <https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud>. We do not collect any user data, and the app is hosted on a secure server but we recommend only uploading minimally necessary data (e.g., outcome and predicted probabilities).
+2.  *Quarto Notebook:* A clean, downloadable notebook ([`notebook_validation.qmd`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/notebook_validation.qmd)) that can be executed interactively with plain-language parameter options. We recommend users to download the whole repository to ensure all dependencies are available and to avoid potential issues with missing files or version mismatches.
+3.  *Version-Controlled Repository:* A public repository containing all source code of the manuscript, notebook and app. Users can fork or clone the repository to run the workflow locally, modify it, or extend it for their own research purposes. The repository includes a `renv.lock` file to ensure consistent package versions across systems. We welcome community contributions, bug reports, and feature requests via the repository's issue tracker.
 
 ## Before you start
 
@@ -185,14 +185,6 @@ Before evaluating how well an existing model performs on new data, consider the 
 Prepare a Statistical Analysis Plan (SAP) outlining the validation objectives, methods, and performance measures.
 The SAP should be finalised prior to data collection or, for retrospective validations, before data extraction (and in any case before the results are known), so that analytical choices cannot be influenced by the findings.
 To guarantee rigorous methodology, register the SAP in a public repository (e.g. the Open Science Framework or Zenodo).
-
-### Extract the Complete Original Model Specification
-
-External validation requires correct calculation of the model predictions.
-Consult the original publication for the full regression equation or model architecture, extracting all predictor variables, exact coefficients or weights, the model intercept or baseline hazard rates, and any variable transformations.
-For proprietary or incompletely disclosed models, request the full specification from the original authors.
-If the model is not fully disclosed, external validation cannot be performed.
-If the model is only available as a web calculator or app, it can be used to obtain the predictions, but make sure that these are calculated correctly and that the process is documented and reproducible.
 
 ### Define the Target Population and Setting
 
@@ -210,11 +202,11 @@ If necessary, harmonize variable definitions to align with the original model's 
 ### Ensure Sufficient Sample Size and Event Counts
 
 Adequate sample size is critical to achieve acceptable precision for key validation performance measures (such as the c-statistic, calibration slope, and calibration-in-the-large).
-Historical rules of thumb (such as requiring 10 events per parameter or arbitrary minimums like 100 events and 100 non-events) are insufficient for rigorous validation [@rileyMinimumSampleSizeExternal2021; @rileyEvaluationClinicalPrediction2024a].
-Instead, modern methodological standards require sample size to be formally calculated to ensure acceptable precision (target 95% confidence interval width) across three core criteria: (1) precise estimation of the Observed/Expected (O/E) ratio (target CI width $\le 0.20$), (2) precise estimation of the calibration slope (target CI width $\le 0.20$), and (3) precise estimation of the concordance index / AUROC (target CI width $\le 0.10$) [@rileyMinimumSampleSizeExternal2021; @steyerbergRecentCriteriaSimple2026; @sadatsafaviBayesianSampleSize2026a].
-The workflow automates this formal sample size calculation directly via the `pmvalsampsize` R package [@archerMinimumSampleSizeExternal2020; @ensorPmvalsampsizeCalculatesMinimum2021].
-Based on the validation dataset's observed outcome prevalence and estimated c-statistic (or user-prespecified anticipated values via document parameters or application controls), along with the linear predictor distribution, the workflow computes the required minimum sample size and event count across all three criteria (rounding required numbers of participants and events to integers), benchmarks the available validation cohort against these targets, and flags potential sample size shortfalls.
-If the sample size is inadequate, investigators should consider multicenter data pooling, Bayesian sample size frameworks [@sadatsafaviBayesianSampleSize2026a], or delaying validation until sufficient events accrue.
+Historical rules of thumb (such as requiring 10 events per parameter or arbitrary minimums like 100 events and 100 non-events) are insufficient for rigorous validation [@rileyMinimumSampleSize2021a; @rileyEvaluationClinicalPrediction2024a].
+Instead, modern methodological standards require sample size to be formally calculated to ensure acceptable precision (target 95% confidence interval width) across three core criteria: (1) precise estimation of the Observed/Expected (O/E) ratio (target CI width $\le 0.20$), (2) precise estimation of the calibration slope (target CI width $\le 0.20$), and (3) precise estimation of the concordance index / AUROC (target CI width $\le 0.10$) [@rileyMinimumSampleSize2021a; @steyerbergRecentCriteriaSimple2026; @sadatsafaviBayesianSampleSize2026a].
+The workflow automates this formal sample size calculation directly via the `pmvalsampsize` R package [@rileyMinimumSampleSize2021a].
+Based on the validation dataset's observed outcome prevalence and estimated c-statistic (or user-prespecified anticipated values via document parameters or application controls), along with the linear predictor distribution, the workflow computes the required minimum sample size and event count across all three criteria, and flags potential sample size shortfalls.
+If the sample size is inadequate, investigators should consider multicenter data pooling, or delaying validation until sufficient events accrue.
 
 ### Transparently Address Missing Data
 
@@ -223,8 +215,17 @@ However, clinical validation cohorts frequently contain missing values in predic
 Investigators must decide how missing data will be addressed before generating predicted probabilities.
 Standard best practice recommends multiple imputation (e.g., using chained equations, MICE) rather than complete-case exclusion, which can induce substantial selection bias and loss of statistical precision [@steyerbergClinicalPredictionModels2019].
 The imputation model should include all predictors, the validation outcome, and any relevant auxiliary variables [@siskImputationMissingIndicators2023].
-Once predictions are calculated across imputed datasets, performance metrics can be pooled or evaluated across imputations.
-The validation workflow expects preprocessed, complete predicted probabilities; investigators must document the extent of missingness and their imputation procedures in their validation report (TRIPOD+AI Item 11).
+Once predictions are calculated across imputed datasets, performance metrics can be pooled across imputations. The workflow does not currently support multiple imputation and expects preprocessed, complete predicted probabilities; investigators must document the extent of missingness and their imputation procedures in their validation report (TRIPOD+AI Item 11).
+
+### Extract the Complete Original Model Specification
+
+External validation requires correct calculation of the model predictions.
+Consult the original publication for the full regression equation or model architecture, extracting all predictor variables, exact coefficients or weights, the model intercept or baseline hazard rates, and any variable transformations.
+For proprietary or incompletely disclosed models, request the full specification from the original authors or use safe validation environments such as the `evaluatr` R package where the evaluator can obtain model probabilities without accessing the model coefficients [@ensorSystemIndependentEvaluation2026a].
+If the model is only available as a web calculator or app, it can be used to obtain the predictions, but make sure that these are calculated correctly and that the process is documented and reproducible.
+
+
+
 
 ## Starting the validation {#starting-the-validation}
 
@@ -233,7 +234,7 @@ To protect data provenance, raw source files should never be edited manually; ra
 
 This workflow requires an analysis-ready dataset (a `.csv`, `.tsv` or `.rds` data-frame file in the notebook and web application; the manuscript itself reads a `.csv`) containing one row per participant and at least two core columns: an observed binary outcome (coded 0/1) and an estimated probability (between 0 and 1).
 Estimated probabilities of exactly 0 or 1, which can occur when there is perfect separation, are moved slightly inwards (to the interval \[0.0001, 0.9999\]) so that their logit can be computed; values outside \[0, 1\] and outcomes not coded 0/1 stop the analysis with an error.
-External validation can also include information about subgroups or clusters (e.g. different hospitals in a multicenter study).
+External validation can also include information about subgroups or clusters (e.g. different hospitals in a multicenter study) but the workflow does not automatically deal with subgroups and the user needs to input the filtered dataset instead.
 <!-- If clustering is present, it should be accounted for in the analysis [@wynantsDoesIgnoringClustering2018]. -->
 <!-- This requires specialized methods for discrimination, calibration and decision-curve analysis, which are not covered in this workflow [@debrayTransparentReportingMultivariable2023b; @debrayFrameworkMetaanalysisPrediction2019; @barrenadaClusteredFlexibleCalibration2026; @wynantsRandomeffectsMetaanalysisClinical2018]. -->
 
@@ -281,11 +282,11 @@ External validation can also include information about subgroups or clusters (e.
 
 <!-- :::: -->
 
-## Illustrative clinical case study: GUSTO-I trial
+## Illustrative case study
 
 This section is not part of the validation itself but serves as an illustrative example of how to apply the workflow to a real clinical dataset.
 
-### Illustrative Clinical Cohort and Validation Setup
+### GUSTO-I trial
 
 To illustrate the end-to-end execution of the validation workflow with real clinical data and fully reproducible code, we adopt the clinical prediction model and validation setup described by Riley et al. [@rileyEvaluationClinicalPrediction2024].
 The case study is based on the landmark GUSTO-I (Global Utilization of Streptokinase and Tissue Plasminogen Activator for Occluded Coronary Arteries) trial, which evaluated thrombolytic treatment strategies in 40,830 patients with acute myocardial infarction [@steyerbergClinicalPredictionModels2019; @rileyEvaluationClinicalPrediction2024].
@@ -410,7 +411,7 @@ write.csv(
 
 ### Data import and checks
 
-The validation dataset is imported and checked before any analysis: the outcome and estimated-probability columns are identified, missing and invalid values are handled explicitly, estimated probabilities of exactly 0 or 1 are bounded away from these values so that their logit can be computed for the calibration analysis, and sample size adequacy is formally evaluated across O/E, calibration slope, and c-statistic precision criteria using the `pmvalsampsize` R package [@archerMinimumSampleSizeExternal2020; @rileyMinimumSampleSizeExternal2021; @steyerbergRecentCriteriaSimple2026].
+The validation dataset is imported and checked before any analysis: the outcome and estimated-probability columns are identified, missing and invalid values are handled explicitly, estimated probabilities of exactly 0 or 1 are bounded away from these values so that their logit can be computed for the calibration analysis, and sample size adequacy is formally evaluated across O/E, calibration slope, and c-statistic precision criteria using the `pmvalsampsize` R package [@rileyMinimumSampleSize2021a; @steyerbergRecentCriteriaSimple2026].
 The environment is managed so that the package versions are restored consistently across systems (see the [Reproducibility](#reproducibility) section).
 
 ```{r setup}
@@ -714,9 +715,11 @@ if (knitr::is_latex_output()) {
 }
 ```
 
+
+
 ## The four key performance measures
 
-The four key performance measures for evaluating the prediction model are based on the work of @vancalsterEvaluationPerformanceMeasures2025a, who reviewed commonly used performance measures and recommended a small set of measures and plots as key results, whereas other measures are not recommended or discouraged:
+The four key performance measures for evaluating the prediction model are based on the work of @vancalsterEvaluationPerformanceMeasures2025a , who reviewed commonly used performance measures and recommended a small set of measures and plots as key results, whereas other measures are not recommended or discouraged:
 
 1.  **Discrimination**: The ability of the model to distinguish between participants with and without the outcome. This is quantified using the area under the receiver operating characteristic curve (AUROC).
 2.  **Calibration**: The agreement between the estimated probabilities and the actual outcomes. This is best assessed through flexible calibration plots.
@@ -726,6 +729,12 @@ The four key performance measures for evaluating the prediction model are based 
 Additional performance measures can be considered depending on the context and requirements of the validation study.
 For instance, sensitivity and specificity or positive and negative predictive values at a specific threshold can be useful descriptively.
 However, the four key measures listed above provide a comprehensive assessment of the model's performance.
+
+:::{ .callout-tip}
+
+All tables and figures used in this manucsript are automatically generated by the workflow. When using the , folders named `figures` and `tables` are created in the working directory to store the results. The app allows to download everything as a zip file. In addition, if specified in the parameters or selected in the app, the workflow saves the true predicted risks with the number of decimals selected and the  generated privacy preserving synthetic data in the `data` folder. 
+
+:::
 
 ### Distribution of estimated risks
 
@@ -1914,7 +1923,7 @@ Furthermore, by integrating rank-preserving synthetic cohort generation (`synthp
 
 The automated workflow comes with some limitations.
 First, automated calculation of performance metrics cannot compensate for deficiencies in study design, inadequate sample size, or unrepresentative validation cohorts [@rileyEvaluationClinicalPrediction2024].
-Rather than relying on historical rules of thumb (e.g., 100 events / 100 non-events), the workflow incorporates formal sample size calculations via the `pmvalsampsize` package [@archerMinimumSampleSizeExternal2020; @rileyMinimumSampleSizeExternal2021] to ensure target precision across calibration and discrimination metrics; nonetheless, formal sample size planning should ideally be performed prior to study launch [@rileyEvaluationClinicalPrediction2024a; @steyerbergRecentCriteriaSimple2026; @sadatsafaviBayesianSampleSize2026a].
+Rather than relying on historical rules of thumb (e.g., 100 events / 100 non-events), the workflow incorporates formal sample size calculations via the `pmvalsampsize` package [@rileyMinimumSampleSize2021a] to ensure target precision across calibration and discrimination metrics; nonetheless, formal sample size planning should ideally be performed prior to study launch [@rileyEvaluationClinicalPrediction2024a; @steyerbergRecentCriteriaSimple2026; @sadatsafaviBayesianSampleSize2026a].
 Second, the workflow operates on complete pairs of observed outcomes and predicted probabilities; investigators remain responsible for inspecting missing predictor values and conducting imputation prior to generating risk predictions (TRIPOD+AI Item 11), as well as comparing baseline patient characteristics and case-mix against the original development study (TRIPOD+AI Items 16, 20b, and 20c).
 Finally, when validation data originate from multiple hospitals or clusters, or when evaluating algorithmic fairness across sociodemographic subgroups (TRIPOD+AI Items 14 and 23a), investigators should extend the core workflow with random-effects meta-analysis, clustered calibration curves [@debrayTransparentReportingMultivariable2023b; @barrenadaClusteredFlexibleCalibration2026], or stratified subgroup evaluations. These issues are not addressed in the current workflow, but the open-source repository is designed to facilitate collaborative development of extensions for these advanced use cases.
 

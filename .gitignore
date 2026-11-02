@@ -29,7 +29,8 @@ template_validation_workflow.html
 __pycache__/
 .DS_Store
 Thumbs.db
-2026XXXX_Repro.bib
 binary_prediction_model_evaluation_R_only ES 21Oct26.pdf
 binary_prediction_model_evaluation_R_only BVC.pdf
 binary_prediction_model_evaluation_R_only LW.pdf
+reproducible_workflow.qmd
+2026XXXX_Repro.bib
