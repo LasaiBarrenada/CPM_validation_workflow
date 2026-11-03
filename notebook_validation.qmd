@@ -11,7 +11,7 @@ author:
     orcid: 0000-0002-3037-122X
 date: today
 params:
-  data_path: "process_data/intermediate_validation_results.csv"
+  data_path: "process_data/validation_sample_2000.csv"
   use_file_chooser: false
   digits: 2
   threshold_min: 0.01
@@ -480,11 +480,20 @@ except NameError:
     }
 data_path = params["data_path"]
 
-if params["use_file_chooser"] and hasattr(sys, "ps1"):
-    from tkinter import Tk, filedialog
+if params["use_file_chooser"]:
+    try:
+        # Rendered with Quarto: reuse the file picked in the R chunk
+        data_path = str(r.data_path)
+    except NameError:
+        from tkinter import Tk, filedialog
 
-    Tk().withdraw()
-    data_path = filedialog.askopenfilename(title="Choose the validation CSV")
+        root = Tk()
+        root.withdraw()
+        root.attributes("-topmost", True)
+        chosen = filedialog.askopenfilename(title="Choose the validation data file")
+        root.destroy()
+        if chosen:
+            data_path = chosen
 
 if not Path(data_path).exists():
     raise FileNotFoundError(

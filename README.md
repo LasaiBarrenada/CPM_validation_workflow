@@ -79,7 +79,11 @@ For clinicians, epidemiologists, and researchers seeking an immediate, code-free
 
 ## 2. Using the Validation Notebook (Low-Code)
 
-To validate a custom clinical prediction model within your own computational environment, [download the repository as a `.zip` archive](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/archive/main/CPM_validation_workflow-main.zip) (or clone via Git) and open [`notebook_validation.qmd`](./notebook_validation.qmd).
+To validate a custom clinical prediction model within your own computational environment, follow these three steps:
+
+1. **Download and open the project:** [Download the repository as a `.zip` archive](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/archive/main/CPM_validation_workflow-main.zip) (or clone via Git), extract the folder, and open `ReproducibleTemplate.Rproj` and [`notebook_validation.qmd`](./notebook_validation.qmd) in RStudio. *(On the very first run, `.Rprofile` automatically installs the required R packages, which takes ~5–15 minutes once; subsequent runs start immediately.)*
+2. **Select your dataset and parameters:** Place your `.csv`, `.tsv`, or `.rds` dataset (with `outcome` coded `0`/`1` and `predicted_prob` in `[0, 1]`) inside `process_data/` and update `data_path:` in the YAML header at the top of `notebook_validation.qmd` (or set `use_file_chooser: true` to choose the file via a pop-up window).
+3. **Click Render:** Click the **Render** button at the top of RStudio (or run `quarto render notebook_validation.qmd`). The notebook compiles the complete report (`notebook_validation.html`) and exports all 300 DPI figures, summary tables, and data files into `validation_reproducible/` (and `validation_reproducible_python/` when `run_python: true`).
 
 ### Data Requirements
 

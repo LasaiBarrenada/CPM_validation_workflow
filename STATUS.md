@@ -4,7 +4,7 @@ Last updated: 2026-11-03
 
 ## Current state
 
-- File chooser fix (2026-11-03): `use_file_chooser: true` did nothing under RStudio's Render button because render runs non-interactively (`interactive()` is `FALSE`). The notebook and manuscript now use `utils::choose.files()` on Windows (else `file.choose()` / `tcltk::tk_choose.files()`), and fall back to `data_path` with a warning if no file is picked. Not yet re-rendered by me interactively (dialog needs a user).
+- File chooser fix (2026-11-03): `use_file_chooser: true` did nothing under RStudio's Render button because render runs non-interactively (`interactive()` is `FALSE`). Python tab: it now reuses the file chosen in the R chunk (`r.data_path`) instead of checking `sys.ps1`, which is never set during render; standalone Python still opens a `tkinter` dialog. The notebook and manuscript now use `utils::choose.files()` on Windows (else `file.choose()` / `tcltk::tk_choose.files()`), and fall back to `data_path` with a warning if no file is picked. Not yet re-rendered by me interactively (dialog needs a user).
 
 - Notebook (R and Python tabs) now reads `.csv`, `.tsv`/`.txt` and `.rds` (data frame) inputs; verified on the 2,000-row sample in both tabs. The Python tab reuses the R-read data for `.rds` (falls back to `pyreadr` if run independently).
 
