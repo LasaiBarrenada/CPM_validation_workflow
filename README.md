@@ -106,7 +106,7 @@ All analytical decisions are configured in the Quarto `params:` block at the top
 | Parameter | Default | Description |
 | :--- | :--- | :--- |
 | `data_path` | `"process_data/intermediate_validation_results.csv"` | Path to your validation CSV dataset |
-| `use_file_chooser` | `false` | Set to `true` to select files via interactive dialog (RStudio/local only) |
+| `use_file_chooser` | `false` | Set to `true` to select the file via a pop-up dialog (local use only; works with RStudio's Render button on Windows, otherwise needs `tcltk`) |
 | `digits` | `2` | Number of decimal places formatted in summary tables |
 | `threshold_min` | `0.01` | Minimum threshold probability for Decision Curve Analysis |
 | `threshold_max` | `0.99` | Maximum threshold probability for Decision Curve Analysis |

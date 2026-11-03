@@ -4,6 +4,8 @@ Last updated: 2026-11-03
 
 ## Current state
 
+- File chooser fix (2026-11-03): `use_file_chooser: true` did nothing under RStudio's Render button because render runs non-interactively (`interactive()` is `FALSE`). The notebook and manuscript now use `utils::choose.files()` on Windows (else `file.choose()` / `tcltk::tk_choose.files()`), and fall back to `data_path` with a warning if no file is picked. Not yet re-rendered by me interactively (dialog needs a user).
+
 - Notebook (R and Python tabs) now reads `.csv`, `.tsv`/`.txt` and `.rds` (data frame) inputs; verified on the 2,000-row sample in both tabs. The Python tab reuses the R-read data for `.rds` (falls back to `pyreadr` if run independently).
 
 - Review fixes (2026-11-01): input validation now identical across manuscript, notebook (R and Python) and app (outcome must be 0/1; probabilities outside [0, 1] stop; exact 0/1 are bounded to [1e-4, 1-1e-4]; same column aliases); "equivalent/identical" claims replaced by what is verified (parity test) and what differs by design; privacy-preserving wording replaced by "illustrative, not a privacy guarantee"; notebook `synthetic_replicates` default 10 (as in manuscript); bootstrap seed 20261029 added to `analysis_seeds` and documented; README/manuscript text corrected (CSV vs RDS); typos fixed. Manuscript HTML and parity test re-run successfully; PDF not re-rendered.

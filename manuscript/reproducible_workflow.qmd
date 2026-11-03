@@ -430,9 +430,25 @@ format_results_table <- function(
 
 data_path <- params$data_path
 use_file_chooser <- isTRUE(params$use_file_chooser)
-if (use_file_chooser && interactive()) {
-  data_path <- file.choose()
-} else if (!file.exists(data_path) && file.exists(file.path("..", data_path))) {
+if (use_file_chooser) {
+  # Render runs non-interactively, so use a dialog that works without a console
+  chosen_path <- tryCatch(
+    if (.Platform$OS.type == "windows") {
+      utils::choose.files(caption = "Choose the validation data file", multi = FALSE)
+    } else if (interactive()) {
+      file.choose()
+    } else {
+      as.character(tcltk::tk_choose.files(multi = FALSE))
+    },
+    error = function(e) character(0)
+  )
+  if (length(chosen_path) == 1 && nzchar(chosen_path)) {
+    data_path <- chosen_path
+  } else {
+    warning("No file selected; using data_path: ", data_path)
+  }
+}
+if (!use_file_chooser && !file.exists(data_path) && file.exists(file.path("..", data_path))) {
   data_path <- file.path("..", data_path)
 }
 

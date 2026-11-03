@@ -260,8 +260,27 @@ format_results_table <- function(
 data_path <- params$data_path
 use_file_chooser <- isTRUE(params$use_file_chooser)
 
-if (use_file_chooser && interactive()) {
-  data_path <- file.choose()
+# RStudio's Render button runs a non-interactive R process, so file.choose()
+# fails there; use a native dialog that does not need an interactive console.
+choose_validation_file <- function() {
+  chosen <- character(0)
+  if (.Platform$OS.type == "windows") {
+    chosen <- utils::choose.files(caption = "Choose the validation data file", multi = FALSE)
+  } else if (interactive()) {
+    chosen <- file.choose()
+  } else if (requireNamespace("tcltk", quietly = TRUE)) {
+    chosen <- as.character(tcltk::tk_choose.files(multi = FALSE))
+  }
+  chosen
+}
+
+if (use_file_chooser) {
+  chosen_path <- tryCatch(choose_validation_file(), error = function(e) character(0))
+  if (length(chosen_path) == 1 && nzchar(chosen_path)) {
+    data_path <- chosen_path
+  } else {
+    warning("No file selected (or no file dialog available); using data_path: ", data_path)
+  }
 }
 
 if (!file.exists(data_path)) {
