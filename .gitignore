@@ -7,7 +7,7 @@
 *.rmarkdown
 .vdoc.*
 
-# Rendered output of the standalone template (regenerate locally)
+# Rendered output of the validation notebook (regenerate locally)
 notebook_validation.html
 template_validation_workflow.html
 

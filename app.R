@@ -880,7 +880,7 @@ ui <- page_navbar(
       card_header(tags$span(class = "fw-semibold text-truncate", "Export Reproducibility Bundle")),
       card_body(
         fillable = FALSE,
-        p("Download a complete ZIP package containing analysis-ready data, extended performance tables (CSV and HTML), publication-ready high-resolution figures in all formats (PNG, PDF, SVG, TIFF at 300 DPI), the Figure 1 validation panel, synthetic/observed comparison plots, and an R reproduction script."),
+        p("Download a complete ZIP package containing analysis-ready data, performance tables (CSV and HTML), publication-ready high-resolution figures in all formats (PNG, PDF, SVG, TIFF at 300 DPI), the Figure 1 validation panel, synthetic/observed comparison plots, and an R reproduction script."),
         div(
           class = "d-flex gap-2 flex-wrap mb-3",
           tags$span(class = "badge bg-secondary-subtle text-secondary border", icon("file-image"), " PNG (300 DPI)"),
@@ -1117,6 +1117,9 @@ server <- function(input, output, session) {
     
     # Filter complete cases
     complete_idx <- !is.na(raw_y) & !is.na(raw_p)
+    shiny::validate(
+      shiny::need(sum(complete_idx) > 0, "No complete cases found: all rows have missing outcome or predicted risk.")
+    )
     raw_y <- raw_y[complete_idx]
     raw_p <- raw_p[complete_idx]
     
@@ -1161,12 +1164,36 @@ server <- function(input, output, session) {
     bounded_count <- sum(cd$raw_prob <= EPS_PROB | cd$raw_prob >= 1 - EPS_PROB)
     
     tags$div(
-      class = "small text-muted mt-2",
-      if (n_excluded > 0) p(icon("triangle-exclamation"), paste0(" Excluded ", n_excluded, " missing rows.")),
-      if (bounded_count > 0) p(icon("circle-info"), paste0(" Bounded ", bounded_count, " probabilities at limits [1e-4, 1-1e-4]."))
+      class = "mt-2",
+      if (n_excluded > 0) {
+        tags$div(
+          class = "alert alert-danger p-2 mb-2 border-danger",
+          style = "border-left: 5px solid #dc3545 !important; background-color: #f8d7da; color: #842029;",
+          div(
+            class = "d-flex align-items-center mb-1",
+            icon("triangle-exclamation", class = "fs-5 text-danger me-2"),
+            tags$span(class = "fw-bold text-danger", style = "font-size: 0.95rem;", "Missing Data Warning")
+          ),
+          div(
+            style = "font-size: 0.88rem; font-weight: 600;",
+            sprintf("Excluded %s rows with missing values (%.1f%% of cohort).", format(n_excluded, big.mark = ","), 100 * n_excluded / n_total)
+          ),
+          div(
+            class = "text-muted",
+            style = "font-size: 0.78rem; margin-top: 2px;",
+            sprintf("Analysis proceeds with %s complete cases.", format(n_used, big.mark = ","))
+          )
+        )
+      },
+      if (bounded_count > 0) {
+        tags$div(
+          class = "small text-muted",
+          icon("circle-info"), paste0(" Bounded ", bounded_count, " probabilities at limits [1e-4, 1-1e-4].")
+        )
+      }
     )
   })
-  
+
   # ----------------------------------------------------------------------------
   # Data Exploration Tab (Tab 1) Outputs
   # ----------------------------------------------------------------------------
@@ -1209,12 +1236,36 @@ server <- function(input, output, session) {
     ev_n <- sum(cd$outcome == 1)
     ev_rt <- ev_n / n_used
     
-    tags$div(
-      class = "alert alert-success py-1 px-2 small mb-0 mt-2",
-      icon("circle-check", class = "me-1"),
-      tags$strong("Columns validated: "),
-      sprintf("%s complete cases (%s events, %.1f%%). ", format(n_used, big.mark = ","), format(ev_n, big.mark = ","), ev_rt * 100),
-      if (n_excl > 0) sprintf("(%s excluded rows with missing/invalid values).", format(n_excl, big.mark = ",")) else "No missing values."
+    tagList(
+      if (n_excl > 0) {
+        tags$div(
+          class = "alert alert-danger p-3 mb-2 mt-2 border-danger shadow-sm",
+          style = "border-left: 6px solid #dc3545 !important; background-color: #f8d7da; color: #842029;",
+          div(
+            class = "d-flex align-items-center mb-1",
+            icon("triangle-exclamation", class = "fs-4 text-danger me-2"),
+            tags$span(
+              class = "fw-bold text-danger",
+              style = "font-size: 1.05rem;",
+              sprintf("Missing Data Warning: %s rows excluded (%.1f%% of cohort)", format(n_excl, big.mark = ","), 100 * n_excl / n_tot)
+            )
+          ),
+          tags$div(
+            style = "font-size: 0.92rem; line-height: 1.45;",
+            sprintf(
+              "Missing values were detected in the outcome or estimated risk column. These %s rows were excluded; the validation analysis proceeds with %s complete cases (%s events, %.1f%%). If missingness is substantial, consider multiple imputation prior to model evaluation (TRIPOD+AI Item 11).",
+              format(n_excl, big.mark = ","), format(n_used, big.mark = ","), format(ev_n, big.mark = ","), ev_rt * 100
+            )
+          )
+        )
+      },
+      tags$div(
+        class = if (n_excl > 0) "alert alert-light border py-1 px-2 small mb-0" else "alert alert-success py-1 px-2 small mb-0 mt-2",
+        icon(if (n_excl > 0) "circle-info" else "circle-check", class = "me-1 text-success"),
+        tags$strong("Columns validated: "),
+        sprintf("%s complete cases (%s events, %.1f%%). ", format(n_used, big.mark = ","), format(ev_n, big.mark = ","), ev_rt * 100),
+        if (n_excl == 0) "No missing values."
+      )
     )
   })
   
@@ -2992,7 +3043,6 @@ server <- function(input, output, session) {
       # 2. Tables
       perf_tab <- perf_df()
       write.csv(perf_tab, file.path(tables_dir, "performance_results.csv"), row.names = FALSE)
-      write.csv(perf_tab, file.path(tables_dir, "performance_results_extended.csv"), row.names = FALSE)
       gt::gtsave(build_gt_table(), file.path(tables_dir, "performance_results.html"))
       write.csv(dca_full_df(), file.path(tables_dir, "decision_curve_results.csv"), row.names = FALSE)
       
@@ -3078,11 +3128,11 @@ server <- function(input, output, session) {
         "oe_ratio <- mean(df$outcome) / mean(df$predicted_prob)",
         "cat('O/E Ratio:', round(oe_ratio, 4), '\\n')",
         "",
-        "# 4. Extended Performance Results",
+        "# 4. Performance Results",
         "# Contains 21 metrics across Discrimination, Calibration, Overall Performance,",
         "# Clinical Utility, and Classification (Van Calster et al., 2025)",
         "# (Value of Information / VOI metrics commented out per configuration)",
-        "perf <- read.csv('tables/performance_results_extended.csv')",
+        "perf <- read.csv('tables/performance_results.csv')",
         "print(perf[, c('category', 'measure', 'estimate', 'ci_95')])",
         "",
         "# 5. Decision Curve Analysis",
@@ -3772,7 +3822,7 @@ plt.show()
           class = "d-flex justify-content-between align-items-center w-100",
           div(
             tags$span(class = "fw-bold", icon("code", class = "text-primary me-2"), paste0("Code to Generate: ", info$title)),
-            tags$div(class = "text-muted small fw-normal mt-1", "Self-contained reproducible code. Originally generated in R and translated using generative AI under supervision to Python; improvements to the Python and R code are welcomed.")
+            tags$div(class = "text-muted small fw-normal mt-1", "Reproducible code. Originally generated in R and translated using generative AI under supervision to Python; improvements to the Python and R code are welcomed.")
           )
         ),
         size = "xl",
@@ -3786,7 +3836,7 @@ plt.show()
               class = "mt-3",
               div(
                 class = "d-flex justify-content-between align-items-center mb-2",
-                tags$span(class = "text-muted small", "Executable standalone script in R"),
+                tags$span(class = "text-muted small", "Executable reproduction script in R"),
                 tags$button(
                   class = "btn btn-sm btn-outline-secondary",
                   type = "button",
@@ -3811,7 +3861,7 @@ plt.show()
               ),
               div(
                 class = "d-flex justify-content-between align-items-center mb-2",
-                tags$span(class = "text-muted small", "Executable standalone script in Python"),
+                tags$span(class = "text-muted small", "Executable reproduction script in Python"),
                 tags$button(
                   class = "btn btn-sm btn-outline-secondary",
                   type = "button",

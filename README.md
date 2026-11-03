@@ -7,7 +7,7 @@
 [![GitLab Repository](https://img.shields.io/badge/GitLab-Repository-FC6D26.svg?logo=gitlab&logoColor=white&labelColor=1F2937)](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow)
 ![Article DOI forthcoming](https://img.shields.io/badge/Article%20DOI-forthcoming-64748B.svg?labelColor=1F2937)
 
-This repository provides an open-source, end-to-end reproducible workflow, standalone validation notebook (R & Python), and interactive web suite for externally validating binary clinical prediction models.
+This repository provides an open-source, end-to-end reproducible workflow, validation notebook (R & Python), and interactive web suite for externally validating binary clinical prediction models.
 
 The methodology follows international reporting and evaluation standards from [TRIPOD+AI](https://doi.org/10.1136/bmj-2023-078378), [PROBAST+AI](https://doi.org/10.1136/bmj-2024-082505), and [Van Calster et al. (*Lancet Digit Health* 2025)](https://doi.org/10.1016/j.landig.2025.100916), structuring assessment around the four core validation pillars: **predicted risk distributions**, **discrimination (AUROC)**, **flexible calibration (restricted cubic splines & CITL/slope)**, and **clinical utility (Decision Curve Analysis)**. To facilitate computational reproducibility when clinical data cannot be shared publicly, the workflow demonstrates illustrative synthetic-data generation using `synthpop` (not a privacy guarantee).
 
@@ -20,7 +20,7 @@ Depending on your coding background and research goals, choose one of the three 
 | I want to... | Recommended Pathway | Setup Required | Documentation |
 | :--- | :--- | :--- | :--- |
 | **Validate custom data without writing code** | [**CPM Validation Suite (Web App)**](https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud) | None (Browser only) | [Jump to Web App](#1-interactive-web-application-zero-code) |
-| **Validate custom data in my local R or Python IDE** | [**`notebook_validation.qmd`**](./notebook_validation.qmd) | RStudio / VS Code | [Jump to Notebook Guide](#2-using-the-standalone-validation-notebook-low-code) |
+| **Validate custom data in my local R or Python IDE** | [**`notebook_validation.qmd`**](./notebook_validation.qmd) | RStudio / VS Code | [Jump to Notebook Guide](#2-using-the-validation-notebook-low-code) |
 | **Reproduce the complete manuscript & GUSTO-I case study** | **`Rscript run_all.R`** | Git clone + R runtime | [Jump to Manuscript Reproduction](#3-reproducing-the-full-manuscript-pipeline) |
 
 ---
@@ -30,12 +30,12 @@ Depending on your coding background and research goals, choose one of the three 
 | Component | File / Directory | Purpose |
 | :--- | :--- | :--- |
 | **Manuscript** | [`reproducible_workflow.qmd`](./reproducible_workflow.qmd) | Primary executable manuscript document (compiles to HTML & PDF) |
-| **Validation Notebook** | [`notebook_validation.qmd`](./notebook_validation.qmd) | Standalone validation report with synchronized R and Python tabs |
+| **Validation Notebook** | [`notebook_validation.qmd`](./notebook_validation.qmd) | Validation report with synchronized R and Python tabs |
 | **Interactive Web Suite** | [`app.R`](./app.R) | Zero-code Shiny web application for interactive model validation |
 | **Master Reproduction** | [`run_all.R`](./run_all.R) | Canonical entry-point command regenerating all manuscript outputs |
 | **Validation Datasets** | [`process_data/`](./process_data/) | Preprocessed validation datasets & illustrative demo sample |
 | **Manuscript Bundle** | [`manuscript_reproducible/`](./manuscript_reproducible/) | Curated transparency bundle (clean data, 300 DPI figures, tables) |
-| **Notebook Bundles** | [`validation_reproducible/`](./validation_reproducible/) / `_python/` | Consolidated standalone validation output bundles (R and Python) |
+| **Notebook Bundles** | [`validation_reproducible/`](./validation_reproducible/) / `_python/` | Validation output bundles (R and Python) |
 
 *(For the complete directory schema and file hierarchy, see [📁 Full Repository Structure](#-repository-structure) below.)*
 
@@ -60,11 +60,11 @@ For clinicians, epidemiologists, and researchers seeking an immediate, code-free
   - **Automatic Column Detection**: Recognizes common synonyms for outcome and predicted probability columns.
   - **Instant Exploration**: Pre-loaded with an illustrative demo cohort (`process_data/validation_sample_2000.csv`).
   - **Interactive Controls**: Toggle between LOESS and Restricted Cubic Splines (RCS), customize decision-curve threshold bounds, and apply dynamic coordinate zooming bounded by the 99th percentile of predicted risks.
-  - **One-Click Export Suite**: Download 300 DPI publication plots, HTML/CSV summary tables, or a complete `validation_reproducible.zip` bundle containing all raw assets and a standalone reproduction script.
+  - **One-Click Export Suite**: Download 300 DPI publication plots, HTML/CSV summary tables, or a complete `validation_reproducible.zip` bundle containing all raw assets and an executable reproduction script.
 
 ---
 
-## 2. Using the Standalone Validation Notebook (Low-Code)
+## 2. Using the Validation Notebook (Low-Code)
 
 To validate a custom clinical prediction model within your own computational environment, use [`notebook_validation.qmd`](./notebook_validation.qmd).
 
@@ -238,8 +238,8 @@ The workflow operationalizes the evaluation hierarchy recommended by Van Calster
 ├── reproducible_workflow.qmd                      # Primary executable manuscript document
 ├── reproducible_workflow.html                     # Rendered manuscript in HTML format (tracked)
 ├── reproducible_workflow.pdf                      # Rendered manuscript in PDF format via LuaLaTeX (tracked)
-├── notebook_validation.qmd                       # Standalone validation notebook for custom data (R & Python)
-├── notebook_validation.html                      # Rendered standalone notebook report (tracked)
+├── notebook_validation.qmd                       # Validation notebook for custom data (R & Python)
+├── notebook_validation.html                      # Rendered notebook report (tracked)
 ├── app.R                                          # CPM Validation Suite interactive Shiny web application
 ├── deploy_shiny.R                                 # Automated deployment script for Posit Cloud / rsconnect
 ├── run_all.R                                      # Canonical entry-point script to regenerate all manuscript outputs
@@ -253,8 +253,8 @@ The workflow operationalizes the evaluation hierarchy recommended by Van Calster
 │   ├── data/                                      # Processed validation predictions & synthetic dataset
 │   ├── figures/                                   # High-resolution (300 DPI) publication figures
 │   └── tables/                                    # Exported CSV and HTML validation tables
-├── validation_reproducible/                       # Standalone notebook R bundle (data, figures, tables)
-├── validation_reproducible_python/                # Standalone notebook Python bundle (matching outputs)
+├── validation_reproducible/                       # Notebook R bundle (data, figures, tables)
+├── validation_reproducible_python/                # Notebook Python bundle (matching outputs)
 ├── process_data/                                  # Preprocessed validation CSVs and demo datasets
 ├── renv.lock / .Rprofile                          # Locked R package environment
 └── requirements.txt                               # Pinned Python package dependencies
@@ -264,10 +264,10 @@ The workflow operationalizes the evaluation hierarchy recommended by Van Calster
 
 ## 📦 Generated Artifacts & Output Bundles
 
-The workflow organizes generated artifacts into self-contained, shareable reproducibility bundles:
+The workflow organizes generated artifacts into shareable reproducibility bundles:
 
 - **Manuscript Reproduction Bundle (`manuscript_reproducible/`)**: Generated by `Rscript run_all.R` from the complete primary case study ($N = 38,642$).
-- **Standalone Notebook Bundles (`validation_reproducible/` & `validation_reproducible_python/`)**: Generated directly by `notebook_validation.qmd` for custom validation cohorts in R and Python respectively, keeping all outputs consolidated without cluttering the root workspace.
+- **Notebook Bundles (`validation_reproducible/` & `validation_reproducible_python/`)**: Generated directly by `notebook_validation.qmd` for custom validation cohorts in R and Python respectively, keeping all outputs organized without cluttering the root workspace.
 
 ### Core Generated Files (Synchronized Across R and Python Bundles)
 

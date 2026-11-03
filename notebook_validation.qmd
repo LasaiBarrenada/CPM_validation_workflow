@@ -60,7 +60,7 @@ This document is a ready-to-use notebook for externally validating a clinical pr
 ### New to Quarto or RStudio? Read this first
 
 - **What is a Quarto (`.qmd`) notebook?** A Quarto notebook combines plain explanations and runnable statistical code in a single file. When you open `notebook_validation.qmd` in **RStudio**, you can either:
-  1.  Click the **Render** button (the blue arrow at the top of the RStudio editor) to run the entire analysis from top to bottom and produce a self-contained web report (`notebook_validation.html`), or
+  1.  Click the **Render** button (the blue arrow at the top of the RStudio editor) to run the entire analysis from top to bottom and produce an HTML web report (`notebook_validation.html`), or
   2.  Run the analysis step-by-step by clicking the green **"Play" triangle** at the top-right corner of each grey code block.
 - **What is the YAML header?** The block of settings at the very top of this file (lines 1–41, enclosed between two `---` lines) is called the **YAML header**. Think of it as the control panel for the template: you can change the file path to your dataset, the number of decimal places (`digits: 2`), or your clinical decision thresholds (`threshold_min`, `threshold_max`) right there without editing any R or Python code.
 - **Does it work right away?** **Yes.** An example dataset from the GUSTO-I acute myocardial infarction trial (`process_data/intermediate_validation_results.csv`) is already included in the `process_data/` folder and pre-selected in the YAML header. If you click **Render** right now without changing anything, the template will run on that example dataset so you can inspect the output first.
@@ -196,7 +196,7 @@ if (isTRUE(params$run_python)) {
   }
 }
 
-# Create working directories (consolidated directly into validation_reproducible bundle)
+# Create working directories (saved directly into validation_reproducible bundle)
 bundle_dir <- "validation_reproducible"
 figures_dir <- file.path(bundle_dir, "figures")
 tables_dir <- file.path(bundle_dir, "tables")
@@ -392,7 +392,7 @@ from matplotlib.ticker import FuncFormatter, PercentFormatter
 from scipy import stats
 from scipy.special import expit, logit
 
-# Create working directories (consolidated directly into validation_reproducible_python bundle)
+# Create working directories (saved directly into validation_reproducible_python bundle)
 bundle_dir = Path("validation_reproducible_python")
 figures_dir = bundle_dir / "figures"
 tables_dir = bundle_dir / "tables"
@@ -410,6 +410,7 @@ def format_results_table(
     percent_columns=(),
     labels=None,
     caption=None,
+    show=True,
 ):
     decimals = digits if decimals is None else decimals
     labels = labels or {}
@@ -433,7 +434,8 @@ def format_results_table(
     if caption:
         html = html.replace(">\n", f">\n  <caption>{caption}</caption>\n", 1)
     (tables_dir / file_name).write_text(html, encoding="utf-8")
-    print(html)
+    if show:
+        print(html)
 
 # --- Data Path Configuration ---
 # When rendered with Quarto, the parameters in the YAML header are read
@@ -2028,6 +2030,7 @@ format_results_table(
     performance_results,
     file_name="performance_results.html",
     labels=ci_labels,
+    show=False,
 )
 ```
 
@@ -2038,68 +2041,71 @@ format_results_table(
 #| eval: !expr params$run_python
 #| cache: false
 
-fig, axes = plt.subplots(1, 3, figsize=(15, 4.5))
+def plot_validation_panel():
+    fig, axes = plt.subplots(1, 3, figsize=(15, 4.5))
 
-# Panel A: Risk Distribution
-violins = axes[0].violinplot(risk_by_group, positions=[1, 2], showextrema=False)
-for body, (_, _, color) in zip(violins["bodies"], outcome_groups):
-    body.set(facecolor=color, edgecolor="#404040", alpha=0.65)
-axes[0].yaxis.set_major_formatter(PercentFormatter(1))
-axes[0].set(
-    xticks=[1, 2],
-    xticklabels=[label for _, label, _ in outcome_groups],
-    ylim=(0, 1),
-    xlabel="Observed outcome",
-    ylabel="Estimated risk",
-    title="A. Distribution of Estimated Risks",
-)
+    # Panel A: Risk Distribution
+    violins = axes[0].violinplot(risk_by_group, positions=[1, 2], showextrema=False)
+    for body, (_, _, color) in zip(violins["bodies"], outcome_groups):
+        body.set(facecolor=color, edgecolor="#404040", alpha=0.65)
+    axes[0].yaxis.set_major_formatter(PercentFormatter(1))
+    axes[0].set(
+        xticks=[1, 2],
+        xticklabels=[label for _, label, _ in outcome_groups],
+        ylim=(0, 1),
+        xlabel="Observed outcome",
+        ylabel="Estimated risk",
+        title="A. Distribution of Estimated Risks",
+    )
 
-# Panel B: Flexible Calibration Curve
-axes[1].plot([0, max_val], [0, max_val], color="red", linestyle="-", linewidth=0.8, label="Ideal")
-axes[1].fill_between(
-    calibration_grid,
-    expit(rcs_linear_predictor - 1.96 * rcs_se),
-    expit(rcs_linear_predictor + 1.96 * rcs_se),
-    color=primary_color,
-    alpha=0.22,
-    label="95% CI",
-)
-axes[1].plot(
-    calibration_grid,
-    expit(rcs_linear_predictor),
-    color=primary_color,
-    linewidth=1.2,
-    label="Flexible calibration (RCS)",
-)
-axes[1].set(
-    xlim=(0, max_val),
-    ylim=(0, max_val),
-    xlabel="Estimated risk",
-    ylabel="Observed proportion",
-    title="B. Flexible Calibration Curve (RCS)",
-)
-axes[1].legend(loc="upper left", framealpha=0.8, fontsize=8)
+    # Panel B: Flexible Calibration Curve
+    axes[1].plot([0, max_val], [0, max_val], color="red", linestyle="-", linewidth=0.8, label="Ideal")
+    axes[1].fill_between(
+        calibration_grid,
+        expit(rcs_linear_predictor - 1.96 * rcs_se),
+        expit(rcs_linear_predictor + 1.96 * rcs_se),
+        color=primary_color,
+        alpha=0.22,
+        label="95% CI",
+    )
+    axes[1].plot(
+        calibration_grid,
+        expit(rcs_linear_predictor),
+        color=primary_color,
+        linewidth=1.2,
+        label="Flexible calibration (RCS)",
+    )
+    axes[1].set(
+        xlim=(0, max_val),
+        ylim=(0, max_val),
+        xlabel="Estimated risk",
+        ylabel="Observed proportion",
+        title="B. Flexible Calibration Curve (RCS)",
+    )
+    axes[1].legend(loc="upper left", framealpha=0.8, fontsize=8)
 
-# Panel C: Decision Curve Analysis
-for col, lbl, clr in [
-    ("treat_all", "Treat All", "#F8766D"),
-    ("treat_none", "Treat None", "#00BA38"),
-    ("model", "Model", primary_color),
-]:
-    axes[2].plot(thresholds, decision_curve[col], color=clr, label=lbl)
-max_nb = decision_curve[["model", "treat_all"]].to_numpy().max()
-axes[2].set(
-    ylim=(-0.05 * max_nb, max_nb),
-    xlabel="Threshold probability",
-    ylabel="Net benefit",
-    title="C. Decision Curve Analysis",
-)
-axes[2].legend(loc="upper right", framealpha=0.8, fontsize=8)
+    # Panel C: Decision Curve Analysis
+    for col, lbl, clr in [
+        ("treat_all", "Treat All", "#F8766D"),
+        ("treat_none", "Treat None", "#00BA38"),
+        ("model", "Model", primary_color),
+    ]:
+        axes[2].plot(thresholds, decision_curve[col], color=clr, label=lbl)
+    max_nb = decision_curve[["model", "treat_all"]].to_numpy().max()
+    axes[2].set(
+        ylim=(-0.05 * max_nb, max_nb),
+        xlabel="Threshold probability",
+        ylabel="Net benefit",
+        title="C. Decision Curve Analysis",
+    )
+    axes[2].legend(loc="upper right", framealpha=0.8, fontsize=8)
 
-plt.tight_layout()
-fig.savefig(figures_dir / "validation_panel.png", dpi=300)
-fig.savefig(figures_dir / "validation_panel.pdf")
-plt.show()
+    plt.tight_layout()
+    fig.savefig(figures_dir / "validation_panel.png", dpi=300)
+    fig.savefig(figures_dir / "validation_panel.pdf")
+    plt.show()
+
+plot_validation_panel()
 ```
 
 ```{python}
@@ -2296,7 +2302,7 @@ The synthetic-data step uses the R package `synthpop`, which has no Python equiv
 
 ## Where the results are saved
 
-All results of this validation are saved directly into `validation_reproducible/` for R (and `validation_reproducible_python/` for Python), keeping all observed outcomes with estimated risks, figures, and tables self-contained and ready to share or review independently. The folder structure is shown below (the Python workflow contains the matching outputs without synthetic data).
+All results of this validation are saved directly into `validation_reproducible/` for R (and `validation_reproducible_python/` for Python), keeping all observed outcomes with estimated risks, figures, and tables organized and ready to share or review independently. The folder structure is shown below (the Python workflow contains the matching outputs without synthetic data).
 
 ::: {.panel-tabset group="language"}
 ### R
@@ -2340,6 +2346,7 @@ cat(
 ```{python}
 #| label: validation-folder-tree-py
 #| code-summary: "Show code that lists the validation_reproducible_python folder"
+#| output: asis
 #| eval: !expr params$run_python
 #| cache: false
 
@@ -2359,8 +2366,8 @@ def tree_lines(path, prefix=""):
             lines += tree_lines(entry, prefix + ("    " if last else "│   "))
     return lines
 
-for item in [f"{bundle_dir}/"] + tree_lines(bundle_dir):
-    print(item)
+tree_output = "\n".join([f"{bundle_dir}/"] + tree_lines(bundle_dir))
+print(f"```text\n{tree_output}\n```")
 ```
 :::
 
@@ -2623,7 +2630,9 @@ tbl_extended_gt
 
 ```{python}
 #| label: tbl-performance-measures-extended-py
+#| tbl-cap: "Extended performance measures across evaluation domains according to Van Calster et al. (2025)"
 #| code-summary: "Generate extended performance measures table in Python"
+#| output: asis
 #| eval: !expr params$run_python
 #| cache: false
 

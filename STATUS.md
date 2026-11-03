@@ -1,10 +1,10 @@
 # Project status
 
-Last updated: 2026-11-02
+Last updated: 2026-11-03
 
 ## Current state
 
-- Notebook (R and Python tabs) now reads `.csv`, `.tsv`/`.txt` and `.rds` (data frame) inputs; verified on the 2,000-row sample in both tabs. The Python tab reuses the R-read data for `.rds` (falls back to `pyreadr` if run standalone).
+- Notebook (R and Python tabs) now reads `.csv`, `.tsv`/`.txt` and `.rds` (data frame) inputs; verified on the 2,000-row sample in both tabs. The Python tab reuses the R-read data for `.rds` (falls back to `pyreadr` if run independently).
 
 - Review fixes (2026-11-01): input validation now identical across manuscript, notebook (R and Python) and app (outcome must be 0/1; probabilities outside [0, 1] stop; exact 0/1 are bounded to [1e-4, 1-1e-4]; same column aliases); "equivalent/identical" claims replaced by what is verified (parity test) and what differs by design; privacy-preserving wording replaced by "illustrative, not a privacy guarantee"; notebook `synthetic_replicates` default 10 (as in manuscript); bootstrap seed 20261029 added to `analysis_seeds` and documented; README/manuscript text corrected (CSV vs RDS); typos fixed. Manuscript HTML and parity test re-run successfully; PDF not re-rendered.
 
@@ -16,11 +16,11 @@ Last updated: 2026-11-02
 
 - Parity test: `tests/parity_check.R` renders `notebook_validation.qmd` on `process_data/validation_sample_2000.csv` (in a temp copy) and asserts that the R and Python tabs agree within 1e-6 for AUROC + CI, CITL, slope, O/E, and decision-curve net benefit (observed max difference ~4e-14). Run by the new `parity-test` job in `.gitlab-ci.yml`. Not covered: Shiny app (logic lives inside `server()`), bootstrap/synthetic outputs, required-sample-size (informational only). Open: refactor app computations into shared functions so the app can be added.
 
-- Primary document: `reproducible_workflow.qmd` (HTML and PDF render with closed-form calibration CIs). It is now a code-free, standalone read (`echo: false`, no code-fold, no embedded template appendix); code-level instructions live in `notebook_validation.qmd`.
+- Primary document: `reproducible_workflow.qmd` (HTML and PDF render with closed-form calibration CIs). It is now a code-free, focused read (`echo: false`, no code-fold, no embedded template appendix); code-level instructions live in `notebook_validation.qmd`.
 
-- Fresh `Rscript run_all.R` render verified on 2026-10-21 with the project R 4.5.2 runtime (`HTML`, `PDF`, and `manuscript_reproducible/` refreshed).
+- Fresh `Rscript run_all.R` render verified on 2026-11-03 with the project R 4.5.2 runtime (`HTML`, `PDF`, and `manuscript_reproducible/` refreshed). Also verified clean compilation of `notebook_validation.qmd` to `notebook_validation.html`.
 
-- Standalone validation notebook: `notebook_validation.qmd` with synchronized R and Python tabs across every analysis step (Quarto `panel-tabset group="language"`). Both languages produce numerically matching outputs (discrimination AUROC + DeLong CI, CITL, calibration slope, O/E ratio with closed-form CIs, LOESS/spline calibration curves, and decision-curve analysis) and build matching reproducibility folders (`validation_reproducible/` and `validation_reproducible_python/`).
+- Validation notebook: `notebook_validation.qmd` with synchronized R and Python tabs across every analysis step (Quarto `panel-tabset group="language"`). Both languages produce numerically matching outputs (discrimination AUROC + DeLong CI, CITL, calibration slope, O/E ratio with closed-form CIs, LOESS/spline calibration curves, and decision-curve analysis) and build matching reproducibility folders (`validation_reproducible/` and `validation_reproducible_python/`).
 
 - Python environment: Python requirements locked in `requirements.txt` (matplotlib, numpy, pandas, scipy, statsmodels); `reticulate`, `RcppTOML`, and `png` recorded in `renv.lock`; CI workflow updated to install and verify Python outputs.
 
@@ -30,17 +30,35 @@ Last updated: 2026-11-02
 
 - Entry point: `Rscript run_all.R` (HTML + PDF render with `--cache-refresh`).
 
-- README badges link to the deployed Shiny app and standalone Quarto notebook; the article DOI badge is marked forthcoming until a DOI is assigned.
+- README badges link to the deployed Shiny app and Quarto validation notebook; the article DOI badge is marked forthcoming until a DOI is assigned.
 - Updated the app, notebook, and DOI badge colors to a coordinated blue, gold, and slate palette consistent with the project styling.
 
 ## Done
 
-- **2026-11-02 – Portability, Parity, and Output Bundle Consolidation (Items 1B, 2B, 3B, 4A, 5B, 6B):**
+- **2026-11-03 – Enhanced Missing Data Warning Prominence in Shiny App:**
+  - **Prominent Red Warning Banners:** Replaced subtle grey/parenthetical notices with high-visibility red warning cards (`alert alert-danger` with `#dc3545` accent border and alert triangle icon) in both the persistent sidebar (`output$col_validation_info`) and the Data Exploration main card (`output$eda_validation_badge`).
+  - **Detailed Guidance:** The warnings clearly highlight the exact count and percentage of excluded rows, display the remaining complete cases, and provide guidance on considering multiple imputation (TRIPOD+AI Item 11).
+
+- **2026-11-03 – Removed Duplicate Performance Table in Shiny App Export:**
+  - **Eliminated Redundant Export:** In `app.R`, removed the duplicate write of `perf_tab` to `tables/performance_results_extended.csv`. The app now exclusively returns `performance_results.csv` (and `performance_results.html`).
+  - **Reproduction Script Alignment:** Updated the reproduction script generated inside the bundle to read `tables/performance_results.csv` instead of the redundant file.
+
+- **2026-11-03 – Removed "Standalone" and "Self-Contained" Across Deliverables:**
+  - **Terminology Refinement:** Removed occurrences of the words "standalone" and "self-contained" across all core project deliverables (`README.md`, `notebook_validation.qmd`, `reproducible_workflow.qmd`, `app.R`, `.github/copilot-instructions.md`, `.gitignore`, and `STATUS.md`).
+  - **Synchronized Replacements:** Substituted clearer, more precise phrasing across deliverables (e.g., "validation notebook", "executable Quarto notebook", "reproducibility bundle", "reproduction script", "complete HTML report", and "organized outputs").
+
+- **2026-11-03 – Clean Python Chunk Output & Elimination of String Leakage in Report:**
+  - **Suppressed Intermediate Matplotlib String Leakage:** Encapsulated multi-panel composite plotting in `validation-panel-plots-py` inside a function `plot_validation_panel()`. This prevents knitr/reticulate from printing string representations of return values (`[None, None, None]`, `Line2D`, `PolyCollection`, `Text`) to standard output in the rendered report.
+  - **Eliminated Escaped Raw HTML Table Strings:** In `format_results_table`, added a `show=True` default argument. Set `show=False` in `performance-measures-prep-py` so it writes `performance_results.html` quietly without dumping raw HTML code into the document (matching R's `invisible(...)`).
+  - **As-Is Table & Tree Rendering:** Tagged `tbl-performance-measures-extended-py` and `validation-folder-tree-py` with `#| output: asis`. The extended performance table now renders directly as a formatted interactive HTML table rather than escaped `<pre><code>&lt;table...` text, and the directory tree outputs cleanly inside standard Markdown code blocks.
+  - **Verified Clean Output:** Re-rendered `notebook_validation.qmd` to HTML and confirmed zero leaked object strings and valid parity against R outputs.
+
+- **2026-11-02 – Portability, Parity, and Output Bundle Organization (Items 1B, 2B, 3B, 4A, 5B, 6B):**
   - **1B (Repository Orientation in README):** Added a concise "Repository at a Glance" orientation table directly after "Choose Your Workflow" mapping key files and directories to their purpose, while retaining the full hierarchical schema in Section 5.
   - **2B (`renv::restore()` Troubleshooting):** Documented comprehensive recovery steps for `renv::restore()` in `README.md`, including R version mismatch handling (lockfile generated on R 4.5.2 vs R 4.3/4.4), Rtools requirements on Windows, non-transactional install settings (`options(renv.config.install.transactional = FALSE)`), and direct binary package installation fallbacks.
   - **3B (Code Block Environment Labeling):** Added explicit execution environment labels across all code blocks in `README.md` (`R Console / RStudio`, `Python Script / Console`, and `Terminal (Bash / PowerShell / Command Prompt)`) to prevent user confusion between shell and interactive console commands.
   - **4A (Summary Table Parity):** Added matching `validation_summary_table.csv` export (AUROC + Net Benefit @ 10%) to the Python tab in `notebook_validation.qmd` and app zip bundle in `app.R`, achieving 1:1 file parity with R and the primary manuscript. Added automated parity assertion in `tests/parity_check.R`.
-  - **5B (Direct Output Bundle Consolidation):** Refactored `notebook_validation.qmd` (R and Python tabs) to write output assets (`data/`, `figures/`, `tables/`) directly into their respective reproducibility bundles (`validation_reproducible/` and `validation_reproducible_python/`). This eliminates intermediate file copying, avoids overwriting root `figures/` and `tables/` used by the manuscript, and simplifies the export bundle code chunks. Updated CI checks in `.gitlab-ci.yml` accordingly.
+  - **5B (Direct Output Bundle Generation):** Refactored `notebook_validation.qmd` (R and Python tabs) to write output assets (`data/`, `figures/`, `tables/`) directly into their respective reproducibility bundles (`validation_reproducible/` and `validation_reproducible_python/`). This eliminates intermediate file copying, avoids overwriting root `figures/` and `tables/` used by the manuscript, and simplifies the export bundle code chunks. Updated CI checks in `.gitlab-ci.yml` accordingly.
   - **6B (Quarto Path Guidance for Python):** Added actionable troubleshooting tips in `README.md` and `notebook_validation.qmd` on handling `FileNotFoundError` for `quarto.exe` in Python (`subprocess.run`), explaining system PATH configuration and providing explicit binary path fallbacks.
 
 - **2026-11-01 – Formal Sample Size Integration via `pmvalsampsize` & Interactive Precision Planning:**
@@ -48,7 +66,7 @@ Last updated: 2026-11-02
   - All sample size requirements and event counts are rounded up to the nearest integer (`as.integer(ceiling(...))`).
   - **Reactivity & Evaluation Bugfix in App (`app.R`)**: Fixed the issue where the sample size table failed to update or reported false shortfalls when prevalence and AUC were adjusted. Calibrated the LP distribution parameters dynamically to user inputs ($\mu_{\text{LP}} = \text{logit}(p)$, $\sigma_{\text{LP}} = \sqrt{2}\,\Phi^{-1}(\text{AUC})$), ensuring Criterion 2 (Calibration Slope) recalculates dynamically instead of remaining locked to dataset empirical LP. Status checks now benchmark cohort sample size against each criterion's required $N$, accurately reflecting adequacy when criteria are met.
   - **Strict Elimination of "Power" Language**: Replaced all mentions of "underpowered" or "power" with target estimation precision framing ("Adequate: Target Precision Met", "Caution: Below Target Precision"), aligning with methodological consensus that validation sample sizes govern estimation precision (CI width) rather than hypothesis testing power.
-  - **Standalone Notebook (`notebook_validation.qmd`)**: Upgraded both R and Python tabs in the cohort summary to calculate and benchmark observed validation data against formal sample size and event requirements, supporting parameter overrides.
+  - **Validation Notebook (`notebook_validation.qmd`)**: Upgraded both R and Python tabs in the cohort summary to calculate and benchmark observed validation data against formal sample size and event requirements, supporting parameter overrides.
   - **Manuscript (`reproducible_workflow.qmd`)**: Aligned the narrative, TRIPOD+AI scope table, data import checks, discussion limitations, and cohort summary table (`@tbl-cohort-summary`), exporting `sample_size_criteria_breakdown.csv` to the reproducibility bundle.
   - **UI File Upload Limit Notice**: Added explicit notices and placeholder text in both the sidebar ("Step 1: Select Data") and the Dataset Selection card indicating the maximum allowed file size of 50 MB (`shiny.maxRequestSize = 50 * 1024^2`).
   - **Bibliography & Environment (`reproducible.bib`, `renv.lock`)**: Added BibTeX entries for `archerMinimumSampleSizeExternal2020`, `rileyMinimumSampleSizeExternal2021`, and `ensorPmvalsampsizeCalculatesMinimum2021`; pinned `pmvalsampsize` (0.1.0) into `renv.lock`.
@@ -58,7 +76,7 @@ Last updated: 2026-11-02
   - Updated `README.md` badge, directory tree schema, and distribution footer to reference GPL-3.0.
 
 - **2026-10-31 – User-Centric README Redesign & Documentation Alignment:**
-  - Added an upfront "Choose Your Workflow" triage table directing users cleanly to the Zero-Code Shiny App, Low-Code Standalone Notebook (`notebook_validation.qmd`), or Full Reproduction pipeline (`run_all.R`).
+  - Added an upfront "Choose Your Workflow" triage table directing users cleanly to the Zero-Code Shiny App, Low-Code Validation Notebook (`notebook_validation.qmd`), or Full Reproduction pipeline (`run_all.R`).
   - Embedded a visual preview of the validation panel (`manuscript_reproducible/figures/validation_panel.png`).
   - Fixed `renv` guidance by replacing `renv::init()`/`renv::snapshot()` with `renv::restore()` to protect the locked environment for external clone users.
   - Corrected badge URLs (clean vanity Posit Cloud link) and aligned license badge.
@@ -73,7 +91,7 @@ Last updated: 2026-11-02
 
 
 - **2026-10-30 – Repository Cleanup: Removed Obsolete Artifacts from Previous Runs:**
-  - Removed obsolete knitr cache (`template_validation_workflow_cache/`, ~33 MB) and supporting figure files (`template_validation_workflow_files/`, ~1 MB) remaining from earlier runs before the standalone notebook was renamed to `notebook_validation.qmd`.
+  - Removed obsolete knitr cache (`template_validation_workflow_cache/`, ~33 MB) and supporting figure files (`template_validation_workflow_files/`, ~1 MB) remaining from earlier runs before the notebook was renamed to `notebook_validation.qmd`.
   - Removed obsolete knitr intermediate file `template_validation_workflow.rmarkdown`.
   - Removed legacy, obsolete data CSV files dumped into `tables/` during October 8 runs (`tables/intermediate_validation_results.csv`, `tables/raw_dataset.csv`, `tables/synthetic_validation_data.csv`, and `tables/validation_predictions_used.csv`), which have been superseded by `process_data/` and `raw_data/`.
   - Removed empty intermediate `.quarto/` directory.
@@ -94,8 +112,8 @@ Last updated: 2026-11-02
   - Streamlined package installation (`luatexbase`, `ctablestack`, `fvextra`, `lineno`) using POSIX-safe conditionals and guaranteed `kpsewhich` verification.
 
 - **2026-10-30 – Harmonized File Naming & Terminology ("Workflow" vs "Notebook"):**
-  - **Notebook File Renamed:** Renamed the standalone validation notebook from `template_validation_workflow.qmd` to `notebook_validation.qmd` (and its output report to `notebook_validation.html`).
-  - **Role Distinction Established:** "Workflow" refers to the overarching methodological process and framework (represented by `reproducible_workflow.qmd`), while "notebook" specifically refers to the standalone executable `.qmd` document (`notebook_validation.qmd`) and "app" to the Shiny validation suite (`app.R`).
+  - **Notebook File Renamed:** Renamed the validation notebook from `template_validation_workflow.qmd` to `notebook_validation.qmd` (and its output report to `notebook_validation.html`).
+  - **Role Distinction Established:** "Workflow" refers to the overarching methodological process and framework (represented by `reproducible_workflow.qmd`), while "notebook" specifically refers to the executable `.qmd` document (`notebook_validation.qmd`) and "app" to the Shiny validation suite (`app.R`).
   - **Links and References Synchronized:** Updated all links and references in `reproducible_workflow.qmd`, `README.md`, `notebook_validation.qmd`, `.gitlab-ci.yml`, `requirements.txt`, `.gitignore`, `app.R`, and `.github/copilot-instructions.md`.
 
 - **2026-10-30 – File Naming Harmonization & Repository Link Synchronization:**
@@ -167,10 +185,10 @@ Last updated: 2026-11-02
 
 - **2026-10-29 – CI template Python outputs:** fixed the `render-template` GitLab job to pass `-P run_python:true` when rendering the template. The job already provisions the Python virtual environment and checks Python-generated outputs, but the template parameter default is `run_python: false`; without the override, rendering succeeded while the first required `tables/python/` artifact check failed.
 
-- **2026-10-29 – Validation template workflow panel figures & full performance metrics table:** updated `template_validation_workflow.qmd` to add the consolidated 3-panel validation figure (`@fig-validation-panel`: distribution of estimated risks by observed outcome, flexible RCS calibration curve with 95% confidence interval and upper-left legend, and decision curve analysis alongside the concise summary table) and the full extended performance metrics table (@tbl-performance-measures-extended adhering to Van Calster et al., 2025 across discrimination, calibration, overall performance, clinical utility, and classification with analytical and bootstrap 95% CIs and essential row highlights). Added `validation_panel.png`, `validation_panel.pdf`, `performance_results_extended.csv`, and `performance_results_extended.html` to output directories and the `validation_reproducible/` bundle. Rendered `template_validation_workflow.html` cleanly with exit code 0.
+- **2026-10-29 – Validation template workflow panel figures & full performance metrics table:** updated `template_validation_workflow.qmd` to add the composite 3-panel validation figure (`@fig-validation-panel`: distribution of estimated risks by observed outcome, flexible RCS calibration curve with 95% confidence interval and upper-left legend, and decision curve analysis alongside the concise summary table) and the full extended performance metrics table (@tbl-performance-measures-extended adhering to Van Calster et al., 2025 across discrimination, calibration, overall performance, clinical utility, and classification with analytical and bootstrap 95% CIs and essential row highlights). Added `validation_panel.png`, `validation_panel.pdf`, `performance_results_extended.csv`, and `performance_results_extended.html` to output directories and the `validation_reproducible/` bundle. Rendered `template_validation_workflow.html` cleanly with exit code 0.
 
 
-- **2026-10-28 – GitLab access links in reproducibility section:** linked the live CPM Validation Suite, its GitLab source, the standalone template source, and the GitLab repository. The clean template was not changed because this manuscript-only access section is not part of the template.
+- **2026-10-28 – GitLab access links in reproducibility section:** linked the live CPM Validation Suite, its GitLab source, the notebook template source, and the GitLab repository. The clean template was not changed because this manuscript-only access section is not part of the template.
 
 - **2026-10-28 – Linked disclosure resources:** added direct links to the GUSTO-I source data, bundled observed and synthetic data, manuscript and template sources, runner, environment lockfiles, repository, and live application in the Disclosures section.
 
@@ -194,7 +212,7 @@ Last updated: 2026-11-02
 - **2026-10-21 – Clean Python plotting outputs in template:** encapsulated plotting routines in `fig-risk-distribution-py` and `fig-decision-curve-py` into functions, added `fig-show: hold` and `fig-subcap` matching the R chunks, and suppressed path returns in `validation-folder-tree-py`. Audited rendered HTML to verify that all extraneous matplotlib text blocks (`<matplotlib.lines...>`, `Text(...)`, `[None, None, None]`) are eliminated and Python tabs output only clean figures and tables, identical to the R tabset.
 - **2026-10-21 – Clean formatting & newline restoration in template:** eliminated the newline doubling (which had inflated the file to 2,746 lines with empty lines between every line of code) across `template_validation_workflow.qmd`. Restored standard compact line spacing and clean Unix newlines (1,611 lines total), robustified folder-tree copying on Windows (`dirs_exist_ok=True`), and verified complete end-to-end rendering of `template_validation_workflow.html` and `binary_prediction_model_evaluation_R_only.html` (and PDF) with 0 errors and 0 warnings.
 - **2026-10-21 – GitLab CI & Python environment fixes:** resolved CI failure in job `render-template` ("Python shared library not found, Python bindings not loaded") by installing `python3-dev libpython3-dev` in `.gitlab-ci.yml`, exporting `RETICULATE_PYTHON="$CI_PROJECT_DIR/.venv/bin/python"`, and verifying with `reticulate::py_config()`. Replaced rigid pins with portable bounds in `requirements.txt` (`>=`) for compatibility with Python 3.12 in Debian/Ubuntu Noble containers, cleaned up chunk headers in `template_validation_workflow.qmd`, and robustified folder copying in `validation-folder-tree-py` to prevent `FileExistsError`.
-- **2026-10-21 – Dual-language R and Python tabs in template:** added synchronized R and Python tabsets across every analysis step in `template_validation_workflow.qmd` using `panel-tabset group="language"`. The R implementation is preserved verbatim. The Python implementation mirrors all calculations (cohort summary, predictor summary, density/violin risk distributions with matplotlib, DeLong AUROC CI with scipy ranks, statsmodels binomial GLMs for CITL and calibration slope, Poisson O/E ratio, LOESS and 5-knot restricted cubic spline calibration curves, decision curve analysis, and a Python reproducibility bundle builder for `validation_reproducible_python/`). Created `requirements.txt`, recorded `reticulate` in `renv.lock`, updated `.gitlab-ci.yml` and `README.md`, and re-rendered both the standalone template and the primary manuscript.
+- **2026-10-21 – Dual-language R and Python tabs in template:** added synchronized R and Python tabsets across every analysis step in `template_validation_workflow.qmd` using `panel-tabset group="language"`. The R implementation is preserved verbatim. The Python implementation mirrors all calculations (cohort summary, predictor summary, density/violin risk distributions with matplotlib, DeLong AUROC CI with scipy ranks, statsmodels binomial GLMs for CITL and calibration slope, Poisson O/E ratio, LOESS and 5-knot restricted cubic spline calibration curves, decision curve analysis, and a Python reproducibility bundle builder for `validation_reproducible_python/`). Created `requirements.txt`, recorded `reticulate` in `renv.lock`, updated `.gitlab-ci.yml` and `README.md`, and re-rendered both the template and the primary manuscript.
 
 - **2026-10-19 – Code wrapping at page length:** wrapped all R code blocks and markdown code snippets at page width across `template_validation_workflow.qmd`, `binary_prediction_model_evaluation_R_only.qmd`, and `README.md`; configured `code-overflow: wrap` in YAML for HTML outputs, added CSS wrapping rules (`white-space: pre-wrap; word-break: break-word`) for code and cell outputs in `code-comparison.css`, and added `\RecustomVerbatimEnvironment{verbatim}{Verbatim}{breaklines,breakanywhere}` for PDF verbatim output blocks.
 
@@ -222,7 +240,7 @@ Last updated: 2026-11-02
 
 - **`manuscript_reproducible/` bundle** (2026-10-14): `data/` (observed outcome + predicted risk only, and the synthetic validation data), `figures/` and `tables/` for the main (non-synthetic) validation. Now built by chunk `manuscript-folder-tree` in the main qmd (so `run_all.R` no longer copies files) and its folder tree is displayed in the Reproducibility section. Full `--cache-refresh` HTML+PDF render verified.
 
-- **Observed-vs-synthetic calibration and DCA comparison** (2026-10-14): added `fig-synthetic-calibration` (overlaid LOESS curves with 95% bands) and `fig-synthetic-dca` (model/treat-all/treat-none for both datasets) after `fig-synthetic-distribution` in `binary_prediction_model_evaluation_R_only.qmd`; exports `figures/synthetic_calibration.png` and `figures/synthetic_dca.png`. HTML render verified. The standalone template has no synthetic-data section, so it was not changed.
+- **Observed-vs-synthetic calibration and DCA comparison** (2026-10-14): added `fig-synthetic-calibration` (overlaid LOESS curves with 95% bands) and `fig-synthetic-dca` (model/treat-all/treat-none for both datasets) after `fig-synthetic-distribution` in `binary_prediction_model_evaluation_R_only.qmd`; exports `figures/synthetic_calibration.png` and `figures/synthetic_dca.png`. HTML render verified. The template has no synthetic-data section, so it was not changed.
 
 - **No synthetic record identical to an observed participant**: in `binary_prediction_model_evaluation_R_only.qmd`, synthetic predicted probabilities that equal an observed value are jittered on the logit scale (`remove_observed_matches()`), applied to every candidate, with a `stopifnot()` check on the selected dataset and updated text. Not rendered yet.
 
@@ -294,9 +312,9 @@ Last updated: 2026-11-02
 
 - **Embedded downloadable template directly within article**:
 
-  - In HTML output, the download button uses a self-contained base64 data URI generated dynamically with `xfun::base64_uri("template_validation_workflow.qmd")`. This allows users to download the template file completely offline with zero web server dependencies.
+  - In HTML output, the download button uses an inline base64 data URI generated dynamically with `xfun::base64_uri("template_validation_workflow.qmd")`. This allows users to download the template file completely offline with zero web server dependencies.
 
-  - In both HTML and PDF outputs, the full standalone template source code is embedded directly in the manuscript appendix (`### Standalone validation template (template_validation_workflow.qmd) {#sec-template-source}`) inside a collapsed/verbatim code block.
+  - In both HTML and PDF outputs, the full template source code is embedded directly in the manuscript appendix (`### Validation template (template_validation_workflow.qmd) {#sec-template-source}`) inside a collapsed/verbatim code block.
 
   - Linked the Starting the Validation download callout and the Disclosures (Code availability) section directly to the embedded appendix template.
 
@@ -334,7 +352,7 @@ Last updated: 2026-11-02
 
 - Added a comprehensive project [README.md](c:/Users/u0158158/OneDrive - KU Leuven/KU Leuven/PhD\Projects\20260921_ReproTemplate\0_code\README.md).
 
-- Added downloadable, clean standalone Quarto template `template_validation_workflow.qmd`.
+- Added downloadable, clean Quarto template `template_validation_workflow.qmd`.
 
 - Styled download button with Bootstrap icons and PDF fallback.
 
