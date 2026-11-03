@@ -51,7 +51,14 @@ execute:
 :::
 
 
-## Introduction
+::: {.callout-tip appearance="simple" title="Where do you want to go?"}
+- 📖 **[Read the instructions](#sec-instructions)**: how to prepare your data, choose your file and render this notebook.
+- 📊 **[Go to the results](#sec-results)**: the validation analysis itself (data import, cohort summary, discrimination, calibration, clinical utility and exported files).
+:::
+
+## Instructions {#sec-instructions}
+
+*Skip to the [results](#sec-results) if you only want to see the analysis.*
 
 This document is a ready-to-use notebook for externally validating a clinical prediction model with a binary outcome. After you provide observed outcomes and model-predicted probabilities, it checks the input data and summarizes the cohort and sample-size precision; generates predicted-risk distributions by outcome and AUROC with a 95% confidence interval; assesses calibration with a flexible plot and calibration-in-the-large, slope, and observed-to-expected ratio estimates with 95% confidence intervals; and evaluates clinical utility by comparing the model with treat-all and treat-none strategies across the selected decision thresholds. The validation panel, tables, figures, and reproducibility bundle summarize and preserve the results.
 
@@ -61,7 +68,15 @@ This document is a ready-to-use notebook for externally validating a clinical pr
   1.  Click the **Render** button (the blue arrow at the top of the RStudio editor) to run the entire analysis from top to bottom and produce an HTML web report (`notebook_validation.html`), or
   2.  Run the analysis step-by-step by clicking the green **"Play" triangle** at the top-right corner of each grey code block.
 - **What is the YAML header?** The block of settings at the very top of this file (lines 1–41, enclosed between two `---` lines) is called the **YAML header**. Think of it as the control panel for the template: you can change the file path to your dataset, the number of decimal places (`digits: 2`), or your clinical decision thresholds (`threshold_min`, `threshold_max`) right there without editing any R or Python code.
-- **Does it work right away?** **Yes.** An example dataset from the GUSTO-I acute myocardial infarction trial (`process_data/intermediate_validation_results.csv`) is already included in the `process_data/` folder and pre-selected in the YAML header. On your very first run on a new computer, `.Rprofile` automatically installs all required R packages (including `knitr` and `rmarkdown`), which takes approximately **5–15 minutes** on the first run only; every subsequent render starts immediately. Alternatively, you can run `renv::restore()` (or `install.packages(c("knitr", "rmarkdown", "pROC", "dplyr", "ggplot2", "gt", "gtsummary", "dcurves", "CalibrationCurves", "pmvalsampsize", "rms", "gridExtra", "synthpop"))`) once in the RStudio Console before clicking **Render**.
+- **Does it work right away?** **Yes.** An example dataset from the GUSTO-I acute myocardial infarction trial (`process_data/intermediate_validation_results.csv`) is already included in the `process_data/` folder and pre-selected in the YAML header. On your very first run on a new computer, `.Rprofile` automatically installs all required R packages (including `knitr` and `rmarkdown`), which takes approximately **5–15 minutes** on the first run only; every subsequent render starts immediately. Alternatively, you can run `renv::restore()` or the command below once in the RStudio Console before clicking **Render**:
+
+  ``` r
+  install.packages(c(
+    "knitr", "rmarkdown", "pROC", "dplyr", "ggplot2", "gt", "gtsummary",
+    "dcurves", "CalibrationCurves", "pmvalsampsize", "rms", "gridExtra",
+    "synthpop"
+  ))
+  ```
 
 ### How to run this template on your own data (3 steps)
 
@@ -151,8 +166,11 @@ The Python snippet opens the same file chooser window (using `tkinter`) and call
 When validating a dataset for the first time, we recommend running the code blocks interactively inside RStudio (by clicking the green Play button on each chunk) rather than using the one-line quick run above, so you can immediately see any warnings about missing values or column names.
 :::
 
-## Setup and data import
+## Results {#sec-results}
 
+*Everything below is the executable analysis. Go back to the [instructions](#sec-instructions) if you need help running it on your own data.*
+
+## Setup and data import
 This first step loads the required software packages and imports your validation CSV file. It automatically looks for an outcome column (`outcome`, `y`, `event`, `target`, `observed`, or `status`) and a predicted probability column (`predicted_prob`, `p`, `risk`, `prediction`, or `probability`), removes any rows with missing outcome or probability values (with a warning), and checks that outcomes are coded as `0` and `1`.
 
 ::: {.panel-tabset group="language"}

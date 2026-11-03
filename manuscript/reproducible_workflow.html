@@ -2398,7 +2398,7 @@ window.Quarto = {
   <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
   
   </ul>
-<div class="quarto-alternate-formats"><h2>Other Formats</h2><ul><li><a href="reproducible_workflow.pdf"><i class="bi bi-file-pdf"></i>PDF</a></li></ul></div></nav>
+<div class="quarto-alternate-formats"><h2>Other Formats</h2><ul><li><a href="..\reproducible_workflow.pdf"><i class="bi bi-file-pdf"></i>PDF</a></li></ul></div></nav>
 </div>
 <main class="content" id="quarto-document-content">
 
@@ -2490,22 +2490,6 @@ window.Quarto = {
 <section id="tripodai-alignment-and-scope-of-the-workflow" class="level3" data-number="1.1">
 <h3 data-number="1.1" class="anchored" data-anchor-id="tripodai-alignment-and-scope-of-the-workflow"><span class="header-section-number">1.1</span> TRIPOD+AI alignment and scope of the workflow</h3>
 <p>This workflow has been designed in accordance with the TRIPOD+AI reporting guideline for external validations <span class="citation" data-cites="collinsTRIPOD+AIStatementUpdated2024">[<a href="#ref-collinsTRIPOD+AIStatementUpdated2024" role="doc-biblioref">5</a>]</span>. It specifically covers the reporting of sample size considerations (items 10 and 21), analytical methods (item 12), open science (item 18, partially) and model performance (item 23). Table <a href="#tbl-tripod-scope" class="quarto-xref">Table 1</a> presents TRIPOD+AI items covered by the workflow with additional instructions for investigators to ensure complete reporting as well as items closely related to the workflow that are not automated and require investigator’s action. We want to highlight the importance of adequate reporting and recommend investigators to follow the TRIPOD+AI checklist fully and in detail.</p>
-<!-- - **What the automated workflow covers:** -->
-<!--   1.  *Input verification & sample size adequacy checks:* Verifies binary outcome coding ($0/1$), bounds extreme estimated probabilities strictly inside $(0, 1)$, and automatically evaluates sample size, event counts, and non-event counts ($\ge 100$ events and $\ge 100$ non-events). We strongly recommend investigators perform sample size calculations according to [@rileyEvaluationClinicalPrediction2024a; @pavlouEstimationRequiredSample2021a; @steyerbergRecentCriteriaSimple2026]. -->
-<!--   2.  *Descriptive baseline summary of predictors (when provided):* Automatically tabulates median (IQR) \[range\] for continuous predictors and counts (percentages) for categorical predictors whenever predictor columns are included alongside the outcome and predicted risk (TRIPOD+AI Item 20b; @tbl-predictors). -->
-<!--   3.  *The four core validation pillars:* -->
-<!--       - **Pillar 1 (Risk Distribution):** Histograms and violin plots of predicted risks stratified by observed outcome (TRIPOD+AI Items 12e & 23a). -->
-<!--       - **Pillar 2 (Discrimination):** Concordance index / AUROC with 95% confidence intervals (TRIPOD+AI Items 12e & 23a). -->
-<!--       - **Pillar 3 (Flexible Calibration):** Numerical summary measures (calibration-in-the-large, calibration slope with 95% CIs) paired with flexible LOESS and restricted cubic spline calibration curves (TRIPOD+AI Items 12e & 23a). -->
-<!--       - **Pillar 4 (Clinical Utility):** Decision Curve Analysis (DCA) quantifying Net Benefit across clinically relevant threshold probabilities compared to treat-all and treat-none strategies (TRIPOD+AI Items 12e & 23a). -->
-<!--   4.  *Validation reporting:* Assembles all quantitative performance metrics into a publication-ready validation panel (@fig-validation-panel) and builds a complete reproducibility suite including all necessary code and data (`manuscript_reproducible/`). -->
-<!--   5.  *Privacy-preserving synthetic data generation:* Implements a rank-preserving `synthpop` algorithm for open-science code verification when participant-level data cannot be made public (TRIPOD+AI Items 18e & 18f). -->
-<!-- - **What the workflow does not cover (investigator responsibilities):** -->
-<!--   1.  *Missing data handling and multiple imputation (TRIPOD+AI Item 11):* Because missingness mechanisms and auxiliary variables are study-specific, the workflow requires complete pairs of observed outcomes and predicted probabilities. Investigators must document predictor missingness and perform multiple imputation prior to computing predicted probabilities. -->
-<!--   2.  *Case-mix comparison with the development study (TRIPOD+AI Items 16, 20b & 20c):* While the workflow tabulates predictors present in the validation CSV, investigators must still compare the validation cohort's eligibility criteria, care setting, predictor distributions, and outcome prevalence against the original development cohort. -->
-<!--   3.  *Clustered or multicenter data structures (TRIPOD-Cluster):* The workflow assumes independent participant observations. When validating across multiple hospitals or centers, investigators must extend the analysis with random-effects meta-analysis or clustered calibration curves [@debrayTransparentReportingMultivariable2023b; @wynantsDoesIgnoringClustering2018; @barrenadaClusteredFlexibleCalibration2026]. -->
-<!--   4.  *Subgroup and fairness evaluations (TRIPOD+AI Items 14 & 23a):* Model performance across key demographic or clinical subgroups (e.g., age, sex, race/ethnicity, or disease severity) is not stratified automatically; investigators must re-run the workflow on prespecified subgroup files or extend the script to assess fairness and transportability. -->
-<!--   5.  *Study metadata, data dictionaries, and persistent identifiers (TRIPOD+AI Items 18c, 18e & 18f):* Investigators must accompany their validation package with a variable dictionary, study provenance metadata, and a persistent repository DOI. -->
 <div style="font-size: 80%;">
 <div id="tbl-tripod-scope" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
@@ -2631,29 +2615,7 @@ Table 1: Summary of TRIPOD+AI external validation requirements automated by the
 <section id="starting-the-validation" class="level2" data-number="3">
 <h2 data-number="3" class="anchored" data-anchor-id="starting-the-validation"><span class="header-section-number">3</span> Starting the validation</h2>
 <p>Once study preparation, predictor harmonization, and missing data imputation are complete, the investigator prepares an analysis-ready dataset containing participant records and model predictions. To protect data provenance, raw source files should never be edited manually; rather, data cleaning, predictor transformations, and model scoring should be executed via a documented, reproducible preprocessing script.</p>
-<p>This workflow requires an analysis-ready dataset (a <code>.csv</code>, <code>.tsv</code> or <code>.rds</code> data-frame file in the notebook and web application; the manuscript itself reads a <code>.csv</code>) containing one row per participant and at least two core columns: an observed binary outcome (coded 0/1) and an estimated probability (between 0 and 1). Estimated probabilities of exactly 0 or 1, which can occur when there is perfect separation, are moved slightly inwards (to the interval [0.0001, 0.9999]) so that their logit can be computed; values outside [0, 1] and outcomes not coded 0/1 stop the analysis with an error. External validation can also include information about subgroups or clusters (e.g. different hospitals in a multicenter study) but the workflow does not automatically deal with subgroups and the user needs to input the filtered dataset instead. <!-- If clustering is present, it should be accounted for in the analysis [@wynantsDoesIgnoringClustering2018]. --> <!-- This requires specialized methods for discrimination, calibration and decision-curve analysis, which are not covered in this workflow [@debrayTransparentReportingMultivariable2023b; @debrayFrameworkMetaanalysisPrediction2019; @barrenadaClusteredFlexibleCalibration2026; @wynantsRandomeffectsMetaanalysisClinical2018]. --></p>
-<!-- :::: {.callout-tip title="Download clean template"} -->
-<!-- This article describes the validation workflow and its results without showing code. -->
-<!-- The executable code is provided in a clean Quarto validation notebook (available from the repository linked in the [Reproducibility](#reproducibility) section), preconfigured for custom data upload and validation, that contains the instructions needed to run the workflow on your own data. -->
-<!-- ::: {.content-visible when-format="html"} -->
-<!-- ```{r} -->
-<!-- #| label: template-download-button -->
-<!-- #| echo: false -->
-<!-- #| output: asis -->
-<!-- #| cache: false -->
-<!-- template_uri <- xfun::base64_uri("notebook_validation.qmd") -->
-<!-- cat(sprintf( -->
-<!--   paste0( -->
-<!--     '<a href="%s" class="btn btn-outline-primary" role="button" ', -->
-<!--     'download="notebook_validation.qmd">', -->
-<!--     '<i class="bi bi-download"></i> ', -->
-<!--     'Download notebook_validation.qmd</a>' -->
-<!--   ), -->
-<!--   template_uri -->
-<!-- )) -->
-<!-- ``` -->
-<!-- ::: -->
-<!-- :::: -->
+<p>This workflow requires an analysis-ready dataset (a <code>.csv</code>, <code>.tsv</code> or <code>.rds</code> data-frame file in the notebook and web application; the manuscript itself reads a <code>.csv</code>) containing one row per participant and at least two core columns: an observed binary outcome (coded 0/1) and an estimated probability (between 0 and 1). Estimated probabilities of exactly 0 or 1, which can occur when there is perfect separation, are moved slightly inwards (to the interval [0.0001, 0.9999]) so that their logit can be computed; values outside [0, 1] and outcomes not coded 0/1 stop the analysis with an error. External validation can also include information about subgroups or clusters (e.g. different hospitals in a multicenter study) but the workflow does not automatically deal with subgroups and the user needs to input the filtered dataset instead.</p>
 </section>
 <section id="illustrative-case-study" class="level2" data-number="4">
 <h2 data-number="4" class="anchored" data-anchor-id="illustrative-case-study"><span class="header-section-number">4</span> Illustrative case study</h2>
@@ -3256,18 +3218,6 @@ Note
 <section id="calibration" class="level3" data-number="5.3">
 <h3 data-number="5.3" class="anchored" data-anchor-id="calibration"><span class="header-section-number">5.3</span> Calibration</h3>
 <p>Calibration reflects the agreement between the model’s estimated probabilities and the actual observed proportion of events in the validation population <span class="citation" data-cites="vancalsterCalibrationAchillesHeel2019">[<a href="#ref-vancalsterCalibrationAchillesHeel2019" role="doc-biblioref">24</a>]</span>. A model with excellent discrimination can nevertheless suffer from severe miscalibration, which can lead to inappropriate clinical treatment decisions. The most comprehensive calibration assessment is a flexible calibration plot, which compares observed and estimated risks across the whole range of estimated probabilities using a smooth curve but several other measures can be informative as well.</p>
-<!-- ### Clinical Interpretation of Calibration Measures
-
-Researchers must be able to interpret calibration metrics:
-
-- **Calibration intercept:** Estimated as the intercept of a logistic regression model with the logit of the estimated risk fixed as an offset (target value = 0). CITL evaluates overall systematic over- or under-estimation across the entire cohort.
-  - *Positive intercept (*$> 0$): Indicates systematic underestimation of risk. Observed event rates are higher than predicted by the model (e.g., because the validation cohort has a higher baseline incidence or higher disease severity). Clinically, this may lead to *undertreatment* if high-risk patients are assigned falsely reassuring low probabilities.
-  - *Negative intercept (*$< 0$): Indicates systematic overestimation of risk. Predicted probabilities are consistently higher than actual event rates, which may result in *overtreatment* or unnecessary invasive investigations.
-- **Calibration Slope:** Estimated as the slope coefficient $\beta_1$ in a logistic regression of the observed outcome on the logit of the estimated risk (target value = 1.0).
-  - *Slope* $< 1.0$: The most frequent calibration error in external validation. Indicates that estimated risks are *too extreme* (overfitting)—risks are overestimated for high-risk patients and underestimated for low-risk patients. This commonly occurs when the model was developed on a small sample without shrinkage or penalization.
-  - *Slope* $> 1.0$: Indicates that estimated risks are *too moderate* or sluggish, with insufficient spread across the patient spectrum.
-- **Observed-to-Expected (O/E) Ratio:** The ratio of total observed events ($O = \sum y_i$) to total expected events ($E = \sum p_i$) across the cohort (target value = 1.0).
-  - *Clinical interpretation:* The O/E ratio provides an intuitive risk ratio for clinical readers. For example, an O/E ratio of $1.15$ indicates that there are 15% more events in the validation cohort than predicted by the model overall. Closed-form 95% confidence intervals are calculated using Poisson count variance on the log scale [@debrayFrameworkMetaanalysisPrediction2019]. -->
 <p>If a flexible calibration curve is presented, numerical summary measures (such as calibration-in-the-large, calibration slope, and the observed-to-expected ratio) are not strictly essential, but they provide concise complementary metrics and are reported in the extended appendix table (<a href="#tbl-performance-measures-extended" class="quarto-xref">Table 3</a>). A well-calibrated model has a curve that closely follows the 45-degree diagonal in this plot. Dedicated software for this assessment is available, including methods to account for clustering or to compute calibration curves for survival models in the <code>CalibrationCurves</code> R package.</p>
 <p>The closer the curve is to the diagonal line, the better the calibration. If the curve is above the diagonal, the model underestimates risk; if it is below, the model overestimates risk. In the validation panel (<a href="#fig-validation-panel" class="quarto-xref">Figure 1</a>, Panel A), the flexible calibration curve is slightly above the diagonal for risks between 0 and 20% but below it afterwards. This means that the model is slightly underestimating risk for low-risk participants and overestimating risk for high-risk participants. We limit the x and y-axis to the 99th percentile of estimated risk to ensure that the presented curve correctly reflects the observed data <span class="citation" data-cites="vancalsterCalibrationAchillesHeel2019">[<a href="#ref-vancalsterCalibrationAchillesHeel2019" role="doc-biblioref">24</a>]</span>.</p>
 <p>The calibration slope is 0.72 (95% CI 0.7 to 0.75), which being below 1.0 indicates moderate overfitting from the derivation sample (with predictions slightly too extreme). The calibration-in-the-large is 0.02 (95% CI -0.03 to 0.06) and the observed-to-expected ratio is 1.01 (95% CI 0.98 to 1.05), reflecting excellent overall agreement between average predicted risk and observed mortality in the validation population.</p>
@@ -3314,12 +3264,6 @@ Figure 1: Validation panel for the GUSTO-I prediction model, integrating (A) fl
 </figcaption>
 </figure>
 </div>
-<!-- ### The " Analytical Methods" section (TRIPOD+AI items 12e-g) -->
-<!-- If you use this workflow to report your own external validation study, you can copy the following text into your manuscript's "Methods" section and adapt it to your context: -->
-<!-- "We present distribution of predicted risks by outcome, area under the receiver operating characteristic curve (AUROC), flexible calibration curves using restricted cubic splines with 4 knots (or LOESS), and clinical utility as net benefit across clinically relevant decision thresholds. Calibration curves are generated using the `CalibrationCurves` R package, and decision-curve analysis is performed using the `dca` R package. The presented measures and plots are recommended as the four key performance measures for external validation of prediction models [@vancalsterEvaluationPerformanceMeasures2025a] and implemented in Barreñada et al." -->
-<!-- ### Exported validation artifacts
-
-The following files preserve the processed validation predictions, summary estimates, and decision-curve data needed for independent review. Analysis-ready datasets and summary result tables are exported as machine-readable files, and the cohort summary is shown in @tbl-cohort-summary. -->
 </section>
 </section>
 <section id="synthetic-data-for-sharing" class="level2" data-number="6">
@@ -3365,8 +3309,8 @@ Figure 2: Comprehensive performance comparison between observed and synthetic d
 <p>In accordance with the <em>Journal of Reproducible Statistics</em> reproducibility-package requirements, all computational results, figures, tables, and the compiled manuscript are deterministically regenerated from a single executable source repository:</p>
 <ul>
 <li><strong>Article type:</strong> Applied / Software</li>
-<li><strong>Repository &amp; bundle location:</strong> <a href="https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow" class="uri">https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow</a> (output bundle built at <code>manuscript_reproducible/</code>)</li>
-<li><strong>Single entry-point command:</strong> <code>Rscript run_all.R</code> (executes <code>quarto render reproducible_workflow.qmd --cache-refresh</code> from the project root to rebuild all figures, tables, synthetic surrogate data, the <code>manuscript_reproducible/</code> bundle, and the HTML/PDF manuscript from scratch)</li>
+<li><strong>Repository &amp; bundle location:</strong> <a href="https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow" class="uri">https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow</a> (output bundle built at <code>manuscript/manuscript_reproducible/</code>)</li>
+<li><strong>Single entry-point command:</strong> <code>Rscript run_all.R</code> (executes <code>quarto render manuscript/reproducible_workflow.qmd --cache-refresh</code> from the project root to rebuild all figures, tables, synthetic surrogate data, the <code>manuscript/manuscript_reproducible/</code> bundle, and the HTML/PDF manuscript from scratch)</li>
 <li><strong>Pinned computing environment:</strong> R package versions are locked in <code>renv.lock</code> and restored automatically via <code>renv::restore(prompt = FALSE)</code> (Python 3 equivalents for the dual-language notebook are pinned in <code>requirements.txt</code>); complete session information is reported in the appendix.</li>
 <li><strong>Determinism &amp; seeds:</strong> All analytical performance estimators (DeLong AUROC, logistic recalibration intercept/slope, and Poisson log-scale O/E ratio) are deterministic; stochastic steps employ fixed, documented random seeds (<code>20261008</code> for the illustrative example data, <code>20261016</code> for synthetic data generation and <code>20261029</code> for the bootstrap in the appendix; all stored in <code>analysis_seeds</code>).</li>
 </ul>
@@ -3376,7 +3320,7 @@ Figure 2: Comprehensive performance comparison between observed and synthetic d
 <li><strong>Direct Notebook Download:</strong> Investigators working in RStudio can download the executable Quarto document (<code>notebook_validation.qmd</code>) directly from this article with a single click, or access the <a href="https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/notebook_validation.qmd">notebook source on GitLab</a>, configure their local file path in the YAML header, and render the entire validation workflow locally.</li>
 <li><strong>Open-source Gitlab Repository:</strong> For computational researchers, biostatisticians, and pipeline integration, the complete version-controlled <a href="https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow">GitLab repository</a> is hosted publicly for cloning, adaptation, and collaborative development.</li>
 </ol>
-<p>The code creates a folder (<code>manuscript_reproducible/</code>) that collects everything needed for manuscript transparency and reproducibility (observed estimated risks with outcomes, the synthetic companion dataset, and the figures and tables of the main validation); it is rebuilt on every run, and its structure is shown below. Instructions for running the workflow, including environment restoration, are given in the downloadable notebook.</p>
+<p>The code creates a folder (<code>manuscript/manuscript_reproducible/</code>) that collects everything needed for manuscript transparency and reproducibility (observed estimated risks with outcomes, the synthetic companion dataset, and the figures and tables of the main validation); it is rebuilt on every run, and its structure is shown below. Instructions for running the workflow, including environment restoration, are given in the downloadable notebook.</p>
 <pre class="text"><code>manuscript_reproducible/
 ├── data
 │   ├── synthetic_validation_data.csv
@@ -3387,8 +3331,11 @@ Figure 2: Comprehensive performance comparison between observed and synthetic d
 │   ├── risk_distribution.png
 │   ├── risk_distribution_violin.png
 │   ├── synthetic_calibration.png
+│   ├── synthetic_calibration_observed.png
 │   ├── synthetic_dca.png
 │   ├── synthetic_distribution.png
+│   ├── synthetic_panel.png
+│   ├── validation_panel.pdf
 │   └── validation_panel.png
 └── tables
     ├── calibration_results.csv
@@ -3398,6 +3345,8 @@ Figure 2: Comprehensive performance comparison between observed and synthetic d
     ├── discrimination_results.csv
     ├── performance_results.csv
     ├── performance_results.html
+    ├── performance_results_extended.csv
+    ├── performance_results_extended.html
     ├── sample_size_criteria_breakdown.csv
     ├── synthetic_performance_comparison.csv
     ├── synthetic_performance_comparison.html
@@ -3407,8 +3356,8 @@ Figure 2: Comprehensive performance comparison between observed and synthetic d
 <section id="disclosures" class="level2 unnumbered">
 <h2 class="unnumbered anchored" data-anchor-id="disclosures">Disclosures</h2>
 <ul>
-<li><strong>Data availability:</strong> The clinical case study uses publicly accessible de-identified trial data from the GUSTO-I trial <span class="citation" data-cites="steyerbergClinicalPredictionModels2019">[<a href="#ref-steyerbergClinicalPredictionModels2019" role="doc-biblioref">1</a>]</span>, available from the <a href="https://hbiostat.org/data/repo/gusto.rda">Vanderbilt Biostatistics repository</a> and in the GitLab reproducibility bundle (<a href="https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/manuscript_reproducible/data/validation_predictions_used.csv">validation predictions</a>), evaluated as described by <span class="citation" data-cites="rileyEvaluationClinicalPrediction2024">[<a href="#ref-rileyEvaluationClinicalPrediction2024" role="doc-biblioref">4</a>]</span>. In addition, an illustrative synthetic companion dataset generated with <code>synthpop</code> (verified to contain no record identical to an observed one; not a privacy guarantee) (<a href="https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/manuscript_reproducible/data/synthetic_validation_data.csv">synthetic validation data</a>) is shipped directly in the bundle to demonstrate sharing of surrogate data when raw clinical records cannot be made public (TRIPOD+AI Item 18e; “data available on request” is not used).</li>
-<li><strong>Code availability:</strong> The executable <a href="https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/reproducible_workflow.qmd">Quarto source</a>, single entry-point script (<a href="https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/run_all.R"><code>run_all.R</code></a>), pinned environment lockfiles (<a href="https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/renv.lock"><code>renv.lock</code></a> and <a href="https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/requirements.txt"><code>requirements.txt</code></a>), and the dual-language validation notebook (<a href="https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/notebook_validation.qmd"><code>notebook_validation.qmd</code></a>) are publicly available under the GNU General Public License v3.0 (GPL-3.0) in the <a href="https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow">GitLab repository</a>. The <a href="https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud">CPM Validation Suite web application</a> is also available online; its <a href="https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/app.R">application source</a> is in the repository.</li>
+<li><strong>Data availability:</strong> The clinical case study uses publicly accessible de-identified trial data from the GUSTO-I trial <span class="citation" data-cites="steyerbergClinicalPredictionModels2019">[<a href="#ref-steyerbergClinicalPredictionModels2019" role="doc-biblioref">1</a>]</span>, available from the <a href="https://hbiostat.org/data/repo/gusto.rda">Vanderbilt Biostatistics repository</a> and in the GitLab reproducibility bundle (<a href="https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/manuscript/manuscript_reproducible/data/validation_predictions_used.csv">validation predictions</a>), evaluated as described by <span class="citation" data-cites="rileyEvaluationClinicalPrediction2024">[<a href="#ref-rileyEvaluationClinicalPrediction2024" role="doc-biblioref">4</a>]</span>. In addition, an illustrative synthetic companion dataset generated with <code>synthpop</code> (verified to contain no record identical to an observed one; not a privacy guarantee) (<a href="https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/manuscript/manuscript_reproducible/data/synthetic_validation_data.csv">synthetic validation data</a>) is shipped directly in the bundle to demonstrate sharing of surrogate data when raw clinical records cannot be made public (TRIPOD+AI Item 18e; “data available on request” is not used).</li>
+<li><strong>Code availability:</strong> The executable <a href="https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/manuscript/reproducible_workflow.qmd">Quarto source</a>, single entry-point script (<a href="https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/run_all.R"><code>run_all.R</code></a>), pinned environment lockfiles (<a href="https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/renv.lock"><code>renv.lock</code></a> and <a href="https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/requirements.txt"><code>requirements.txt</code></a>), and the dual-language validation notebook (<a href="https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/notebook_validation.qmd"><code>notebook_validation.qmd</code></a>) are publicly available under the GNU General Public License v3.0 (GPL-3.0) in the <a href="https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow">GitLab repository</a>. The <a href="https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud">CPM Validation Suite web application</a> is also available online; its <a href="https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/app.R">application source</a> is in the repository.</li>
 <li><strong>AI use:</strong> AI tools were used to assist with code generation, refactoring, and documentation formatting. All analytical logic, statistical methods, and manuscript text were reviewed, verified, and edited by the authors, who take full responsibility for the accuracy and integrity of the work.</li>
 <li><strong>Funding:</strong> LB is supported by the Research Foundation Flanders (FWO) grant 12A8F27N. The funder had no role in study design, data collection and analysis, decision to publish, or preparation of the manuscript.</li>
 <li><strong>Competing interests:</strong> None declared.</li>
@@ -4089,16 +4038,6 @@ height: 0px !important;
 </figure>
 </div>
 </div>
-<!-- ### Session information -->
-<!-- ::: {.callout-note collapse="true" title="Computing environment session information"} -->
-<!-- ```{r} -->
-<!-- #| label: session-info -->
-<!-- #| code-summary: "Show session information" -->
-<!-- #| cache: false -->
-<!-- #| include: false -->
-<!-- sessionInfo() -->
-<!-- ``` -->
-<!-- ::: -->
 </div></section></div></main>
 <!-- /main column -->
 <script id="quarto-html-after-body" type="application/javascript">
