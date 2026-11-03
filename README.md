@@ -73,7 +73,8 @@ For clinicians, epidemiologists, and researchers seeking an immediate, code-free
   - **Interactive Controls**: Toggle between LOESS and Restricted Cubic Splines (RCS), customize decision-curve threshold bounds, and apply dynamic coordinate zooming bounded by the 99th percentile of predicted risks.
   - **One-Click Export Suite**: Download 300 DPI publication plots, HTML/CSV summary tables, or a complete `validation_reproducible.zip` bundle containing all raw assets and an executable reproduction script.
 
-> ⚠️ **Online Server Memory Limit Disclaimer:** When using the hosted online version of the web application rather than running it locally, cloud server memory limits apply (in addition to the 50 MB file upload limit). Very large cohorts, LOESS smoothing across tens of thousands of observations, or high bootstrap replicate counts may exceed available server RAM and disconnect the session. For large datasets, please run `shiny::runApp("app.R")` or `notebook_validation.qmd` locally on your computer.
+> [!CAUTION]
+> **Online Memory Limit:** Server RAM limits (and a 50 MB upload cap) apply when using the hosted web app; for large datasets, run `shiny::runApp("app.R")` or `notebook_validation.qmd` locally.
 
 ---
 
