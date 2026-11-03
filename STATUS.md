@@ -16,11 +16,11 @@ Last updated: 2026-11-03
 
 - Parity test: `tests/parity_check.R` renders `notebook_validation.qmd` on `process_data/validation_sample_2000.csv` (in a temp copy) and asserts that the R and Python tabs agree within 1e-6 for AUROC + CI, CITL, slope, O/E, and decision-curve net benefit (observed max difference ~4e-14). Run by the new `parity-test` job in `.gitlab-ci.yml`. Not covered: Shiny app (logic lives inside `server()`), bootstrap/synthetic outputs, required-sample-size (informational only). Open: refactor app computations into shared functions so the app can be added.
 
-- Primary document: `reproducible_workflow.qmd` (HTML and PDF render with closed-form calibration CIs). It is now a code-free, focused read (`echo: false`, no code-fold, no embedded template appendix); code-level instructions live in `notebook_validation.qmd`.
+- Primary document: `manuscript/reproducible_workflow.qmd` (HTML and PDF render with closed-form calibration CIs, isolated inside the `manuscript/` directory alongside `reproducible.bib`, `code-comparison.css`, `partials/`, and `manuscript_reproducible/`). It is now a code-free, focused read (`echo: false`, no code-fold, no embedded template appendix); code-level instructions live in `notebook_validation.qmd` at the project root.
 
-- Fresh `Rscript run_all.R` render verified on 2026-11-03 with the project R 4.5.2 runtime (`HTML`, `PDF`, and `manuscript_reproducible/` refreshed). Also verified clean compilation of `notebook_validation.qmd` to `notebook_validation.html`.
+- Fresh `Rscript run_all.R` render verified on 2026-11-03 with the project R 4.5.2 runtime (`HTML`, `PDF`, and `manuscript/manuscript_reproducible/` refreshed). Also verified clean compilation of `notebook_validation.qmd` to `notebook_validation.html`.
 
-- Validation notebook: `notebook_validation.qmd` with synchronized R and Python tabs across every analysis step (Quarto `panel-tabset group="language"`). Both languages produce numerically matching outputs (discrimination AUROC + DeLong CI, CITL, calibration slope, O/E ratio with closed-form CIs, LOESS/spline calibration curves, and decision-curve analysis) and build matching reproducibility folders (`validation_reproducible/` and `validation_reproducible_python/`).
+- Validation notebook: `notebook_validation.qmd` at the project root with synchronized R and Python tabs across every analysis step (Quarto `panel-tabset group="language"`). Both languages produce numerically matching outputs (discrimination AUROC + DeLong CI, CITL, calibration slope, O/E ratio with closed-form CIs, LOESS/spline calibration curves, and decision-curve analysis) and build matching reproducibility folders (`validation_reproducible/` and `validation_reproducible_python/`).
 
 - Python environment: Python requirements locked in `requirements.txt` (matplotlib, numpy, pandas, scipy, statsmodels); `reticulate`, `RcppTOML`, and `png` recorded in `renv.lock`; CI workflow updated to install and verify Python outputs.
 
@@ -35,7 +35,23 @@ Last updated: 2026-11-03
 
 ## Done
 
-- **2026-11-03 – Consolidated All AI Documentation into Untracked `.github/` Folder:**
+- **2026-11-03 – Added Online Server Memory Limit Disclaimer to Web Application (`app.R`):**
+  - Added prominent warning disclaimers in both the persistent sidebar (`Step 1: Select Data`) and the `Dataset & Column Selection` card on the Data Exploration tab informing users that when using the hosted online version (rather than running locally), cloud server RAM limits apply and large cohorts or memory-intensive smoothing/bootstrap runs should be executed locally via `shiny::runApp('app.R')` or `notebook_validation.qmd`.
+
+- **2026-11-03 – Full Table and Figure Parity Between R and Python in `notebook_validation.qmd`:**
+  - **Eliminated Caching Side-Effect Omissions:** Set `cache: false` in `notebook_validation.qmd` and cleared `notebook_validation_cache/` so every render executes all file-writing chunks (`write.csv`, `ggsave`, `gtsave`) and populates all 19 files across `data/`, `figures/`, and `tables/` in both `validation_reproducible/` (R) and `validation_reproducible_python/` (Python).
+  - **Exact Sample Size & Criteria Breakdown Parity:** Aligned `cohort-summary-py` with `pmvalsampsize` (2x2 Fisher information under Normal LP via Gauss-Hermite quadrature for Criterion 2 and exact Newcombe variance formula for Criterion 3), resulting in identical `required_sample_size`, `required_events`, and `sample_size_adequacy` across R and Python. Both tabs now also export `sample_size_criteria_breakdown.csv` (and `predictor_summary.csv`/`.html` when predictor columns are provided).
+  - **Aligned Python Figures with R Designs:**
+    - Redesigned `validation-panel-plots-py` (`validation_panel.png` and `.pdf`) using `GridSpec` to match R's 2-column composite layout: Panel A (top flexible RCS calibration curve + bottom mirrored risk proportion histogram), Panel B (decision curve analysis with percentage x-axis), and the embedded bottom summary table (`AUROC` and `Net Benefit at 10% threshold`).
+    - Updated `fig-risk-distribution-py` (`risk_distribution.png`) to plot mirrored group proportions (`NO EVENT` above, `EVENT` below) rather than raw counts, matching R's `risk_distribution.png`.
+  - **Expanded `tests/parity_check.R`:** Added automated assertions for 1-to-1 file tree identity between `validation_reproducible/` and `validation_reproducible_python/`, `cohort_summary.csv` required sample size/events parity, `sample_size_criteria_breakdown.csv` parity, and `performance_results_extended.csv` point-estimate parity.
+
+- **2026-11-03 – Restructured Repository to Separate Manuscript and Validation Notebook:**
+  - **Dedicated `manuscript/` Folder:** Moved all manuscript-specific files (`reproducible_workflow.qmd`, `reproducible_workflow.html`, `reproducible_workflow.pdf`, `reproducible.bib`, `code-comparison.css`, `partials/`, `manuscript_reproducible/`, and knitr caches) into `manuscript/`, while keeping `notebook_validation.qmd`, `app.R`, `validation_reproducible/`, and `validation_reproducible_python/` at the project root for immediate user access.
+  - **Direct Output Paths & Removed Root Temp Directories:** Updated `manuscript/reproducible_workflow.qmd` so relative paths resolve cleanly to `../process_data`, `../raw_data`, and `../renv.lock`, and outputs write directly to `manuscript/manuscript_reproducible/`. Removed obsolete root `figures/`, `tables/`, and `notebook_validation.rmarkdown`.
+  - **Synchronized Pipeline & Documentation:** Updated `run_all.R`, `.gitlab-ci.yml`, and `README.md` (with separate "Repository at a Glance" tables and updated directory trees) to clearly distinguish custom model validation tools at the root from the manuscript and GUSTO-I case study inside `manuscript/`.
+
+- **2026-11-03 – Centralized All AI Documentation into Untracked `.github/` Folder:**
   - **Relocated AI Guidelines:** Moved all instructions, rules, and skills for AI assistants and robots (`AGENTS.md`, `GEMINI.md`, `copilot-instructions.md`, `instructions/`, and `skills/`) into `.github/`.
   - **Excluded from Version Control:** Added `/.github/` to `.gitignore` and untracked the directory from Git (`git rm -r --cached .github`), ensuring all AI-specific instructions are preserved locally but completely excluded from the public repository distribution.
 

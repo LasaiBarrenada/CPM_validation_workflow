@@ -39,7 +39,7 @@ affiliations:
 article-type: "Software / Computational Statistics"
 date: last-modified
 params:
-  data_path: "process_data/intermediate_validation_results.csv"
+  data_path: "../process_data/intermediate_validation_results.csv"
   use_file_chooser: false
   validation_sample_size: null
   digits: 2
@@ -311,10 +311,13 @@ This validation mimics that presented in [@rileyEvaluationClinicalPrediction2024
 ```{r synthetic-example}
 #| code-summary: "Load GUSTO-I trial data, fit derivation model on US West cohort, and export external validation cohort"
 #| cache: true
-figures_dir <- "figures"
-tables_dir <- "tables"
-raw_data_dir <- "raw_data"
-process_data_dir <- "process_data"
+bundle_dir <- "manuscript_reproducible"
+data_dir <- file.path(bundle_dir, "data")
+figures_dir <- file.path(bundle_dir, "figures")
+tables_dir <- file.path(bundle_dir, "tables")
+raw_data_dir <- if (file.exists("../renv.lock") || dir.exists("../raw_data")) "../raw_data" else "raw_data"
+process_data_dir <- if (file.exists("../renv.lock") || dir.exists("../process_data")) "../process_data" else "process_data"
+dir.create(data_dir, showWarnings = FALSE, recursive = TRUE)
 dir.create(figures_dir, showWarnings = FALSE, recursive = TRUE)
 dir.create(tables_dir, showWarnings = FALSE, recursive = TRUE)
 dir.create(raw_data_dir, showWarnings = FALSE, recursive = TRUE)
@@ -420,6 +423,8 @@ The environment is managed so that the package versions are restored consistentl
 #| output: false
 if (file.exists("renv.lock")) {
   renv::restore(prompt = FALSE)
+} else if (file.exists("../renv.lock")) {
+  renv::restore(project = "..", prompt = FALSE)
 }
 library(pROC)
 library(dplyr)
@@ -428,6 +433,18 @@ library(synthpop)
 library(gt)
 library(dcurves)
 library(pmvalsampsize)
+
+bundle_dir <- "manuscript_reproducible"
+data_dir <- file.path(bundle_dir, "data")
+figures_dir <- file.path(bundle_dir, "figures")
+tables_dir <- file.path(bundle_dir, "tables")
+raw_data_dir <- if (file.exists("../renv.lock") || dir.exists("../raw_data")) "../raw_data" else "raw_data"
+process_data_dir <- if (file.exists("../renv.lock") || dir.exists("../process_data")) "../process_data" else "process_data"
+dir.create(data_dir, showWarnings = FALSE, recursive = TRUE)
+dir.create(figures_dir, showWarnings = FALSE, recursive = TRUE)
+dir.create(tables_dir, showWarnings = FALSE, recursive = TRUE)
+dir.create(raw_data_dir, showWarnings = FALSE, recursive = TRUE)
+dir.create(process_data_dir, showWarnings = FALSE, recursive = TRUE)
 
 digits <- params$digits
 
@@ -474,6 +491,8 @@ data_path <- params$data_path
 use_file_chooser <- isTRUE(params$use_file_chooser)
 if (use_file_chooser && interactive()) {
   data_path <- file.choose()
+} else if (!file.exists(data_path) && file.exists(file.path("..", data_path))) {
+  data_path <- file.path("..", data_path)
 }
 
 raw_data <- read.csv(data_path, stringsAsFactors = FALSE, check.names = FALSE)
@@ -619,7 +638,7 @@ if (!sample_size_adequate) {
 write.csv(
   validation_data[, c("outcome", "predicted_prob")] |>
     dplyr::mutate(predicted_prob = round(predicted_prob, 4)),
-  file.path(process_data_dir, "validation_predictions_used.csv"),
+  file.path(data_dir, "validation_predictions_used.csv"),
   row.names = FALSE
 )
 
@@ -1564,7 +1583,7 @@ synthetic_performance <- best_candidate$performance
 write.csv(
   synthetic_data[, c("outcome", "predicted_prob")] |>
     mutate(predicted_prob = round(predicted_prob, 4)),
-  file.path(process_data_dir, "synthetic_validation_data.csv"),
+  file.path(data_dir, "synthetic_validation_data.csv"),
   row.names = FALSE
 )
 write.csv(
@@ -1934,8 +1953,8 @@ Finally, when validation data originate from multiple hospitals or clusters, or 
 In accordance with the *Journal of Reproducible Statistics* reproducibility-package requirements, all computational results, figures, tables, and the compiled manuscript are deterministically regenerated from a single executable source repository:
 
 - **Article type:** Applied / Software
-- **Repository & bundle location:** <https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow> (output bundle built at `manuscript_reproducible/`)
-- **Single entry-point command:** `Rscript run_all.R` (executes `quarto render reproducible_workflow.qmd --cache-refresh` from the project root to rebuild all figures, tables, synthetic surrogate data, the `manuscript_reproducible/` bundle, and the HTML/PDF manuscript from scratch)
+- **Repository & bundle location:** <https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow> (output bundle built at `manuscript/manuscript_reproducible/`)
+- **Single entry-point command:** `Rscript run_all.R` (executes `quarto render manuscript/reproducible_workflow.qmd --cache-refresh` from the project root to rebuild all figures, tables, synthetic surrogate data, the `manuscript/manuscript_reproducible/` bundle, and the HTML/PDF manuscript from scratch)
 - **Pinned computing environment:** R package versions are locked in `renv.lock` and restored automatically via `renv::restore(prompt = FALSE)` (Python 3 equivalents for the dual-language notebook are pinned in `requirements.txt`); complete session information is reported in the appendix.
 - **Determinism & seeds:** All analytical performance estimators (DeLong AUROC, logistic recalibration intercept/slope, and Poisson log-scale O/E ratio) are deterministic; stochastic steps employ fixed, documented random seeds (`20261008` for the illustrative example data, `20261016` for synthetic data generation and `20261029` for the bootstrap in the appendix; all stored in `analysis_seeds`).
 
@@ -1945,26 +1964,24 @@ Recognizing that clinical investigators and healthcare researchers possess varie
 2.  **Direct Notebook Download:** Investigators working in RStudio can download the executable Quarto document (`notebook_validation.qmd`) directly from this article with a single click, or access the [notebook source on GitLab](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/notebook_validation.qmd), configure their local file path in the YAML header, and render the entire validation workflow locally.
 3.  **Open-source Gitlab Repository:** For computational researchers, biostatisticians, and pipeline integration, the complete version-controlled [GitLab repository](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow) is hosted publicly for cloning, adaptation, and collaborative development.
 
-The code creates a folder (`manuscript_reproducible/`) that collects everything needed for manuscript transparency and reproducibility (observed estimated risks with outcomes, the synthetic companion dataset, and the figures and tables of the main validation); it is rebuilt on every run, and its structure is shown below.
+The code creates a folder (`manuscript/manuscript_reproducible/`) that collects everything needed for manuscript transparency and reproducibility (observed estimated risks with outcomes, the synthetic companion dataset, and the figures and tables of the main validation); it is rebuilt on every run, and its structure is shown below.
 Instructions for running the workflow, including environment restoration, are given in the downloadable notebook.
 
 ```{r}
 #| label: manuscript-folder-tree
-#| code-summary: "Show code that builds and lists the manuscript_reproducible folder"
+#| code-summary: "Show code that verifies and lists the manuscript_reproducible folder"
 #| output: asis
 #| cache: false
 bundle_dir <- "manuscript_reproducible"
-# Ensure exported predictions file exists before bundling
-if (!file.exists(file.path(process_data_dir, "validation_predictions_used.csv"))) {
+if (!file.exists(file.path(data_dir, "validation_predictions_used.csv"))) {
   write.csv(
     validation_data[, c("outcome", "predicted_prob")] |>
       dplyr::mutate(predicted_prob = round(predicted_prob, 4)),
-    file.path(process_data_dir, "validation_predictions_used.csv"),
+    file.path(data_dir, "validation_predictions_used.csv"),
     row.names = FALSE
   )
 }
 
-unlink(bundle_dir, recursive = TRUE)
 figure_files <- c(
   "risk_distribution.png", "risk_distribution_violin.png",
   "calibration.png", "decision_curve.png", "validation_panel.png",
@@ -1981,35 +1998,15 @@ table_files <- c(
   "synthetic_performance_comparison.csv",
   "synthetic_performance_comparison.html"
 )
-bundle_files <- c(
-  "data/validation_predictions_used.csv" = file.path(
-    process_data_dir, "validation_predictions_used.csv"
-  ),
-  "data/synthetic_validation_data.csv" = file.path(
-    process_data_dir, "synthetic_validation_data.csv"
-  ),
-  setNames(
-    file.path(figures_dir, figure_files),
-    file.path("figures", figure_files)
-  ),
-  setNames(
-    file.path(tables_dir, table_files),
-    file.path("tables", table_files)
-  )
+required_files <- c(
+  file.path(data_dir, "validation_predictions_used.csv"),
+  file.path(data_dir, "synthetic_validation_data.csv"),
+  file.path(figures_dir, figure_files),
+  file.path(tables_dir, table_files)
 )
-for (target in names(bundle_files)) {
-  src <- bundle_files[[target]]
-  if (!file.exists(src)) {
-    stop(paste("Required bundle file does not exist:", src))
-  }
-  dir.create(
-    file.path(bundle_dir, dirname(target)),
-    recursive = TRUE,
-    showWarnings = FALSE
-  )
-  copied <- file.copy(src, file.path(bundle_dir, target), overwrite = TRUE)
-  if (!copied) {
-    stop(paste("Failed to copy", src, "to", file.path(bundle_dir, target)))
+for (req_file in required_files) {
+  if (!file.exists(req_file)) {
+    stop(paste("Required bundle file does not exist:", req_file))
   }
 }
 
@@ -2043,8 +2040,8 @@ cat(
 
 ## Disclosures {.unnumbered}
 
-- **Data availability:** The clinical case study uses publicly accessible de-identified trial data from the GUSTO-I trial [@steyerbergClinicalPredictionModels2019], available from the [Vanderbilt Biostatistics repository](https://hbiostat.org/data/repo/gusto.rda) and in the GitLab reproducibility bundle ([validation predictions](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/manuscript_reproducible/data/validation_predictions_used.csv)), evaluated as described by @rileyEvaluationClinicalPrediction2024. In addition, an illustrative synthetic companion dataset generated with `synthpop` (verified to contain no record identical to an observed one; not a privacy guarantee) ([synthetic validation data](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/manuscript_reproducible/data/synthetic_validation_data.csv)) is shipped directly in the bundle to demonstrate sharing of surrogate data when raw clinical records cannot be made public (TRIPOD+AI Item 18e; "data available on request" is not used).
-- **Code availability:** The executable [Quarto source](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/reproducible_workflow.qmd), single entry-point script ([`run_all.R`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/run_all.R)), pinned environment lockfiles ([`renv.lock`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/renv.lock) and [`requirements.txt`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/requirements.txt)), and the dual-language validation notebook ([`notebook_validation.qmd`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/notebook_validation.qmd)) are publicly available under the GNU General Public License v3.0 (GPL-3.0) in the [GitLab repository](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow). The [CPM Validation Suite web application](https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud) is also available online; its [application source](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/app.R) is in the repository.
+- **Data availability:** The clinical case study uses publicly accessible de-identified trial data from the GUSTO-I trial [@steyerbergClinicalPredictionModels2019], available from the [Vanderbilt Biostatistics repository](https://hbiostat.org/data/repo/gusto.rda) and in the GitLab reproducibility bundle ([validation predictions](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/manuscript/manuscript_reproducible/data/validation_predictions_used.csv)), evaluated as described by @rileyEvaluationClinicalPrediction2024. In addition, an illustrative synthetic companion dataset generated with `synthpop` (verified to contain no record identical to an observed one; not a privacy guarantee) ([synthetic validation data](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/manuscript/manuscript_reproducible/data/synthetic_validation_data.csv)) is shipped directly in the bundle to demonstrate sharing of surrogate data when raw clinical records cannot be made public (TRIPOD+AI Item 18e; "data available on request" is not used).
+- **Code availability:** The executable [Quarto source](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/manuscript/reproducible_workflow.qmd), single entry-point script ([`run_all.R`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/run_all.R)), pinned environment lockfiles ([`renv.lock`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/renv.lock) and [`requirements.txt`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/requirements.txt)), and the dual-language validation notebook ([`notebook_validation.qmd`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/notebook_validation.qmd)) are publicly available under the GNU General Public License v3.0 (GPL-3.0) in the [GitLab repository](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow). The [CPM Validation Suite web application](https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud) is also available online; its [application source](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/app.R) is in the repository.
 - **AI use:** AI tools were used to assist with code generation, refactoring, and documentation formatting. All analytical logic, statistical methods, and manuscript text were reviewed, verified, and edited by the authors, who take full responsibility for the accuracy and integrity of the work.
 - **Funding:** LB is supported by the Research Foundation Flanders (FWO) grant 12A8F27N. The funder had no role in study design, data collection and analysis, decision to publish, or preparation of the manuscript.
 - **Competing interests:** None declared.
@@ -2305,18 +2302,6 @@ tbl_extended_gt <- gt(performance_results_extended, groupname_col = "category") 
     )
   )
 gt::gtsave(tbl_extended_gt, file.path(tables_dir, "performance_results_extended.html"))
-if (dir.exists(bundle_dir)) {
-  invisible(file.copy(
-    file.path(tables_dir, "performance_results_extended.csv"),
-    file.path(bundle_dir, "tables", "performance_results_extended.csv"),
-    overwrite = TRUE
-  ))
-  invisible(file.copy(
-    file.path(tables_dir, "performance_results_extended.html"),
-    file.path(bundle_dir, "tables", "performance_results_extended.html"),
-    overwrite = TRUE
-  ))
-}
 tbl_extended_gt
 ```
 

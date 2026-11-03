@@ -116,7 +116,14 @@ ui <- page_navbar(
         buttonLabel = "Browse...",
         placeholder = "Upload CSV / RDS"
       ),
-      tags$div(class = "text-muted small mb-2", style = "font-size: 0.74rem;", icon("circle-info", class = "me-1"), "Maximum allowed file size: 50 MB"),
+      tags$div(class = "text-muted small mb-1", style = "font-size: 0.74rem;", icon("circle-info", class = "me-1"), "Maximum allowed file size: 50 MB"),
+      tags$div(
+        class = "alert alert-warning py-1 px-2 mb-2",
+        style = "font-size: 0.74rem; line-height: 1.35; border-left: 3px solid #f59e0b;",
+        icon("server", class = "me-1"),
+        tags$strong("Online Memory Limit: "),
+        "If used online rather than locally, cloud server memory limits apply. For large cohorts or intensive bootstrap/smoothing runs, please run the app or notebook locally."
+      ),
       actionButton(
         "btn_load_demo",
         "Load Example Dataset",
@@ -491,8 +498,16 @@ ui <- page_navbar(
               tags$label(class = "form-label fw-semibold small mb-1", "Data Source:"),
               tags$p(class = "text-muted small mb-2",
                      "Upload your validation data (CSV, TSV, or RDS, max. 50 MB) or load the example cohort (GUSTO-I) using ", tags$strong("Step 1: Select Data"), " in the sidebar."),
-              tags$p(class = "text-muted small mb-0",
-                     "The validation cohort should include observed binary outcomes (0/1) and estimated risks (0 to 1).")
+              tags$p(class = "text-muted small mb-2",
+                     "The validation cohort should include observed binary outcomes (0/1) and estimated risks (0 to 1)."),
+              tags$div(
+                class = "alert alert-warning py-2 px-3 mb-0 small",
+                style = "border-left: 4px solid #f59e0b;",
+                icon("triangle-exclamation", class = "me-1"),
+                tags$strong("Online Memory Limit Disclaimer: "),
+                "If this application is used online rather than locally, cloud server memory limits apply (in addition to the 50 MB upload cap). Large cohorts, LOESS smoothing on tens of thousands of observations, or high bootstrap replicate counts may exceed available server RAM and disconnect the session. For large datasets, please run ",
+                tags$code("shiny::runApp('app.R')"), " or ", tags$code("notebook_validation.qmd"), " locally on your computer."
+              )
             ),
             # Right: Column selection and live validation
             div(

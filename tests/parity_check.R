@@ -60,6 +60,21 @@ compare <- function(file, key, value_cols) {
 cohort <- read_pair("cohort_summary.csv")
 stopifnot(cohort$r$sample_size == 2000, cohort$py$sample_size == 2000)
 stopifnot(cohort$r$events == cohort$py$events)
+stopifnot(cohort$r$required_sample_size == cohort$py$required_sample_size)
+stopifnot(cohort$r$required_events == cohort$py$required_events)
+stopifnot(identical(cohort$r$sample_size_adequacy, cohort$py$sample_size_adequacy))
+
+# Verify 1-to-1 file parity across data/, figures/, and tables/
+files_r <- sort(list.files("validation_reproducible", recursive = TRUE))
+files_py <- sort(list.files("validation_reproducible_python", recursive = TRUE))
+if (!identical(files_r, files_py)) {
+  stop(
+    "File tree mismatch between R and Python bundles:\n  R only: ",
+    paste(setdiff(files_r, files_py), collapse = ", "),
+    "\n  Python only: ",
+    paste(setdiff(files_py, files_r), collapse = ", ")
+  )
+}
 
 ci_cols <- c("estimate", "lower_95", "upper_95")
 results <- rbind(
@@ -81,10 +96,21 @@ stopifnot(identical(val_sum$r[["Validation Metric"]], val_sum$py[["Validation Me
 stopifnot(identical(val_sum$r$Estimate, val_sum$py$Estimate))
 stopifnot(identical(val_sum$r[["95% CI"]], val_sum$py[["95% CI"]]))
 
-# Informational only: R uses pmvalsampsize (simulation), Python a closed-form
-# approximation.
+# Check extended performance table point-estimate parity
+ext_pair <- read_pair("performance_results_extended.csv")
+stopifnot(identical(ext_pair$r$category, ext_pair$py$category))
+stopifnot(identical(ext_pair$r$measure, ext_pair$py$measure))
+stopifnot(identical(ext_pair$r$estimate, ext_pair$py$estimate))
+stopifnot(identical(ext_pair$r$target_value, ext_pair$py$target_value))
+
+# Check sample size criteria breakdown table parity
+ss_pair <- read_pair("sample_size_criteria_breakdown.csv")
+stopifnot(identical(ss_pair$r$Criterion, ss_pair$py$Criterion))
+stopifnot(ss_pair$r$Samp_size[4] == ss_pair$py$Samp_size[4])
+stopifnot(ss_pair$r$Required_Events[4] == ss_pair$py$Required_Events[4])
+
 message(
-  "Required N (informational): R = ", cohort$r$required_sample_size,
+  "Required N: R = ", cohort$r$required_sample_size,
   ", Python = ", cohort$py$required_sample_size
 )
 

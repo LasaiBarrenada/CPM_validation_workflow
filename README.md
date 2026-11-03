@@ -27,15 +27,25 @@ Depending on your coding background and research goals, choose one of the three 
 
 ## 📁 Repository at a Glance
 
+The repository is organized to clearly separate **user-facing validation tools** (at the project root for immediate use on custom datasets) from the **manuscript and GUSTO-I case study** (contained inside [`manuscript/`](./manuscript/)):
+
+### 1. Custom Model Validation Tools (Project Root)
+
 | Component | File / Directory | Purpose |
 | :--- | :--- | :--- |
-| **Manuscript** | [`reproducible_workflow.qmd`](./reproducible_workflow.qmd) | Primary executable manuscript document (compiles to HTML & PDF) |
-| **Validation Notebook** | [`notebook_validation.qmd`](./notebook_validation.qmd) | Validation report with synchronized R and Python tabs |
+| **Validation Notebook** | [`notebook_validation.qmd`](./notebook_validation.qmd) | Validation notebook with synchronized R and Python tabs for custom data |
 | **Interactive Web Suite** | [`app.R`](./app.R) | Zero-code Shiny web application for interactive model validation |
-| **Master Reproduction** | [`run_all.R`](./run_all.R) | Canonical entry-point command regenerating all manuscript outputs |
-| **Validation Datasets** | [`process_data/`](./process_data/) | Preprocessed validation datasets & illustrative demo sample |
-| **Manuscript Bundle** | [`manuscript_reproducible/`](./manuscript_reproducible/) | Curated transparency bundle (clean data, 300 DPI figures, tables) |
-| **Notebook Bundles** | [`validation_reproducible/`](./validation_reproducible/) / `_python/` | Validation output bundles (R and Python) |
+| **Notebook Output Bundles** | `validation_reproducible/` & `_python/` | Generated locally when rendering `notebook_validation.qmd` (R and Python) |
+| **Validation Datasets** | [`process_data/`](./process_data/) | Preprocessed validation datasets & illustrative demo sample (`validation_sample_2000.csv`) |
+
+### 2. Manuscript & GUSTO-I Case Study (`manuscript/`)
+
+| Component | File / Directory | Purpose |
+| :--- | :--- | :--- |
+| **Manuscript Source** | [`manuscript/reproducible_workflow.qmd`](./manuscript/reproducible_workflow.qmd) | Primary executable manuscript document (compiles to HTML & PDF) |
+| **Rendered Article** | [`manuscript/reproducible_workflow.html`](./manuscript/reproducible_workflow.html) & [`.pdf`](./manuscript/reproducible_workflow.pdf) | Compiled HTML and PDF versions of the manuscript |
+| **Manuscript Bundle** | [`manuscript/manuscript_reproducible/`](./manuscript/manuscript_reproducible/) | Tracked transparency bundle (GUSTO-I data, synthetic data, 300 DPI figures, tables) |
+| **Master Entry Point** | [`run_all.R`](./run_all.R) | Root script (`Rscript run_all.R`) that regenerates all manuscript outputs from scratch |
 
 *(For the complete directory schema and file hierarchy, see [📁 Full Repository Structure](#-repository-structure) below.)*
 
@@ -45,7 +55,7 @@ Depending on your coding background and research goals, choose one of the three 
 
 The workflow automatically synthesizes key performance dimensions into a unified, publication-grade composite figure (`Figure 1` / `validation_panel.png`):
 
-![Validation Panel](manuscript_reproducible/figures/validation_panel.png)
+![Validation Panel](manuscript/manuscript_reproducible/figures/validation_panel.png)
 
 ---
 
@@ -61,6 +71,8 @@ For clinicians, epidemiologists, and researchers seeking an immediate, code-free
   - **Instant Exploration**: Pre-loaded with an illustrative demo cohort (`process_data/validation_sample_2000.csv`).
   - **Interactive Controls**: Toggle between LOESS and Restricted Cubic Splines (RCS), customize decision-curve threshold bounds, and apply dynamic coordinate zooming bounded by the 99th percentile of predicted risks.
   - **One-Click Export Suite**: Download 300 DPI publication plots, HTML/CSV summary tables, or a complete `validation_reproducible.zip` bundle containing all raw assets and an executable reproduction script.
+
+> ⚠️ **Online Server Memory Limit Disclaimer:** When using the hosted online version of the web application rather than running it locally, cloud server memory limits apply (in addition to the 50 MB file upload limit). Very large cohorts, LOESS smoothing across tens of thousands of observations, or high bootstrap replicate counts may exceed available server RAM and disconnect the session. For large datasets, please run `shiny::runApp("app.R")` or `notebook_validation.qmd` locally on your computer.
 
 ---
 
@@ -145,7 +157,7 @@ The notebook features **linked R and Python tabs** (`group="language"`) across e
 
 ## 3. Reproducing the Full Manuscript Pipeline
 
-To re-execute the entire primary manuscript ([`reproducible_workflow.qmd`](./reproducible_workflow.qmd)), the GUSTO-I case study ($N = 38,642$), all statistical analyses, figures, tables, and compile both HTML and PDF articles from scratch:
+To re-execute the entire primary manuscript ([`manuscript/reproducible_workflow.qmd`](./manuscript/reproducible_workflow.qmd)), the GUSTO-I case study ($N = 38,642$), all statistical analyses, figures, tables, and compile both HTML and PDF articles from scratch:
 
 ### Environment Setup
 
@@ -235,46 +247,51 @@ The workflow operationalizes the evaluation hierarchy recommended by Van Calster
 
 ```text
 .
-├── reproducible_workflow.qmd                      # Primary executable manuscript document
-├── reproducible_workflow.html                     # Rendered manuscript in HTML format (tracked)
-├── reproducible_workflow.pdf                      # Rendered manuscript in PDF format via LuaLaTeX (tracked)
 ├── notebook_validation.qmd                       # Validation notebook for custom data (R & Python)
-├── notebook_validation.html                      # Rendered notebook report (tracked)
+├── notebook_validation.html                      # Rendered notebook report (generated locally)
+├── validation_reproducible/                       # Notebook R output bundle (data, figures, tables)
+├── validation_reproducible_python/                # Notebook Python output bundle (matching outputs)
 ├── app.R                                          # CPM Validation Suite interactive Shiny web application
 ├── deploy_shiny.R                                 # Automated deployment script for Posit Cloud / rsconnect
+├── process_data/                                  # Preprocessed validation CSVs & demo cohort (validation_sample_2000.csv)
+├── manuscript/                                    # Manuscript & GUSTO-I case study files
+│   ├── reproducible_workflow.qmd                  # Primary executable manuscript document
+│   ├── reproducible_workflow.html                 # Rendered manuscript in HTML format (tracked)
+│   ├── reproducible_workflow.pdf                  # Rendered manuscript in PDF format via LuaLaTeX (tracked)
+│   ├── reproducible.bib                           # Manuscript bibliography metadata
+│   ├── code-comparison.css                        # Custom CSS styling for HTML manuscript
+│   ├── partials/                                  # LaTeX template partials (title.tex, before-body.tex)
+│   └── manuscript_reproducible/                   # Primary manuscript transparency bundle (tracked)
+│       ├── data/                                  # Processed validation predictions & synthetic dataset
+│       ├── figures/                               # High-resolution (300 DPI) publication figures
+│       └── tables/                                # Exported CSV and HTML validation tables
 ├── run_all.R                                      # Canonical entry-point script to regenerate all manuscript outputs
+├── tests/
+│   └── parity_check.R                             # Automated numerical parity test between R and Python notebook tabs
 ├── .gitlab-ci.yml                                 # CI configuration for automated manuscript & notebook testing
-├── reproducible.bib                               # Complete bibliography metadata
-├── code-comparison.css                            # Custom CSS for code comparison and tabs
+├── renv.lock / .Rprofile                          # Locked R package environment
+├── requirements.txt                               # Pinned Python package dependencies
 ├── LICENSE                                        # GNU General Public License v3.0 (GPL-3.0)
 ├── README.md                                      # Documentation and user guide
-├── STATUS.md                                      # Project development changelog and audit log
-├── manuscript_reproducible/                       # Primary manuscript transparency bundle
-│   ├── data/                                      # Processed validation predictions & synthetic dataset
-│   ├── figures/                                   # High-resolution (300 DPI) publication figures
-│   └── tables/                                    # Exported CSV and HTML validation tables
-├── validation_reproducible/                       # Notebook R bundle (data, figures, tables)
-├── validation_reproducible_python/                # Notebook Python bundle (matching outputs)
-├── process_data/                                  # Preprocessed validation CSVs and demo datasets
-├── renv.lock / .Rprofile                          # Locked R package environment
-└── requirements.txt                               # Pinned Python package dependencies
+└── STATUS.md                                      # Project development changelog and audit log
 ```
 
 ---
 
 ## 📦 Generated Artifacts & Output Bundles
 
-The workflow organizes generated artifacts into shareable reproducibility bundles:
+The repository separates generated outputs by workflow so custom validation runs never overwrite manuscript assets:
 
-- **Manuscript Reproduction Bundle (`manuscript_reproducible/`)**: Generated by `Rscript run_all.R` from the complete primary case study ($N = 38,642$).
-- **Notebook Bundles (`validation_reproducible/` & `validation_reproducible_python/`)**: Generated directly by `notebook_validation.qmd` for custom validation cohorts in R and Python respectively, keeping all outputs organized without cluttering the root workspace.
+- **Notebook Bundles (`validation_reproducible/` & `validation_reproducible_python/` at root)**: Generated directly by `notebook_validation.qmd` when validating custom cohorts in R and Python respectively.
+- **Manuscript Reproduction Bundle (`manuscript/manuscript_reproducible/`)**: Generated by `Rscript run_all.R` (or rendering `manuscript/reproducible_workflow.qmd`) from the primary GUSTO-I case study ($N = 38,642$).
 
 ### Core Generated Files (Synchronized Across R and Python Bundles)
 
 - **Statistical Tables** (`tables/` within each bundle):
   - `cohort_summary.csv` & `.html`: Sample size, event counts, observed incidence, and sample size adequacy benchmarks via `pmvalsampsize` (Riley et al., 2021).
+  - `sample_size_criteria_breakdown.csv`: Criterion-by-criterion required sample sizes and event counts across O/E ratio, calibration slope, and c-statistic.
   - `discrimination_results.csv`: AUROC / c-statistic with DeLong 95% confidence intervals.
-  - `calibration_results.csv` & `.html`: CITL (offset model), calibration slope, and O/E ratio with Poisson log CIs.
+  - `calibration_results.csv`: CITL (offset model), calibration slope, and O/E ratio with Poisson log CIs.
   - `performance_results.csv` & `.html`: Primary validation measures across discrimination, calibration, and net benefit.
   - `validation_summary_table.csv`: Compact 2-metric summary table (AUROC + Net Benefit @ 10%) embedded in Figure 1.
   - `performance_results_extended.csv` & `.html`: Extended 21-measure performance table adhering to Van Calster et al. (2025) spanning discrimination, calibration (ICI, Emax, E90, ECI, ECE), overall performance (Brier score, scaled Brier / IPA, log loss, pseudo $R^2$), clinical utility, and paired descriptive classification metrics with analytical and bootstrap 95% CIs.
@@ -296,7 +313,7 @@ The repository includes a GitLab CI pipeline ([`.gitlab-ci.yml`](./.gitlab-ci.ym
 - **Job `render-article`**:
   - Restores dependencies from `renv.lock`.
   - Sets up TinyTeX and verifies CTAN package mirrors.
-  - Executes `Rscript run_all.R --fast` as a smoke test to verify end-to-end rendering of HTML, PDF, and the `manuscript_reproducible/` bundle within CI runner memory limits.
+  - Executes `Rscript run_all.R --fast` as a smoke test to verify end-to-end rendering of HTML, PDF, and the `manuscript/manuscript_reproducible/` bundle within CI runner memory limits.
 - **Job `render-notebook`**:
   - Restores Python dependencies via `requirements.txt`.
   - Renders `notebook_validation.qmd` with `-P run_python:true`.

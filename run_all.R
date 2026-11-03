@@ -3,7 +3,7 @@
 setwd(if (requireNamespace("here", quietly = TRUE)) here::here() else getwd())
 
 cli_args <- commandArgs(trailingOnly = TRUE)
-render_args <- c("render", "reproducible_workflow.qmd", "--cache-refresh")
+render_args <- c("render", "manuscript/reproducible_workflow.qmd", "--cache-refresh")
 
 # Optional fast preview / testing flag (subsamples to N = 1,000 for rapid iteration):
 # Usage: Rscript run_all.R --fast

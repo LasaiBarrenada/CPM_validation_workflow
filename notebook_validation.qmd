@@ -38,7 +38,7 @@ lightbox: auto
 execute:
   echo: true
   warning: false
-  cache: true
+  cache: false
   message: false
 ---
 
@@ -681,6 +681,19 @@ write.csv(
   file.path(tables_dir, "cohort_summary.csv"),
   row.names = FALSE
 )
+
+# Export pmvalsampsize criteria breakdown table
+sampsize_criteria_df <- as.data.frame(ss_calc$results_table)
+sampsize_criteria_df$Criterion <- rownames(ss_calc$results_table)
+sampsize_criteria_df$Samp_size <- as.integer(ceiling(sampsize_criteria_df$Samp_size))
+sampsize_criteria_df$Required_Events <- as.integer(ceiling(sampsize_criteria_df$Samp_size * target_prevalence))
+rownames(sampsize_criteria_df) <- NULL
+write.csv(
+  sampsize_criteria_df,
+  file.path(tables_dir, "sample_size_criteria_breakdown.csv"),
+  row.names = FALSE
+)
+
 format_results_table(
   cohort_summary,
   file_name = "cohort_summary.html",
@@ -710,14 +723,14 @@ format_results_table(
 n_events = int((validation_data["outcome"] == 1).sum())
 n_non_events = int((validation_data["outcome"] == 0).sum())
 
-# Formal sample size calculation (Riley et al. 2021 criteria)
+# Formal sample size calculation (Riley et al. 2021 criteria; matching pmvalsampsize)
 ranks = stats.rankdata(validation_data["predicted_prob"])
 n_cases = n_events
 n_ctrl = n_non_events
 auc_init = float((np.sum(ranks[validation_data["outcome"] == 1]) - n_cases * (n_cases + 1.0) / 2.0) / (n_cases * n_ctrl))
 
 # Allow user-specified prevalence and c-statistic
-target_prev = float(r.params["sample_size_prevalence"]) if ('r' in locals() and hasattr(r, 'params') and r.params.get('sample_size_prevalence') is not None) else event_rate
+target_prev = float(r.params["sample_size_prevalence"]) if ('r' in locals() and hasattr(r, 'params') and r.params.get('sample_size_prevalence') is not None) else float(event_rate)
 target_cstat = float(r.params["sample_size_cstatistic"]) if ('r' in locals() and hasattr(r, 'params') and r.params.get('sample_size_cstatistic') is not None) else auc_init
 
 # Criterion 1: O/E ratio CI width <= 0.20
@@ -725,30 +738,47 @@ se_oe = 0.0
 width_oe = 0.0
 while width_oe < 0.20:
     se_oe += 0.0001
-    width_oe = np.exp(1.96 * se_oe) - np.exp(-1.96 * se_oe)
+    width_oe = float(np.exp(1.96 * se_oe) - np.exp(-1.96 * se_oe))
 n1 = int(np.ceil((1.0 - target_prev) / (target_prev * (se_oe ** 2))))
 
-# Criterion 3: C-statistic CI width <= 0.10 (Hanley & McNeil 1982)
-target_se_c = 0.10 / (2.0 * 1.96)
-q1 = target_cstat / (2.0 - target_cstat)
-q2 = (2.0 * (target_cstat ** 2)) / (1.0 + target_cstat)
-var_c_factor = ((q1 - target_cstat ** 2) / target_prev) + ((q2 - target_cstat ** 2) / (1.0 - target_prev))
-n3 = int(np.ceil(var_c_factor / (target_se_c ** 2)))
+# Criterion 2: Calibration slope CI width <= 0.20 (2x2 Fisher information under Normal LP)
+se_cslope = 0.20 / (2.0 * 1.96)
+lp_series = validation_data["logit_prediction"].to_numpy()
+mean_lp = float(np.mean(lp_series))
+sd_lp = float(np.std(lp_series, ddof=1))
+gh_x, gh_w = np.polynomial.hermite.hermgauss(60)
+lp_nodes = mean_lp + np.sqrt(2.0) * sd_lp * gh_x
+w_gh = gh_w / np.sqrt(np.pi)
+p_nodes = expit(lp_nodes)
+b_00 = p_nodes * (1.0 - p_nodes)
+i_00 = float(np.sum(w_gh * b_00))
+i_01 = float(np.sum(w_gh * lp_nodes * b_00))
+i_11 = float(np.sum(w_gh * (lp_nodes ** 2) * b_00))
+n2 = int(np.ceil(i_00 / ((se_cslope ** 2) * (i_00 * i_11 - (i_01 ** 2)))))
 
-# Criterion 2: Calibration slope CI width <= 0.20
-target_se_slope = 0.20 / (2.0 * 1.96)
-p_clipped = np.clip(validation_data["predicted_prob"], 1e-4, 1.0 - 1e-4)
-lp_val = np.log(p_clipped / (1.0 - p_clipped))
-var_lp_info = float(np.mean(p_clipped * (1.0 - p_clipped) * ((lp_val - np.mean(lp_val)) ** 2)))
-n2 = int(np.ceil(1.0 / (var_lp_info * (target_se_slope ** 2))))
+# Criterion 3: C-statistic CI width <= 0.10 (Newcombe / pmvalsampsize formula)
+sz_grid = np.arange(1, 1000001, dtype=float)
+se_c_sq = (
+    target_cstat
+    * (1.0 - target_cstat)
+    * (
+        1.0
+        + ((sz_grid / 2.0 - 1.0) * ((1.0 - target_cstat) / (2.0 - target_cstat)))
+        + (((sz_grid / 2.0 - 1.0) * target_cstat) / (1.0 + target_cstat))
+    )
+    / (sz_grid * sz_grid * target_prev * (1.0 - target_prev))
+)
+ci_w_grid = 2.0 * 1.96 * np.sqrt(np.maximum(se_c_sq, 0.0))
+n3 = int(sz_grid[np.where(ci_w_grid <= 0.10)[0][0]])
+se_cstat = float(np.sqrt(max(se_c_sq[n3 - 1], 0.0)))
 
 req_sample_size = int(max(n1, n2, n3))
 req_events = int(np.ceil(req_sample_size * target_prev))
 sample_size_adequate = (sample_size >= req_sample_size) and (n_events >= req_events)
-sample_size_status = (
+sample_size_adequacy = (
     "Adequate (pmvalsampsize criteria met)"
     if sample_size_adequate
-    else f"Caution: Insufficient (N = {sample_size:,} < {req_sample_size:,} required)"
+    else "Caution (below pmvalsampsize target)"
 )
 
 cohort_summary = pd.DataFrame(
@@ -759,10 +789,38 @@ cohort_summary = pd.DataFrame(
         "observed_event_rate": [event_rate],
         "required_sample_size": [req_sample_size],
         "required_events": [req_events],
-        "sample_size_adequacy": [sample_size_status],
+        "sample_size_adequacy": [sample_size_adequacy],
     }
 )
 cohort_summary.to_csv(tables_dir / "cohort_summary.csv", index=False)
+
+# Export pmvalsampsize criteria breakdown table
+crit_samps = [n1, n2, n3]
+crit_perfs = [1.000, 1.000, round(target_cstat, 3)]
+crit_ses = [round(se_oe, 3), round(se_cslope, 3), round(se_cstat, 3)]
+crit_widths = [round(width_oe, 3), 0.200, 0.100]
+max_idx = int(np.argmax(crit_samps))
+sampsize_criteria_df = pd.DataFrame(
+    {
+        "Samp_size": crit_samps + [req_sample_size],
+        "Perf": crit_perfs + [crit_perfs[max_idx]],
+        "SE": crit_ses + [crit_ses[max_idx]],
+        "CI width": crit_widths + [crit_widths[max_idx]],
+        "Criterion": [
+            "Criteria 1 - O/E",
+            "Criteria 2 - C-slope",
+            "Criteria 3 - C statistic",
+            "Final SS",
+        ],
+        "Required_Events": [
+            int(np.ceil(s * target_prev)) for s in crit_samps + [req_sample_size]
+        ],
+    }
+)
+sampsize_criteria_df.to_csv(
+    tables_dir / "sample_size_criteria_breakdown.csv", index=False
+)
+
 format_results_table(
     cohort_summary,
     file_name="cohort_summary.html",
@@ -795,11 +853,21 @@ Check the distribution of the predictors in the validation dataset and compare i
 
 predictor_data <- raw_data[, -c(outcome_column, probability_column), drop = FALSE]
 if (ncol(predictor_data) > 0) {
-  gtsummary::tbl_summary(
+  tbl_pred_obj <- gtsummary::tbl_summary(
     predictor_data,
     statistic = gtsummary::all_continuous() ~
       c("{median} ({p25}, {p75}) [{min}, {max}]")
   )
+  write.csv(
+    gtsummary::as_tibble(tbl_pred_obj, col_labels = TRUE),
+    file.path(tables_dir, "predictor_summary.csv"),
+    row.names = FALSE
+  )
+  gt::gtsave(
+    gtsummary::as_gt(tbl_pred_obj),
+    file.path(tables_dir, "predictor_summary.html")
+  )
+  tbl_pred_obj
 } else {
   cat("No predictor columns were provided in the input file.")
 }
@@ -848,6 +916,7 @@ if predictor_data.shape[1] > 0:
         ],
         columns=["Characteristic", f"N = {len(predictor_data)}"],
     )
+    predictor_summary.to_csv(tables_dir / "predictor_summary.csv", index=False)
     format_results_table(
         predictor_summary,
         file_name="predictor_summary.html",
@@ -865,8 +934,8 @@ else:
 
 ```{r}
 #| label: fig-risk-distribution
-#| fig-cap: "Estimated-risk count histogram on a shared axis scaled to each outcome's maximum count, with outcome 0 above and outcome 1 below."
-#| fig-alt: "A count histogram on one shared axis, with outcome 0 bars extending upward and outcome 1 bars extending downward; violin plots show individual participant values."
+#| fig-cap: "Estimated-risk proportion histogram and violin plot stratified by observed outcome, with outcome 0 above and outcome 1 below."
+#| fig-alt: "A mirrored proportion histogram on one shared axis, with outcome 0 bars extending upward and outcome 1 bars extending downward; violin plots show individual participant values."
 #| fig-show: hold
 #| layout-ncol: 2
 #| fig-subcap:
@@ -1001,8 +1070,8 @@ print(risk_violin_plot)
 
 ```{python}
 #| label: fig-risk-distribution-py
-#| fig-cap: "Estimated-risk count histogram on a shared axis scaled to each outcome's maximum count, with outcome 0 above and outcome 1 below."
-#| fig-alt: "A count histogram on one shared axis, with outcome 0 bars extending upward and outcome 1 bars extending downward; violin plots show individual participant values."
+#| fig-cap: "Estimated-risk proportion histogram and violin plot stratified by observed outcome, with outcome 0 above and outcome 1 below."
+#| fig-alt: "A mirrored proportion histogram on one shared axis, with outcome 0 bars extending upward and outcome 1 bars extending downward; violin plots show individual participant values."
 #| code-summary: "Show estimated-risk distribution code"
 #| fig-show: hold
 #| layout-ncol: 2
@@ -1022,32 +1091,63 @@ bin_edges = np.arange(0, 1.05, 0.05)
 
 def plot_risk_histogram():
     fig_histogram, ax = plt.subplots(figsize=(8, 5))
+    props_by_group = []
     for risks, (value, label, color) in zip(risk_by_group, outcome_groups):
-        ax.hist(
-            risks,
-            bins=bin_edges,
-            weights=np.full(len(risks), 1 if value == 0 else -1),
+        counts, _ = np.histogram(risks, bins=bin_edges)
+        props = counts / len(risks) if len(risks) > 0 else counts.astype(float)
+        props_by_group.append(props)
+        plot_props = props if value == 0 else -props
+        bin_midpoints = 0.5 * (bin_edges[:-1] + bin_edges[1:])
+        ax.bar(
+            bin_midpoints,
+            plot_props,
+            width=0.05,
             color=color,
-            alpha=0.2,
-            edgecolor=color,
-            linewidth=0.8,
+            alpha=0.30 if value == 0 else 0.45,
+            edgecolor=color if value == 0 else "#C88A00",
+            linewidth=0.6,
             label=label,
         )
-    counts_by_group = [
-        np.histogram(risks, bins=bin_edges)[0] for risks in risk_by_group
-    ]
-    max_positive_count = counts_by_group[0].max()
-    max_negative_count = counts_by_group[1].max()
-    ax.axhline(0, color="#404040", linewidth=0.8)
+    max_prop_risk = max(p.max() for p in props_by_group) if props_by_group else 0.2
+    y_lim_risk = max(0.2, float(np.ceil(max_prop_risk * 10.0) / 10.0))
+    y_breaks_risk = (
+        [-0.2, 0.0, 0.2]
+        if y_lim_risk <= 0.4
+        else ([-0.4, 0.0, 0.4] if y_lim_risk <= 0.6 else [-0.6, 0.0, 0.6])
+    )
+    ax.axhline(0, color="#8c8c8c", linestyle="--", linewidth=0.8)
+    ax.text(
+        0.50,
+        y_lim_risk * 0.68,
+        "NO EVENT",
+        color=primary_color,
+        fontsize=9,
+        fontweight="bold",
+        ha="center",
+        va="center",
+    )
+    ax.text(
+        0.50,
+        -y_lim_risk * 0.68,
+        "EVENT",
+        color="#996500",
+        fontsize=9,
+        fontweight="bold",
+        ha="center",
+        va="center",
+    )
     ax.xaxis.set_major_formatter(PercentFormatter(1))
-    ax.yaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{abs(value):g}"))
+    ax.set_yticks(y_breaks_risk)
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{abs(value):.2f}"))
     ax.set(
         xlim=(0, 1),
-        ylim=(-max_negative_count * 1.02, max_positive_count * 1.02),
+        ylim=(-y_lim_risk * 1.02, y_lim_risk * 1.02),
         xlabel="Estimated risk",
-        ylabel="Count\n(outcome 0 above, outcome 1 below)",
+        ylabel="Proportion",
     )
-    ax.legend(title="Observed outcome", frameon=False)
+    for spine in ax.spines.values():
+        spine.set_visible(True)
+    plt.tight_layout()
     fig_histogram.savefig(figures_dir / "risk_distribution.png", dpi=300)
     plt.show()
 
@@ -2042,96 +2142,175 @@ format_results_table(
 #| cache: false
 
 def plot_validation_panel():
-    fig, axes = plt.subplots(1, 3, figsize=(15, 4.5))
+    from matplotlib.gridspec import GridSpec, GridSpecFromSubplotSpec
 
-    # Panel A: Risk Distribution
-    violins = axes[0].violinplot(risk_by_group, positions=[1, 2], showextrema=False)
-    for body, (_, _, color) in zip(violins["bodies"], outcome_groups):
-        body.set(facecolor=color, edgecolor="#404040", alpha=0.65)
-    axes[0].yaxis.set_major_formatter(PercentFormatter(1))
-    axes[0].set(
-        xticks=[1, 2],
-        xticklabels=[label for _, label, _ in outcome_groups],
-        ylim=(0, 1),
-        xlabel="Observed outcome",
-        ylabel="Estimated risk",
-        title="A. Distribution of Estimated Risks",
+    fig = plt.figure(figsize=(9.8, 5.75))
+    gs_outer = GridSpec(2, 1, figure=fig, height_ratios=[4.8, 0.95], hspace=0.22)
+    gs_top = GridSpecFromSubplotSpec(
+        1, 2, subplot_spec=gs_outer[0], width_ratios=[1.02, 1.0], wspace=0.22
+    )
+    gs_panel_a = GridSpecFromSubplotSpec(
+        2, 1, subplot_spec=gs_top[0], height_ratios=[3.1, 1.1], hspace=0.06
     )
 
-    # Panel B: Flexible Calibration Curve
-    axes[1].plot([0, max_val], [0, max_val], color="red", linestyle="-", linewidth=0.8, label="Ideal")
-    axes[1].fill_between(
+    ax_cal = fig.add_subplot(gs_panel_a[0])
+    ax_hist = fig.add_subplot(gs_panel_a[1], sharex=ax_cal)
+    ax_dca = fig.add_subplot(gs_top[1])
+    ax_tbl = fig.add_subplot(gs_outer[1])
+
+    step_panel = 0.1 if max_val <= 0.4 else 0.2
+    ticks_panel = np.arange(0, max_val + 1e-5, step_panel)
+
+    # Panel A (Top tier): Flexible Calibration Curve (RCS)
+    ax_cal.fill_between(
         calibration_grid,
-        expit(rcs_linear_predictor - 1.96 * rcs_se),
-        expit(rcs_linear_predictor + 1.96 * rcs_se),
+        np.clip(expit(rcs_linear_predictor - 1.96 * rcs_se), 0, 1),
+        np.clip(expit(rcs_linear_predictor + 1.96 * rcs_se), 0, 1),
         color=primary_color,
         alpha=0.22,
         label="95% CI",
     )
-    axes[1].plot(
+    ax_cal.plot(
+        [0, max_val],
+        [0, max_val],
+        color="#666666",
+        linestyle="--",
+        linewidth=1.0,
+        label="Ideal",
+    )
+    ax_cal.plot(
         calibration_grid,
-        expit(rcs_linear_predictor),
+        np.clip(expit(rcs_linear_predictor), 0, 1),
         color=primary_color,
-        linewidth=1.2,
+        linewidth=1.3,
         label="Flexible calibration (RCS)",
     )
-    axes[1].set(
-        xlim=(0, max_val),
-        ylim=(0, max_val),
-        xlabel="Estimated risk",
-        ylabel="Observed proportion",
-        title="B. Flexible Calibration Curve (RCS)",
+    ax_cal.set_xlim(0, max_val)
+    ax_cal.set_ylim(0, max_val)
+    ax_cal.set_xticks(ticks_panel)
+    ax_cal.set_yticks(ticks_panel)
+    ax_cal.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:.2f}"))
+    ax_cal.tick_params(axis="x", labelbottom=False)
+    ax_cal.set_ylabel("Observed proportion", fontsize=9)
+    ax_cal.set_title(
+        "A. Flexible Calibration & Risk Distribution",
+        fontsize=10.5,
+        fontweight="bold",
+        loc="left",
     )
-    axes[1].legend(loc="upper left", framealpha=0.8, fontsize=8)
+    ax_cal.legend(loc="upper left", framealpha=0.85, fontsize=7.5, edgecolor="none")
+    for spine in ax_cal.spines.values():
+        spine.set_visible(True)
 
-    # Panel C: Decision Curve Analysis
+    # Panel A (Bottom tier): Mirrored Risk Proportion Histogram
+    bin_midpoints = 0.5 * (bin_edges[:-1] + bin_edges[1:])
+    mask_panel = bin_midpoints <= max_val
+    max_hist_prop = 0.0
+    for risks, (value, _, color) in zip(risk_by_group, outcome_groups):
+        counts, _ = np.histogram(risks, bins=bin_edges)
+        props = counts / len(risks) if len(risks) > 0 else counts.astype(float)
+        if props[mask_panel].size > 0:
+            max_hist_prop = max(max_hist_prop, float(props[mask_panel].max()))
+        plot_props = props if value == 0 else -props
+        ax_hist.bar(
+            bin_midpoints[mask_panel],
+            plot_props[mask_panel],
+            width=0.05,
+            color=color,
+            alpha=0.30 if value == 0 else 0.45,
+            edgecolor=color if value == 0 else "#C88A00",
+            linewidth=0.5,
+        )
+    y_hist_lim = max(0.2, float(np.ceil(max_hist_prop * 10.0) / 10.0))
+    y_hist_breaks = (
+        [-0.2, 0.0, 0.2]
+        if y_hist_lim <= 0.4
+        else ([-0.4, 0.0, 0.4] if y_hist_lim <= 0.6 else [-0.6, 0.0, 0.6])
+    )
+    ax_hist.axhline(0, color="#8c8c8c", linestyle="--", linewidth=0.7)
+    ax_hist.text(
+        max_val * 0.52,
+        y_hist_lim * 0.68,
+        "NO EVENT",
+        color=primary_color,
+        fontsize=7.5,
+        fontweight="bold",
+        ha="center",
+        va="center",
+    )
+    ax_hist.text(
+        max_val * 0.52,
+        -y_hist_lim * 0.68,
+        "EVENT",
+        color="#996500",
+        fontsize=7.5,
+        fontweight="bold",
+        ha="center",
+        va="center",
+    )
+    ax_hist.set_xlim(0, max_val)
+    ax_hist.set_ylim(-y_hist_lim, y_hist_lim)
+    ax_hist.set_xticks(ticks_panel)
+    ax_hist.set_yticks(y_hist_breaks)
+    ax_hist.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:.2f}"))
+    ax_hist.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{abs(v):.2f}"))
+    ax_hist.set_xlabel("Estimated risk", fontsize=9)
+    ax_hist.set_ylabel("Proportion", fontsize=9)
+    for spine in ax_hist.spines.values():
+        spine.set_visible(True)
+
+    # Panel B: Decision Curve Analysis
     for col, lbl, clr in [
         ("treat_all", "Treat All", "#F8766D"),
         ("treat_none", "Treat None", "#00BA38"),
         ("model", "Model", primary_color),
     ]:
-        axes[2].plot(thresholds, decision_curve[col], color=clr, label=lbl)
+        ax_dca.plot(thresholds, decision_curve[col], color=clr, label=lbl, linewidth=1.3)
     max_nb = decision_curve[["model", "treat_all"]].to_numpy().max()
-    axes[2].set(
-        ylim=(-0.05 * max_nb, max_nb),
-        xlabel="Threshold probability",
-        ylabel="Net benefit",
-        title="C. Decision Curve Analysis",
+    ax_dca.set_ylim(-0.01, max_nb * 1.15)
+    ax_dca.set_xticks([0.0, 0.25, 0.50, 0.75, 1.0])
+    ax_dca.xaxis.set_major_formatter(PercentFormatter(1, decimals=0))
+    ax_dca.set_xlabel("Threshold probability", fontsize=9)
+    ax_dca.set_ylabel("Net benefit", fontsize=9)
+    ax_dca.set_title(
+        "B. Decision Curve Analysis",
+        fontsize=10.5,
+        fontweight="bold",
+        loc="left",
     )
-    axes[2].legend(loc="upper right", framealpha=0.8, fontsize=8)
+    ax_dca.legend(loc="upper right", framealpha=0.85, fontsize=8, edgecolor="none")
+    for spine in ax_dca.spines.values():
+        spine.set_visible(True)
 
-    plt.tight_layout()
-    fig.savefig(figures_dir / "validation_panel.png", dpi=300)
-    fig.savefig(figures_dir / "validation_panel.pdf")
+    # Bottom tier: Key performance metrics summary table
+    ax_tbl.axis("off")
+    table_obj = ax_tbl.table(
+        cellText=tbl_validation_summary.values,
+        colLabels=tbl_validation_summary.columns,
+        colWidths=[0.46, 0.27, 0.27],
+        cellLoc="center",
+        colLoc="center",
+        bbox=[0.16, 0.05, 0.68, 0.88],
+    )
+    table_obj.auto_set_font_size(False)
+    table_obj.set_fontsize(9)
+    for (row_idx, col_idx), cell in table_obj.get_celld().items():
+        cell.set_edgecolor("#cbd5e1" if row_idx == 0 else "#e2e8f0")
+        cell.set_linewidth(0.8 if row_idx == 0 else 0.5)
+        if row_idx == 0:
+            cell.set_facecolor("#f1f5f9")
+            cell.set_text_props(weight="bold")
+        else:
+            cell.set_facecolor("#fbfcfe" if row_idx % 2 == 1 else "#ffffff")
+        if col_idx == 0:
+            cell.get_text().set_ha("left")
+            cell.PAD = 0.05
+
+    fig.savefig(figures_dir / "validation_panel.png", dpi=300, bbox_inches="tight")
+    fig.savefig(figures_dir / "validation_panel.pdf", bbox_inches="tight")
     plt.show()
 
 plot_validation_panel()
-```
-
-```{python}
-#| label: validation-panel-table-py
-#| echo: false
-#| output: asis
-#| eval: !expr params$run_python
-#| cache: false
-
-idx_10 = (np.abs(thresholds - 0.10)).argmin()
-nb_10_val = decision_curve.loc[idx_10, "model"]
-
-tbl_validation_summary = pd.DataFrame(
-    {
-        "Validation Metric": ["AUROC (c-statistic)", "Net Benefit (at 10% threshold)"],
-        "Estimate": [f"{auroc:.2f}", f"{nb_10_val:.3f}"],
-        "95% CI": [f"[{auroc_lower:.2f}, {auroc_upper:.2f}]", "—"],
-    }
-)
-
-html_tbl = tbl_validation_summary.to_html(
-    index=False,
-    classes="table table-sm table-striped small",
-    border=0,
-)
-print(html_tbl)
 ```
 
 Validation panel integrating (A) flexible calibration curve with 95% confidence interval and histograms of estimated risks by observed outcome, (B) decision curve analysis across decision thresholds, and key performance metrics summary table (below).
