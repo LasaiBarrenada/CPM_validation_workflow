@@ -5,8 +5,6 @@ author:
     orcid: 0000-0001-8020-0210
   - name: Ewout W. Steyerberg
     orcid: 0000-0002-7787-0122
-  # - name: Maarten van Smeden
-  #   orcid: 0000-0002-5529-1541
   - name: Ben Van Calster
     orcid: 0000-0003-1613-7450
   - name: Laure Wynants
@@ -82,7 +80,7 @@ This document is a ready-to-use notebook for externally validating a clinical pr
 ::: {.callout-important title="What this template does vs. what you must do yourself (TRIPOD+AI compliance)"}
 To adhere to the international **TRIPOD+AI** reporting guideline for external validation studies, please note the division of labour between this template and the investigator:
 
-- **Automated by this template:** Data format verification; formal sample size calculation and precision adequacy check via pmvalsampsize (Riley et al., 2021/2024); baseline predictor summary table (when predictor columns are included in the CSV); risk distribution plots by outcome; AUROC discrimination; calibration-in-the-large, calibration slope, O/E ratio, and flexible calibration curves; Decision Curve Analysis; a validation panel figure with summary metrics (@fig-validation-panel); an extended performance measures table across discrimination, calibration, overall performance, clinical utility, and classification <!-- and Value of Information (VOI) --> with 95% confidence intervals (@tbl-performance-measures-extended in the Appendix); and optional illustrative synthetic data (not a privacy guarantee) (`generate_synthetic_data: true`).
+- **Automated by this template:** Data format verification; formal sample size calculation and precision adequacy check via pmvalsampsize (Riley et al., 2021/2024); baseline predictor summary table (when predictor columns are included in the CSV); risk distribution plots by outcome; AUROC discrimination; calibration-in-the-large, calibration slope, O/E ratio, and flexible calibration curves; Decision Curve Analysis; a validation panel figure with summary metrics (@fig-validation-panel); an extended performance measures table across discrimination, calibration, overall performance, clinical utility, and classification with 95% confidence intervals (@tbl-performance-measures-extended in the Appendix); and optional illustrative synthetic data (not a privacy guarantee) (`generate_synthetic_data: true`).
 - **Must be done by the investigator outside this template:**
   1.  *Missing data (TRIPOD+AI Item 11):* This template expects complete pairs of observed outcomes and predicted probabilities. If your raw clinical cohort has missing predictor values, report the extent of missingness and perform multiple imputation *before* calculating the predicted probabilities.
   2.  *Comparison with the development cohort (TRIPOD+AI Items 16, 20b & 20c):* Compare the eligibility criteria, clinical setting, predictor distributions (@tbl-predictors), and event rate of your validation cohort against those reported in the original model development paper.
@@ -2569,7 +2567,7 @@ print(f"```text\n{tree_output}\n```")
 
 ### Extended performance measures (Van Calster et al., 2025)
 
-To provide a comprehensive evaluation adhering to recent methodological guidance [@vancalsterEvaluationPerformanceMeasures2025a], @tbl-performance-measures-extended reports performance measures across evaluation domains: discrimination, calibration (intercept, slope, O/E ratio, and moderate calibration indices), overall performance (Brier score, log-likelihood, and pseudo R-squared statistics), clinical utility, and descriptive classification at the 10% risk threshold <!-- and decision-theoretic Value of Information (VOI; Sadatsafavi et al., 2023) -->. Core measures recommended for primary reporting are highlighted as Essential.
+To provide a comprehensive evaluation adhering to recent methodological guidance [@vancalsterEvaluationPerformanceMeasures2025a], @tbl-performance-measures-extended reports performance measures across evaluation domains: discrimination, calibration (intercept, slope, O/E ratio, and moderate calibration indices), overall performance (Brier score, log-likelihood, and pseudo R-squared statistics), clinical utility, and descriptive classification at the 10% risk threshold. Core measures recommended for primary reporting are highlighted as Essential.
 
 ::: {.panel-tabset group="language"}
 ### R
@@ -2715,14 +2713,6 @@ for (b in seq_len(B_reps)) {
 
 boot_ci_all <- apply(boot_mat, 2, quantile, probs = c(0.025, 0.975), na.rm = TRUE)
 
-# Value of information (VOI) calculations (Sadatsafavi et al., 2023) - commented out
-# mean_opt_nb <- mean(opt_nb_vec)
-# curr_nb <- max(0, mean(boot_mat[, "nb10"]), mean(nb_all_vec))
-# evpi_est <- max(0, mean_opt_nb - curr_nb)
-# s_evpi_est <- if (prev_val > 0) evpi_est / prev_val else 0
-# pop_evpi_est <- evpi_est * 1000
-# p_optimal_est <- mean(boot_mat[, "nb10"] > pmax(0, nb_all_vec))
-
 fmt_val <- function(x, d = digits) {
   if (is.na(x)) return("-")
   sprintf(paste0("%.", d, "f"), x)
@@ -2765,12 +2755,6 @@ performance_results_extended <- dplyr::tribble(
   # Classification (descriptive paired, single threshold t = 10%)
   "Classification (descriptive pairs)", "Sensitivity & Specificity (threshold = 10%)", paste0(fmt_val(sens_10), " & ", fmt_val(spec_10)), paste0(fmt_ci_val(boot_ci_all["2.5%", "sens10"], boot_ci_all["97.5%", "sens10"]), " & ", fmt_ci_val(boot_ci_all["2.5%", "spec10"], boot_ci_all["97.5%", "spec10"])), "1.00 & 1.00",
   "Classification (descriptive pairs)", "PPV & NPV (threshold = 10%)", paste0(fmt_val(ppv_10), " & ", fmt_val(npv_10)), paste0(fmt_ci_val(boot_ci_all["2.5%", "ppv10"], boot_ci_all["97.5%", "ppv10"]), " & ", fmt_ci_val(boot_ci_all["2.5%", "npv10"], boot_ci_all["97.5%", "npv10"])), "1.00 & 1.00"
-  
-  # Value of information (VOI, single threshold t = 10%) - commented out
-  # "Value of information (VOI)", "Expected Value of Perfect Information (EVPI, threshold = 10%)", fmt_val(evpi_est), "-", "0.00",
-  # "Value of information (VOI)", "Standardized EVPI (threshold = 10%)", fmt_val(s_evpi_est), "-", "0.00",
-  # "Value of information (VOI)", "Population EVPI (per 1,000 patients, threshold = 10%)", fmt_val(pop_evpi_est, d = 1), "-", "0.0",
-  # "Value of information (VOI)", "Probability model is optimal (threshold = 10%)", fmt_val(p_optimal_est), "-", "1.00"
 )
 
 write.csv(
@@ -2813,7 +2797,6 @@ tbl_extended_gt <- gt(performance_results_extended, groupname_col = "category") 
   tab_source_note(
     source_note = gt::md(
       "**Highlighted in blue (Essential):** Core validation measures recommended for primary reporting in clinical prediction model evaluations (Van Calster et al., 2025). Note: 95% confidence intervals are calculated using analytical methods (DeLong for AUROC, Poisson log for O/E ratio, Wald for calibration intercept and slope) and percentile bootstrap (200 resamples) for moderate calibration, overall performance, clinical utility, and descriptive classification measures."
-      # " Value of Information (VOI) metrics (Sadatsafavi et al., 2023) integrate decision uncertainty across the bootstrap distribution to evaluate the consequence of finite sample size."
     )
   )
 gt::gtsave(tbl_extended_gt, file.path(tables_dir, "performance_results_extended.html"))
@@ -2968,14 +2951,6 @@ boot_keys = [
 ]
 boot_ci = {k: (boot_ci_low[i], boot_ci_upp[i]) for i, k in enumerate(boot_keys)}
 
-# Value of information (VOI) calculations (Sadatsafavi et al., 2023) - commented out
-# mean_opt = float(np.mean(opt_b_list))
-# curr_nb = max(0.0, float(np.mean(nb_b_list)), float(np.mean(nb_all_b_list)))
-# evpi_est = max(0.0, mean_opt - curr_nb)
-# s_evpi_est = evpi_est / prev_val if prev_val > 0 else 0.0
-# pop_evpi_est = evpi_est * 1000.0
-# p_optimal_est = float(np.mean([nb > max(0.0, nba) for nb, nba in zip(nb_b_list, nb_all_b_list)]))
-
 def fmt_val(x, d=digits):
     if pd.isna(x):
         return "-"
@@ -3017,12 +2992,6 @@ extended_rows = [
     # Classification (descriptive pairs, single threshold t = 10%)
     {"category": "Classification (descriptive pairs)", "measure": "Sensitivity & Specificity (threshold = 10%)", "estimate": f"{fmt_val(sens_10)} & {fmt_val(spec_10)}", "ci_95": f"{fmt_ci_val(*boot_ci['sens10'])} & {fmt_ci_val(*boot_ci['spec10'])}", "target_value": "1.00 & 1.00"},
     {"category": "Classification (descriptive pairs)", "measure": "PPV & NPV (threshold = 10%)", "estimate": f"{fmt_val(ppv_10)} & {fmt_val(npv_10)}", "ci_95": f"{fmt_ci_val(*boot_ci['ppv10'])} & {fmt_ci_val(*boot_ci['npv10'])}", "target_value": "1.00 & 1.00"}
-    
-    # Value of information (VOI, single threshold t = 10%) - commented out
-    # {"category": "Value of information (VOI)", "measure": "Expected Value of Perfect Information (EVPI, threshold = 10%)", "estimate": fmt_val(evpi_est), "ci_95": "-", "target_value": "0.00"},
-    # {"category": "Value of information (VOI)", "measure": "Standardized EVPI (threshold = 10%)", "estimate": fmt_val(s_evpi_est), "ci_95": "-", "target_value": "0.00"},
-    # {"category": "Value of information (VOI)", "measure": "Population EVPI (per 1,000 patients, threshold = 10%)", "estimate": fmt_val(pop_evpi_est, d=1), "ci_95": "-", "target_value": "0.0"},
-    # {"category": "Value of information (VOI)", "measure": "Probability model is optimal (threshold = 10%)", "estimate": fmt_val(p_optimal_est), "ci_95": "-", "target_value": "1.00"}
 ]
 
 perf_ext_py = pd.DataFrame(extended_rows)

@@ -120,26 +120,6 @@ To support applied researchers and clinicians, we present an automated, reproduc
 
 This workflow has been designed in accordance with the TRIPOD+AI reporting guideline for external validations [@collinsTRIPOD+AIStatementUpdated2024]. It specifically covers the reporting of sample size considerations (items 10 and 21), analytical methods (item 12),  open science (item 18, partially) and model performance (item 23). Table @tbl-tripod-scope presents TRIPOD+AI items covered by the workflow with additional instructions for investigators to ensure complete reporting as well as items closely related to the workflow that are not automated and require investigator's action. We want to highlight the importance of adequate reporting and recommend investigators to follow the TRIPOD+AI checklist fully and in detail.  
 
-<!-- - **What the automated workflow covers:** -->
-
-<!--   1.  *Input verification & sample size adequacy checks:* Verifies binary outcome coding ($0/1$), bounds extreme estimated probabilities strictly inside $(0, 1)$, and automatically evaluates sample size, event counts, and non-event counts ($\ge 100$ events and $\ge 100$ non-events). We strongly recommend investigators perform sample size calculations according to [@rileyEvaluationClinicalPrediction2024a; @pavlouEstimationRequiredSample2021a; @steyerbergRecentCriteriaSimple2026]. -->
-<!--   2.  *Descriptive baseline summary of predictors (when provided):* Automatically tabulates median (IQR) \[range\] for continuous predictors and counts (percentages) for categorical predictors whenever predictor columns are included alongside the outcome and predicted risk (TRIPOD+AI Item 20b; @tbl-predictors). -->
-<!--   3.  *The four core validation pillars:* -->
-<!--       - **Pillar 1 (Risk Distribution):** Histograms and violin plots of predicted risks stratified by observed outcome (TRIPOD+AI Items 12e & 23a). -->
-<!--       - **Pillar 2 (Discrimination):** Concordance index / AUROC with 95% confidence intervals (TRIPOD+AI Items 12e & 23a). -->
-<!--       - **Pillar 3 (Flexible Calibration):** Numerical summary measures (calibration-in-the-large, calibration slope with 95% CIs) paired with flexible LOESS and restricted cubic spline calibration curves (TRIPOD+AI Items 12e & 23a). -->
-<!--       - **Pillar 4 (Clinical Utility):** Decision Curve Analysis (DCA) quantifying Net Benefit across clinically relevant threshold probabilities compared to treat-all and treat-none strategies (TRIPOD+AI Items 12e & 23a). -->
-<!--   4.  *Validation reporting:* Assembles all quantitative performance metrics into a publication-ready validation panel (@fig-validation-panel) and builds a complete reproducibility suite including all necessary code and data (`manuscript_reproducible/`). -->
-<!--   5.  *Privacy-preserving synthetic data generation:* Implements a rank-preserving `synthpop` algorithm for open-science code verification when participant-level data cannot be made public (TRIPOD+AI Items 18e & 18f). -->
-
-<!-- - **What the workflow does not cover (investigator responsibilities):** -->
-
-<!--   1.  *Missing data handling and multiple imputation (TRIPOD+AI Item 11):* Because missingness mechanisms and auxiliary variables are study-specific, the workflow requires complete pairs of observed outcomes and predicted probabilities. Investigators must document predictor missingness and perform multiple imputation prior to computing predicted probabilities. -->
-<!--   2.  *Case-mix comparison with the development study (TRIPOD+AI Items 16, 20b & 20c):* While the workflow tabulates predictors present in the validation CSV, investigators must still compare the validation cohort's eligibility criteria, care setting, predictor distributions, and outcome prevalence against the original development cohort. -->
-<!--   3.  *Clustered or multicenter data structures (TRIPOD-Cluster):* The workflow assumes independent participant observations. When validating across multiple hospitals or centers, investigators must extend the analysis with random-effects meta-analysis or clustered calibration curves [@debrayTransparentReportingMultivariable2023b; @wynantsDoesIgnoringClustering2018; @barrenadaClusteredFlexibleCalibration2026]. -->
-<!--   4.  *Subgroup and fairness evaluations (TRIPOD+AI Items 14 & 23a):* Model performance across key demographic or clinical subgroups (e.g., age, sex, race/ethnicity, or disease severity) is not stratified automatically; investigators must re-run the workflow on prespecified subgroup files or extend the script to assess fairness and transportability. -->
-<!--   5.  *Study metadata, data dictionaries, and persistent identifiers (TRIPOD+AI Items 18c, 18e & 18f):* Investigators must accompany their validation package with a variable dictionary, study provenance metadata, and a persistent repository DOI. -->
-
 ::: {style="font-size: 80%;"}
 ```{=latex}
 \begingroup\footnotesize
@@ -235,52 +215,6 @@ To protect data provenance, raw source files should never be edited manually; ra
 This workflow requires an analysis-ready dataset (a `.csv`, `.tsv` or `.rds` data-frame file in the notebook and web application; the manuscript itself reads a `.csv`) containing one row per participant and at least two core columns: an observed binary outcome (coded 0/1) and an estimated probability (between 0 and 1).
 Estimated probabilities of exactly 0 or 1, which can occur when there is perfect separation, are moved slightly inwards (to the interval \[0.0001, 0.9999\]) so that their logit can be computed; values outside \[0, 1\] and outcomes not coded 0/1 stop the analysis with an error.
 External validation can also include information about subgroups or clusters (e.g. different hospitals in a multicenter study) but the workflow does not automatically deal with subgroups and the user needs to input the filtered dataset instead.
-<!-- If clustering is present, it should be accounted for in the analysis [@wynantsDoesIgnoringClustering2018]. -->
-<!-- This requires specialized methods for discrimination, calibration and decision-curve analysis, which are not covered in this workflow [@debrayTransparentReportingMultivariable2023b; @debrayFrameworkMetaanalysisPrediction2019; @barrenadaClusteredFlexibleCalibration2026; @wynantsRandomeffectsMetaanalysisClinical2018]. -->
-
-<!-- :::: {.callout-tip title="Download clean template"} -->
-
-<!-- This article describes the validation workflow and its results without showing code. -->
-
-<!-- The executable code is provided in a clean Quarto validation notebook (available from the repository linked in the [Reproducibility](#reproducibility) section), preconfigured for custom data upload and validation, that contains the instructions needed to run the workflow on your own data. -->
-
-<!-- ::: {.content-visible when-format="html"} -->
-
-<!-- ```{r} -->
-
-<!-- #| label: template-download-button -->
-
-<!-- #| echo: false -->
-
-<!-- #| output: asis -->
-
-<!-- #| cache: false -->
-
-<!-- template_uri <- xfun::base64_uri("notebook_validation.qmd") -->
-
-<!-- cat(sprintf( -->
-
-<!--   paste0( -->
-
-<!--     '<a href="%s" class="btn btn-outline-primary" role="button" ', -->
-
-<!--     'download="notebook_validation.qmd">', -->
-
-<!--     '<i class="bi bi-download"></i> ', -->
-
-<!--     'Download notebook_validation.qmd</a>' -->
-
-<!--   ), -->
-
-<!--   template_uri -->
-
-<!-- )) -->
-
-<!-- ``` -->
-
-<!-- ::: -->
-
-<!-- :::: -->
 
 ## Illustrative case study
 
@@ -948,21 +882,6 @@ Calibration reflects the agreement between the model's estimated probabilities a
 A model with excellent discrimination can nevertheless suffer from severe miscalibration, which can lead to inappropriate clinical treatment decisions.
 The most comprehensive calibration assessment is a flexible calibration plot, which compares observed and estimated risks across the whole range of estimated probabilities using a smooth curve but several other measures can be informative as well.
 
-```{=html}
-<!-- ### Clinical Interpretation of Calibration Measures
-
-Researchers must be able to interpret calibration metrics:
-
-- **Calibration intercept:** Estimated as the intercept of a logistic regression model with the logit of the estimated risk fixed as an offset (target value = 0). CITL evaluates overall systematic over- or under-estimation across the entire cohort.
-  - *Positive intercept (*$> 0$): Indicates systematic underestimation of risk. Observed event rates are higher than predicted by the model (e.g., because the validation cohort has a higher baseline incidence or higher disease severity). Clinically, this may lead to *undertreatment* if high-risk patients are assigned falsely reassuring low probabilities.
-  - *Negative intercept (*$< 0$): Indicates systematic overestimation of risk. Predicted probabilities are consistently higher than actual event rates, which may result in *overtreatment* or unnecessary invasive investigations.
-- **Calibration Slope:** Estimated as the slope coefficient $\beta_1$ in a logistic regression of the observed outcome on the logit of the estimated risk (target value = 1.0).
-  - *Slope* $< 1.0$: The most frequent calibration error in external validation. Indicates that estimated risks are *too extreme* (overfitting)—risks are overestimated for high-risk patients and underestimated for low-risk patients. This commonly occurs when the model was developed on a small sample without shrinkage or penalization.
-  - *Slope* $> 1.0$: Indicates that estimated risks are *too moderate* or sluggish, with insufficient spread across the patient spectrum.
-- **Observed-to-Expected (O/E) Ratio:** The ratio of total observed events ($O = \sum y_i$) to total expected events ($E = \sum p_i$) across the cohort (target value = 1.0).
-  - *Clinical interpretation:* The O/E ratio provides an intuitive risk ratio for clinical readers. For example, an O/E ratio of $1.15$ indicates that there are 15% more events in the validation cohort than predicted by the model overall. Closed-form 95% confidence intervals are calculated using Poisson count variance on the log scale [@debrayFrameworkMetaanalysisPrediction2019]. -->
-```
-
 If a flexible calibration curve is presented, numerical summary measures (such as calibration-in-the-large, calibration slope, and the observed-to-expected ratio) are not strictly essential, but they provide concise complementary metrics and are reported in the extended appendix table (@tbl-performance-measures-extended).
 A well-calibrated model has a curve that closely follows the 45-degree diagonal in this plot.
 Dedicated software for this assessment is available, including methods to account for clustering or to compute calibration curves for survival models in the `CalibrationCurves` R package.
@@ -1457,18 +1376,6 @@ grid::grid.draw(validation_panel)
 
 Validation panel for the GUSTO-I prediction model, integrating (A) flexible calibration curve with 95% confidence interval and histograms of estimated risks by 30-day mortality outcome, (B) decision curve analysis across decision thresholds, and key performance metrics summary table (below). Detailed numerical calibration metrics (Calibration-in-the-large, Calibration Slope, and O/E ratio) with analytical and bootstrap confidence intervals are reported in @tbl-performance-measures-extended.
 :::
-
-<!-- ### The " Analytical Methods" section (TRIPOD+AI items 12e-g) -->
-
-<!-- If you use this workflow to report your own external validation study, you can copy the following text into your manuscript's "Methods" section and adapt it to your context: -->
-
-<!-- "We present distribution of predicted risks by outcome, area under the receiver operating characteristic curve (AUROC), flexible calibration curves using restricted cubic splines with 4 knots (or LOESS), and clinical utility as net benefit across clinically relevant decision thresholds. Calibration curves are generated using the `CalibrationCurves` R package, and decision-curve analysis is performed using the `dca` R package. The presented measures and plots are recommended as the four key performance measures for external validation of prediction models [@vancalsterEvaluationPerformanceMeasures2025a] and implemented in Barreñada et al." -->
-
-```{=html}
-<!-- ### Exported validation artifacts
-
-The following files preserve the processed validation predictions, summary estimates, and decision-curve data needed for independent review. Analysis-ready datasets and summary result tables are exported as machine-readable files, and the cohort summary is shown in @tbl-cohort-summary. -->
-```
 
 ## Synthetic data for sharing
 
@@ -2214,14 +2121,6 @@ for (b in seq_len(B_reps)) {
 
 boot_ci_all <- apply(boot_mat, 2, quantile, probs = c(0.025, 0.975), na.rm = TRUE)
 
-# Value of information (VOI) calculations (Sadatsafavi et al., 2023) - commented out
-# mean_opt_nb <- mean(opt_nb_vec)
-# curr_nb <- max(0, mean(boot_mat[, "nb10"]), mean(nb_all_vec))
-# evpi_est <- max(0, mean_opt_nb - curr_nb)
-# s_evpi_est <- if (prev_val > 0) evpi_est / prev_val else 0
-# pop_evpi_est <- evpi_est * 1000
-# p_optimal_est <- mean(boot_mat[, "nb10"] > pmax(0, nb_all_vec))
-
 # Format helpers
 fmt_val <- function(x, d = digits) {
   if (is.na(x)) return("-")
@@ -2265,12 +2164,6 @@ performance_results_extended <- dplyr::tribble(
   # Classification (descriptive paired, single threshold t = 10%)
   "Classification (descriptive pairs)", "Sensitivity & Specificity (threshold = 10%)", paste0(fmt_val(sens_10), " & ", fmt_val(spec_10)), paste0(fmt_ci_val(boot_ci_all["2.5%", "sens10"], boot_ci_all["97.5%", "sens10"]), " & ", fmt_ci_val(boot_ci_all["2.5%", "spec10"], boot_ci_all["97.5%", "spec10"])), "1.00 & 1.00", "Conditions on future outcome: proportion of events detected & non-events spared.",
   "Classification (descriptive pairs)", "PPV & NPV (threshold = 10%)", paste0(fmt_val(ppv_10), " & ", fmt_val(npv_10)), paste0(fmt_ci_val(boot_ci_all["2.5%", "ppv10"], boot_ci_all["97.5%", "ppv10"]), " & ", fmt_ci_val(boot_ci_all["2.5%", "npv10"], boot_ci_all["97.5%", "npv10"])), "1.00 & 1.00", "Conditions on prediction: event risk among test-positives & non-event among test-negatives."
-  
-  # Value of information (VOI, single threshold t = 10%) - commented out
-  # "Value of information (VOI)", "Expected Value of Perfect Information (EVPI, threshold = 10%)", fmt_val(evpi_est), "-", "0.00", "Expected preventable loss in net benefit per decision due to validation sample uncertainty (Sadatsafavi et al., 2023).",
-  # "Value of information (VOI)", "Standardized EVPI (threshold = 10%)", fmt_val(s_evpi_est), "-", "0.00", "EVPI divided by disease prevalence; expresses preventable uncertainty loss in standardized net benefit units.",
-  # "Value of information (VOI)", "Population EVPI (per 1,000 patients, threshold = 10%)", fmt_val(pop_evpi_est, d = 1), "-", "0.0", "Expected net true-positive gain per 1,000 patients if all decision uncertainty were eliminated.",
-  # "Value of information (VOI)", "Probability model is optimal (threshold = 10%)", fmt_val(p_optimal_est), "-", "1.00", "Posterior probability that adopting the prediction model confers higher clinical net benefit than default strategies (treat-all and treat-none)."
 ) |> dplyr::select(-interpretation)
 
 write.csv(
@@ -2313,29 +2206,8 @@ tbl_extended_gt <- gt(performance_results_extended, groupname_col = "category") 
   tab_source_note(
     source_note = gt::md(
       "**Highlighted in blue (Essential):** Core validation measures recommended for primary reporting in clinical prediction model evaluations (Van Calster et al., 2025). Note: 95% confidence intervals are calculated using analytical methods (DeLong for AUROC, Poisson log for O/E ratio, Wald for calibration intercept and slope) and percentile bootstrap (200 resamples) for moderate calibration, overall performance, clinical utility, and descriptive classification measures."
-      # " Value of Information (VOI) metrics (Sadatsafavi et al., 2023) integrate decision uncertainty across the bootstrap distribution to evaluate the consequence of finite sample size."
     )
   )
 gt::gtsave(tbl_extended_gt, file.path(tables_dir, "performance_results_extended.html"))
 tbl_extended_gt
 ```
-
-<!-- ### Session information -->
-
-<!-- ::: {.callout-note collapse="true" title="Computing environment session information"} -->
-
-<!-- ```{r} -->
-
-<!-- #| label: session-info -->
-
-<!-- #| code-summary: "Show session information" -->
-
-<!-- #| cache: false -->
-
-<!-- #| include: false -->
-
-<!-- sessionInfo() -->
-
-<!-- ``` -->
-
-<!-- ::: -->

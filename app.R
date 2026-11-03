@@ -694,7 +694,6 @@ ui <- page_navbar(
           tags$p(
             tags$strong("Evaluation Domains:"),
             " Discrimination, calibration, overall performance, clinical utility, and classification per Van Calster et al. (2025)."
-            # " Discrimination, calibration, overall performance, clinical utility, classification, and Value of Information (VOI) per Van Calster et al. (2025) and Sadatsafavi et al. (2023)."
           ),
           tags$p(
             tags$strong("Highlighted in Blue:"),
@@ -703,7 +702,6 @@ ui <- page_navbar(
           tags$p(
             tags$strong("95% Confidence Intervals:"),
             " Analytical methods (DeLong for AUROC, Poisson log for O/E ratio, Wald for calibration intercept and slope); percentile bootstrap (200 resamples) for moderate calibration, overall performance, clinical utility, and classification."
-            # " VOI metrics (Sadatsafavi et al., 2023) integrate decision uncertainty across bootstrap samples."
           )
         )
       ),
@@ -1872,14 +1870,6 @@ server <- function(input, output, session) {
     
     boot_ci_all <- apply(boot_mat, 2, quantile, probs = c(0.025, 0.975), na.rm = TRUE)
     
-    # Value of information (VOI) calculations (Sadatsafavi et al., 2023) - commented out
-    # mean_opt_nb <- mean(opt_nb_vec)
-    # curr_nb <- max(0, mean(boot_mat[, "nb"], na.rm = TRUE), mean(nb_all_vec, na.rm = TRUE))
-    # evpi_est <- max(0, mean_opt_nb - curr_nb)
-    # s_evpi_est <- if (prev_val > 0) evpi_est / prev_val else 0
-    # pop_evpi_est <- evpi_est * 1000
-    # p_optimal_est <- mean(boot_mat[, "nb"] > pmax(0, nb_all_vec), na.rm = TRUE)
-    
     fmt_val <- function(x, digits_val = d) {
       if (is.na(x)) return("-")
       sprintf(paste0("%.", digits_val, "f"), x)
@@ -1922,12 +1912,6 @@ server <- function(input, output, session) {
       # Classification
       "Classification (descriptive pairs)", paste0("Sensitivity & Specificity (threshold = ", t_pct_str, ")"), paste0(fmt_val(sens_t), " & ", fmt_val(spec_t)), paste0(fmt_ci_val(boot_ci_all["2.5%", "sens"], boot_ci_all["97.5%", "sens"]), " & ", fmt_ci_val(boot_ci_all["2.5%", "spec"], boot_ci_all["97.5%", "spec"])), "1.00 & 1.00",
       "Classification (descriptive pairs)", paste0("PPV & NPV (threshold = ", t_pct_str, ")"), paste0(fmt_val(ppv_t), " & ", fmt_val(npv_t)), paste0(fmt_ci_val(boot_ci_all["2.5%", "ppv"], boot_ci_all["97.5%", "ppv"]), " & ", fmt_ci_val(boot_ci_all["2.5%", "npv"], boot_ci_all["97.5%", "npv"])), "1.00 & 1.00"
-      
-      # Value of information (VOI, single threshold) - commented out
-      # "Value of information (VOI)", paste0("Expected Value of Perfect Information (EVPI, threshold = ", t_pct_str, ")"), fmt_val(evpi_est), "-", "0.00",
-      # "Value of information (VOI)", paste0("Standardized EVPI (threshold = ", t_pct_str, ")"), fmt_val(s_evpi_est), "-", "0.00",
-      # "Value of information (VOI)", paste0("Population EVPI (per 1,000 patients, threshold = ", t_pct_str, ")"), fmt_val(pop_evpi_est, digits_val = 1), "-", "0.0",
-      # "Value of information (VOI)", paste0("Probability model is optimal (threshold = ", t_pct_str, ")"), fmt_val(p_optimal_est), "-", "1.00"
     )
   })
   
@@ -1971,7 +1955,6 @@ server <- function(input, output, session) {
       tab_source_note(
         source_note = gt::md(
           "**Highlighted in blue (Essential):** Core validation measures recommended for primary reporting in clinical prediction model evaluations (Van Calster et al., 2025). Note: 95% confidence intervals are calculated using analytical methods (DeLong for AUROC, Poisson log for O/E ratio, Wald for calibration intercept and slope) and percentile bootstrap (200 resamples) for moderate calibration, overall performance, clinical utility, and descriptive classification measures."
-          # " Value of Information (VOI) metrics (Sadatsafavi et al., 2023) integrate decision uncertainty across the bootstrap distribution to evaluate the consequence of finite sample size."
         )
       )
   })
@@ -3146,7 +3129,6 @@ server <- function(input, output, session) {
         "# 4. Performance Results",
         "# Contains 21 metrics across Discrimination, Calibration, Overall Performance,",
         "# Clinical Utility, and Classification (Van Calster et al., 2025)",
-        "# (Value of Information / VOI metrics commented out per configuration)",
         "perf <- read.csv('tables/performance_results.csv')",
         "print(perf[, c('category', 'measure', 'estimate', 'ci_95')])",
         "",

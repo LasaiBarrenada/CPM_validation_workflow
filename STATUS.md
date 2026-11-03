@@ -35,6 +35,11 @@ Last updated: 2026-11-03
 
 ## Done
 
+- **2026-11-03 – Removed All Commented-Out Sections Across Project Files & Automated R Package Setup:**
+  - Removed all commented-out HTML and code blocks across `manuscript/reproducible_workflow.qmd`, `notebook_validation.qmd`, and `app.R` (including legacy commented-out manuscript text/subsections, commented-out author lines, and commented-out Value of Information / VOI blocks).
+  - Added `manuscript/.Rprofile` and updated root `.Rprofile` so that opening the project or rendering from either the root or `manuscript/` automatically checks and installs required packages (`knitr`, `rmarkdown`, and all validation packages) across R versions (`renv::restore()` on R 4.5, precompiled binary packages on newer R versions such as R 4.6).
+  - Added a direct **Download ZIP Archive** badge and link in `README.md` (`CPM_validation_workflow-main.zip`).
+
 - **2026-11-03 – Redesigned the Four Validation Pillars Section in `README.md`:**
   - Replaced the ASCII box in `README.md` with a formatted 4-pillar Markdown table mapping each pillar (**Overall Performance / Risk Distribution**, **Discrimination**, **Calibration**, and **Clinical Utility**) to its evaluation focus and corresponding outputs.
   - Removed sensitivity/specificity classification curves from the discrimination pillar and removed all references to DeLong across `README.md`.
