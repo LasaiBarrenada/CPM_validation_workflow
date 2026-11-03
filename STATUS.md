@@ -35,6 +35,10 @@ Last updated: 2026-11-03
 
 ## Done
 
+- **2026-11-03 – Consolidated All AI Documentation into Untracked `.github/` Folder:**
+  - **Relocated AI Guidelines:** Moved all instructions, rules, and skills for AI assistants and robots (`AGENTS.md`, `GEMINI.md`, `copilot-instructions.md`, `instructions/`, and `skills/`) into `.github/`.
+  - **Excluded from Version Control:** Added `/.github/` to `.gitignore` and untracked the directory from Git (`git rm -r --cached .github`), ensuring all AI-specific instructions are preserved locally but completely excluded from the public repository distribution.
+
 - **2026-11-03 – Enhanced Missing Data Warning Prominence in Shiny App:**
   - **Prominent Red Warning Banners:** Replaced subtle grey/parenthetical notices with high-visibility red warning cards (`alert alert-danger` with `#dc3545` accent border and alert triangle icon) in both the persistent sidebar (`output$col_validation_info`) and the Data Exploration main card (`output$eda_validation_badge`).
   - **Detailed Guidance:** The warnings clearly highlight the exact count and percentage of excluded rows, display the remaining complete cases, and provide guidance on considering multiple imputation (TRIPOD+AI Item 11).

@@ -9,7 +9,7 @@
 
 This repository provides an open-source, end-to-end reproducible workflow, validation notebook (R & Python), and interactive web suite for externally validating binary clinical prediction models.
 
-The methodology follows international reporting and evaluation standards from [TRIPOD+AI](https://doi.org/10.1136/bmj-2023-078378), [PROBAST+AI](https://doi.org/10.1136/bmj-2024-082505), and [Van Calster et al. (*Lancet Digit Health* 2025)](https://doi.org/10.1016/j.landig.2025.100916), structuring assessment around the four core validation pillars: **predicted risk distributions**, **discrimination (AUROC)**, **flexible calibration (restricted cubic splines & CITL/slope)**, and **clinical utility (Decision Curve Analysis)**. To facilitate computational reproducibility when clinical data cannot be shared publicly, the workflow demonstrates illustrative synthetic-data generation using `synthpop` (not a privacy guarantee).
+The methodology follows international reporting and evaluation standards from [TRIPOD+AI](https://doi.org/10.1136/bmj-2023-078378), and [Van Calster et al. (*Lancet Digit Health* 2025)](https://doi.org/10.1016/j.landig.2025.100916), structuring assessment around the four core validation pillars: **predicted risk distributions**, **discrimination (AUROC)**, **flexible calibration (restricted cubic splines & CITL/slope)**, and **clinical utility (Decision Curve Analysis)**. To facilitate computational reproducibility when clinical data cannot be shared publicly, the workflow demonstrates illustrative synthetic-data generation using `synthpop`.
 
 ---
 
