@@ -123,8 +123,9 @@ The notebook features **linked R and Python tabs** (`group="language"`) across e
 ### Execution Commands
 
 > [!IMPORTANT]
-> **First-Time Package Installation (`knitr`, `rmarkdown`, and analysis packages):**
-> When you open the project in RStudio or click **Render** for the first time, [`.Rprofile`](./.Rprofile) automatically detects if `knitr` or `rmarkdown` is missing from the local `renv` library and runs `renv::restore(prompt = FALSE)` before Quarto starts.
+> **First-Time Package Installation (~5–15 minutes on first run only):**
+> When you open the project in RStudio or click **Render** for the very first time, [`.Rprofile`](./.Rprofile) automatically detects missing packages (`knitr`, `rmarkdown`, and the validation packages) and installs them into the local `renv` library before Quarto starts. **Expect the very first run to take approximately 5–15 minutes** while R downloads and installs all required dependencies. Every subsequent render skips installation and starts immediately.
+>
 > If you prefer to install packages manually in the RStudio Console before rendering:
 > - **Option A (Recommended — restore exact locked environment):**
 >   ```r
@@ -181,8 +182,8 @@ To re-execute the entire primary manuscript ([`manuscript/reproducible_workflow.
    - **LuaLaTeX / TinyTeX** (required for PDF compilation)
    - **Python** (optional, $\ge 3.10$, for dual-language Python notebook verification)
 
-2. **Restore Pinned R Dependencies**:
-   Clone the repository (or [download as a `.zip` archive](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/archive/main/CPM_validation_workflow-main.zip)) and restore the exact locked environment:
+2. **Restore Pinned R Dependencies (First-Time Setup Takes ~5–15 Minutes)**:
+   Clone the repository (or [download as a `.zip` archive](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/archive/main/CPM_validation_workflow-main.zip)) and restore the locked environment (note: on the very first run, [`.Rprofile`](./.Rprofile) / `renv::restore()` installs all required packages, which takes approximately **5–15 minutes** depending on your internet speed and R version; subsequent runs start immediately):
    **Environment: R Console / RStudio**
    ```{r}
    renv::restore()
