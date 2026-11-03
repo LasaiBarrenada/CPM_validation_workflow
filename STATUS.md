@@ -4,6 +4,8 @@ Last updated: 2026-11-03
 
 ## Current state
 
+- Python decision curve (2026-11-03): validation panel B (and the standalone decision-curve figure) now span exactly `threshold_min`–`threshold_max` with ticks at both boundaries; previously the x-axis ticks were fixed at 0–100% regardless of the selected range. Not re-rendered.
+
 - Notebook layout (2026-11-03): the long `install.packages(...)` one-liner in the "Does it work right away?" bullet is now a wrapped code block so it no longer overflows the page. Not re-rendered.
 
 - Notebook layout (2026-11-03): added a "Where do you want to go?" box at the top linking to the new `Instructions` (`#sec-instructions`) and `Results` (`#sec-results`) sections; instruction content unchanged, results sections now start after an explicit `Results` heading. Not re-rendered.

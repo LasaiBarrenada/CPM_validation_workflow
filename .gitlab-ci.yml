@@ -10,6 +10,9 @@ variables:
   RENV_PATHS_CACHE: "$CI_PROJECT_DIR/.cache/renv"
   RENV_CONFIG_REPOS_OVERRIDE: "https://packagemanager.posit.co/cran/__linux__/noble/latest"
   RENV_CONFIG_PAK_ENABLED: "false"
+  MAKEFLAGS: "-j1"
+  KUBERNETES_MEMORY_REQUEST: "4Gi"
+  KUBERNETES_MEMORY_LIMIT: "8Gi"
   QUARTO_VERSION: "1.9.37"
   QUARTO_URL: "https://github.com/quarto-dev/quarto-cli/releases/download/v${QUARTO_VERSION}/quarto-${QUARTO_VERSION}-linux-amd64.deb"
 

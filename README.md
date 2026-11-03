@@ -112,6 +112,7 @@ All analytical decisions are configured in the Quarto `params:` block at the top
 | `data_path` | `"process_data/intermediate_validation_results.csv"` | Path to your validation CSV dataset |
 | `use_file_chooser` | `false` | Set to `true` to select the file via a pop-up dialog (local use only; works with RStudio's Render button on Windows, otherwise needs `tcltk`) |
 | `digits` | `2` | Number of decimal places formatted in summary tables |
+| `font_size` | `11` | Base font size (in pt) for all generated figures in R and Python |
 | `threshold_min` | `0.01` | Minimum threshold probability for Decision Curve Analysis |
 | `threshold_max` | `0.99` | Maximum threshold probability for Decision Curve Analysis |
 | `threshold_step` | `0.01` | Step size across threshold probabilities |

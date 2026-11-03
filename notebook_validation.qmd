@@ -14,6 +14,7 @@ params:
   data_path: "process_data/validation_sample_2000.csv"
   use_file_chooser: false
   digits: 2
+  font_size: 11
   threshold_min: 0.01
   threshold_max: 0.99
   threshold_step: 0.01
@@ -67,7 +68,7 @@ This document is a ready-to-use notebook for externally validating a clinical pr
 - **What is a Quarto (`.qmd`) notebook?** A Quarto notebook combines plain explanations and runnable statistical code in a single file. When you open `notebook_validation.qmd` in **RStudio**, you can either:
   1.  Click the **Render** button (the blue arrow at the top of the RStudio editor) to run the entire analysis from top to bottom and produce an HTML web report (`notebook_validation.html`), or
   2.  Run the analysis step-by-step by clicking the green **"Play" triangle** at the top-right corner of each grey code block.
-- **What is the YAML header?** The block of settings at the very top of this file (lines 1–41, enclosed between two `---` lines) is called the **YAML header**. Think of it as the control panel for the template: you can change the file path to your dataset, the number of decimal places (`digits: 2`), or your clinical decision thresholds (`threshold_min`, `threshold_max`) right there without editing any R or Python code.
+- **What is the YAML header?** The block of settings at the very top of this file (lines 1–42, enclosed between two `---` lines) is called the **YAML header**. Think of it as the control panel for the template: you can change the file path to your dataset, the number of decimal places (`digits: 2`), the base font size for figures (`font_size: 11`), or your clinical decision thresholds (`threshold_min`, `threshold_max`) right there without editing any R or Python code.
 - **Does it work right away?** **Yes.** An example dataset from the GUSTO-I acute myocardial infarction trial (`process_data/intermediate_validation_results.csv`) is already included in the `process_data/` folder and pre-selected in the YAML header. On your very first run on a new computer, `.Rprofile` automatically installs all required R packages (including `knitr` and `rmarkdown`), which takes approximately **5–15 minutes** on the first run only; every subsequent render starts immediately. Alternatively, you can run `renv::restore()` or the command below once in the RStudio Console before clicking **Render**:
 
   ``` r
@@ -187,9 +188,10 @@ req_pkgs <- c(
 )
 missing_pkgs <- req_pkgs[!vapply(req_pkgs, requireNamespace, logical(1), quietly = TRUE)]
 if (length(missing_pkgs) > 0) {
+  cran_repo <- Sys.getenv("RENV_CONFIG_REPOS_OVERRIDE", unset = "https://cloud.r-project.org")
   utils::install.packages(
     missing_pkgs,
-    repos = "https://cloud.r-project.org",
+    repos = cran_repo,
     type = if (.Platform$OS.type == "windows") "binary" else getOption("pkgType")
   )
 }
@@ -492,6 +494,7 @@ except NameError:
         "data_path": "process_data/intermediate_validation_results.csv",
         "use_file_chooser": False,
         "digits": 2,
+        "font_size": 11,
         "threshold_min": 0.01,
         "threshold_max": 0.99,
         "threshold_step": 0.01,
@@ -626,12 +629,14 @@ sample_size = len(validation_data)
 ### R
 
 ```{r aesthetics}
-#| code-summary: "Set the colors and number of digits"
+#| code-summary: "Set the colors, figure font size, and number of digits"
 #| cache: false
 
 digits <- params$digits
+font_size <- if (!is.null(params$font_size)) as.numeric(params$font_size) else 11
 primary_color <-  "#2A6EBBFF"
 secondary_color <- "#F0AB00FF"
+ggplot2::theme_set(ggplot2::theme_classic(base_size = font_size))
 
 ```
 
@@ -639,14 +644,24 @@ secondary_color <- "#F0AB00FF"
 
 ```{python}
 #| label: aesthetics-py
-#| code-summary: "Set the colors and number of digits"
+#| code-summary: "Set the colors, figure font size, and number of digits"
 #| eval: !expr params$run_python
 #| cache: false
 
 digits = int(params["digits"])
+font_size = float(params.get("font_size", 11))
 primary_color = "#2A6EBBFF"
 secondary_color = "#F0AB00FF"
-plt.rcParams.update({"axes.spines.top": False, "axes.spines.right": False})
+plt.rcParams.update({
+    "axes.spines.top": False,
+    "axes.spines.right": False,
+    "font.size": font_size,
+    "axes.titlesize": font_size * 0.95,
+    "axes.labelsize": font_size * 0.82,
+    "xtick.labelsize": font_size * 0.73,
+    "ytick.labelsize": font_size * 0.73,
+    "legend.fontsize": font_size * 0.68,
+})
 ```
 :::
 
@@ -1055,7 +1070,7 @@ risk_histogram_plot <- ggplot() +
     y = y_lim_risk * 0.68,
     label = "NO EVENT",
     color = primary_color,
-    size = 3.0,
+    size = font_size / 3.6,
     fontface = "bold"
   ) +
   annotate(
@@ -1064,7 +1079,7 @@ risk_histogram_plot <- ggplot() +
     y = -y_lim_risk * 0.68,
     label = "EVENT",
     color = "#996500",
-    size = 3.0,
+    size = font_size / 3.6,
     fontface = "bold"
   ) +
   scale_x_continuous(limits = c(0, 1), labels = scales::label_percent()) +
@@ -1078,10 +1093,10 @@ risk_histogram_plot <- ggplot() +
     x = "Estimated risk",
     y = "Proportion"
   ) +
-  theme_classic() +
+  theme_classic(base_size = font_size) +
   theme(
-    axis.title = element_text(size = 9),
-    axis.text = element_text(size = 8),
+    axis.title = element_text(size = font_size * 0.82),
+    axis.text = element_text(size = font_size * 0.73),
     panel.border = element_rect(color = "black", fill = NA, linewidth = 0.45),
     axis.line = element_blank()
   )
@@ -1097,7 +1112,7 @@ risk_violin_plot <- ggplot(
     y = "Estimated risk",
     fill = "Observed outcome"
   ) +
-  theme_classic() +
+  theme_classic(base_size = font_size) +
   scale_color_manual(values = c(primary_color, secondary_color)) +
   scale_fill_manual(values = c(primary_color, secondary_color))
 
@@ -1174,7 +1189,7 @@ def plot_risk_histogram():
         y_lim_risk * 0.68,
         "NO EVENT",
         color=primary_color,
-        fontsize=9,
+        fontsize=font_size * 0.82,
         fontweight="bold",
         ha="center",
         va="center",
@@ -1184,7 +1199,7 @@ def plot_risk_histogram():
         -y_lim_risk * 0.68,
         "EVENT",
         color="#996500",
-        fontsize=9,
+        fontsize=font_size * 0.82,
         fontweight="bold",
         ha="center",
         va="center",
@@ -1447,13 +1462,13 @@ build_calibration_plot <- function(data, smoother = "loess", max_val_plot = max_
       x = "Estimated risk",
       y = "Observed proportion"
     ) +
-    theme_classic() +
+    theme_classic(base_size = font_size) +
     theme(
-      axis.title = element_text(size = 9),
-      axis.text = element_text(size = 8),
+      axis.title = element_text(size = font_size * 0.82),
+      axis.text = element_text(size = font_size * 0.73),
       legend.position = c(0.04, 0.96),
       legend.justification = c(0, 1),
-      legend.text = element_text(size = 7.5),
+      legend.text = element_text(size = font_size * 0.68),
       legend.background = element_rect(fill = alpha("white", 0.8), color = NA),
       legend.margin = margin(t = 2, r = 3, b = 2, l = 3),
       legend.key.size = unit(0.35, "cm"),
@@ -1710,7 +1725,7 @@ write.csv(
 
 p_decision_curve <- plot(dca_results, smooth = TRUE) +
   labs(x = "Threshold probability", y = "Net benefit") +
-  theme_classic() +
+  theme_classic(base_size = font_size) +
   scale_color_manual(values = c("#F8766D", "#00BA38", primary_color))
 
 ggsave(
@@ -1782,6 +1797,7 @@ def plot_decision_curve():
         ax.plot(thresholds, decision_curve[column], color=color, label=label)
     max_net_benefit = decision_curve[["model", "treat_all"]].to_numpy().max()
     ax.set(
+        xlim=(float(thresholds.min()), float(thresholds.max())),
         ylim=(-0.05 * max_net_benefit, max_net_benefit),
         xlabel="Threshold probability",
         ylabel="Net benefit",
@@ -1915,11 +1931,11 @@ panel_a_top <- ggplot(curve_data_panel, aes(x = x)) +
     x = NULL,
     y = "Observed proportion"
   ) +
-  theme_classic() +
+  theme_classic(base_size = font_size) +
   theme(
-    plot.title = element_text(size = 10.5, face = "bold", hjust = 0),
-    axis.title.y = element_text(size = 9),
-    axis.text.y = element_text(size = 8),
+    plot.title = element_text(size = font_size * 0.95, face = "bold", hjust = 0),
+    axis.title.y = element_text(size = font_size * 0.82),
+    axis.text.y = element_text(size = font_size * 0.73),
     axis.title.x = element_blank(),
     axis.text.x = element_blank(),
     axis.ticks.x = element_line(colour = "black", linewidth = 0.35),
@@ -1927,7 +1943,7 @@ panel_a_top <- ggplot(curve_data_panel, aes(x = x)) +
     axis.line = element_blank(),
     legend.position = c(0.03, 0.97),
     legend.justification = c(0, 1),
-    legend.text = element_text(size = 6.8),
+    legend.text = element_text(size = font_size * 0.62),
     legend.key.size = unit(0.30, "cm"),
     legend.margin = margin(t = 2, r = 3, b = 2, l = 3),
     legend.background = element_rect(fill = alpha("white", 0.85), color = NA),
@@ -1968,7 +1984,7 @@ panel_a_bottom <- ggplot() +
     y = y_hist_lim * 0.68,
     label = "NO EVENT",
     color = primary_color,
-    size = 2.6,
+    size = font_size / 4.2,
     fontface = "bold"
   ) +
   annotate(
@@ -1977,7 +1993,7 @@ panel_a_bottom <- ggplot() +
     y = -y_hist_lim * 0.68,
     label = "EVENT",
     color = "#996500",
-    size = 2.6,
+    size = font_size / 4.2,
     fontface = "bold"
   ) +
   coord_cartesian(xlim = c(0, max_val_panel), ylim = c(-y_hist_lim, y_hist_lim), expand = FALSE) +
@@ -1993,10 +2009,10 @@ panel_a_bottom <- ggplot() +
     x = "Estimated risk",
     y = "Proportion"
   ) +
-  theme_classic() +
+  theme_classic(base_size = font_size) +
   theme(
-    axis.title = element_text(size = 9),
-    axis.text = element_text(size = 8),
+    axis.title = element_text(size = font_size * 0.82),
+    axis.text = element_text(size = font_size * 0.73),
     panel.border = element_rect(color = "black", fill = NA, linewidth = 0.45),
     axis.line = element_blank(),
     plot.margin = margin(t = 1, r = 6, b = 4, l = 4)
@@ -2022,13 +2038,13 @@ panel_b <- p_decision_curve +
     values = c("#F8766D", "#00BA38", primary_color),
     labels = c("Treat All", "Treat None", "Model")
   ) +
-  theme_classic() +
+  theme_classic(base_size = font_size) +
   theme(
-    plot.title = element_text(size = 10.5, face = "bold", hjust = 0),
-    axis.title = element_text(size = 9),
-    axis.text = element_text(size = 8),
+    plot.title = element_text(size = font_size * 0.95, face = "bold", hjust = 0),
+    axis.title = element_text(size = font_size * 0.82),
+    axis.text = element_text(size = font_size * 0.73),
     legend.position = c(0.70, 0.72),
-    legend.text = element_text(size = 7.5),
+    legend.text = element_text(size = font_size * 0.68),
     legend.background = element_rect(fill = alpha("white", 0.85), color = NA),
     panel.border = element_rect(color = "black", fill = NA, linewidth = 0.45),
     axis.line = element_blank(),
@@ -2062,7 +2078,7 @@ write.csv(
 
 # Publication-grade table grob
 table_theme <- gridExtra::ttheme_minimal(
-  base_size = 9.5,
+  base_size = font_size * 0.86,
   padding = unit(c(10, 4), "mm"),
   core = list(
     fg_params = list(
@@ -2244,14 +2260,14 @@ def plot_validation_panel():
     ax_cal.set_yticks(ticks_panel)
     ax_cal.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:.2f}"))
     ax_cal.tick_params(axis="x", labelbottom=False)
-    ax_cal.set_ylabel("Observed proportion", fontsize=9)
+    ax_cal.set_ylabel("Observed proportion", fontsize=font_size * 0.82)
     ax_cal.set_title(
         "A. Flexible Calibration & Risk Distribution",
-        fontsize=10.5,
+        fontsize=font_size * 0.95,
         fontweight="bold",
         loc="left",
     )
-    ax_cal.legend(loc="upper left", framealpha=0.85, fontsize=7.5, edgecolor="none")
+    ax_cal.legend(loc="upper left", framealpha=0.85, fontsize=font_size * 0.68, edgecolor="none")
     for spine in ax_cal.spines.values():
         spine.set_visible(True)
 
@@ -2286,7 +2302,7 @@ def plot_validation_panel():
         y_hist_lim * 0.68,
         "NO EVENT",
         color=primary_color,
-        fontsize=7.5,
+        fontsize=font_size * 0.68,
         fontweight="bold",
         ha="center",
         va="center",
@@ -2296,7 +2312,7 @@ def plot_validation_panel():
         -y_hist_lim * 0.68,
         "EVENT",
         color="#996500",
-        fontsize=7.5,
+        fontsize=font_size * 0.68,
         fontweight="bold",
         ha="center",
         va="center",
@@ -2307,8 +2323,8 @@ def plot_validation_panel():
     ax_hist.set_yticks(y_hist_breaks)
     ax_hist.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:.2f}"))
     ax_hist.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{abs(v):.2f}"))
-    ax_hist.set_xlabel("Estimated risk", fontsize=9)
-    ax_hist.set_ylabel("Proportion", fontsize=9)
+    ax_hist.set_xlabel("Estimated risk", fontsize=font_size * 0.82)
+    ax_hist.set_ylabel("Proportion", fontsize=font_size * 0.82)
     for spine in ax_hist.spines.values():
         spine.set_visible(True)
 
@@ -2321,17 +2337,24 @@ def plot_validation_panel():
         ax_dca.plot(thresholds, decision_curve[col], color=clr, label=lbl, linewidth=1.3)
     max_nb = decision_curve[["model", "treat_all"]].to_numpy().max()
     ax_dca.set_ylim(-0.01, max_nb * 1.15)
-    ax_dca.set_xticks([0.0, 0.25, 0.50, 0.75, 1.0])
-    ax_dca.xaxis.set_major_formatter(PercentFormatter(1, decimals=0))
-    ax_dca.set_xlabel("Threshold probability", fontsize=9)
-    ax_dca.set_ylabel("Net benefit", fontsize=9)
+    # Show exactly the selected threshold range, with ticks at both boundaries
+    dca_min, dca_max = float(thresholds.min()), float(thresholds.max())
+    dca_ticks = np.linspace(dca_min, dca_max, 5)
+    ax_dca.set_xlim(dca_min, dca_max)
+    ax_dca.set_xticks(dca_ticks)
+    whole_percent = np.allclose(dca_ticks * 100, np.round(dca_ticks * 100))
+    ax_dca.xaxis.set_major_formatter(
+        PercentFormatter(1, decimals=0 if whole_percent else 1)
+    )
+    ax_dca.set_xlabel("Threshold probability", fontsize=font_size * 0.82)
+    ax_dca.set_ylabel("Net benefit", fontsize=font_size * 0.82)
     ax_dca.set_title(
         "B. Decision Curve Analysis",
-        fontsize=10.5,
+        fontsize=font_size * 0.95,
         fontweight="bold",
         loc="left",
     )
-    ax_dca.legend(loc="upper right", framealpha=0.85, fontsize=8, edgecolor="none")
+    ax_dca.legend(loc="upper right", framealpha=0.85, fontsize=font_size * 0.73, edgecolor="none")
     for spine in ax_dca.spines.values():
         spine.set_visible(True)
 
@@ -2346,7 +2369,7 @@ def plot_validation_panel():
         bbox=[0.16, 0.05, 0.68, 0.88],
     )
     table_obj.auto_set_font_size(False)
-    table_obj.set_fontsize(9)
+    table_obj.set_fontsize(font_size * 0.82)
     for (row_idx, col_idx), cell in table_obj.get_celld().items():
         cell.set_edgecolor("#cbd5e1" if row_idx == 0 else "#e2e8f0")
         cell.set_linewidth(0.8 if row_idx == 0 else 0.5)
@@ -2513,7 +2536,7 @@ synthetic_distribution_plot <- ggplot(
   geom_density(alpha = 0.15) +
   facet_wrap(vars(outcome_group), ncol = 1) +
   labs(x = "Predicted probability", y = "Density", colour = NULL, fill = NULL) +
-  theme_classic() +
+  theme_classic(base_size = font_size) +
   scale_color_manual(values = c(primary_color, secondary_color)) +
   scale_fill_manual(values = c(primary_color, secondary_color))
 

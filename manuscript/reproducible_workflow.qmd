@@ -361,9 +361,10 @@ req_pkgs <- c(
 )
 missing_pkgs <- req_pkgs[!vapply(req_pkgs, requireNamespace, logical(1), quietly = TRUE)]
 if (length(missing_pkgs) > 0) {
+  cran_repo <- Sys.getenv("RENV_CONFIG_REPOS_OVERRIDE", unset = "https://cloud.r-project.org")
   utils::install.packages(
     missing_pkgs,
-    repos = "https://cloud.r-project.org",
+    repos = cran_repo,
     type = if (.Platform$OS.type == "windows") "binary" else getOption("pkgType")
   )
 }
