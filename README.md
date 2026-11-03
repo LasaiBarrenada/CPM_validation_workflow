@@ -5,6 +5,7 @@
 [![Launch Shiny app](https://img.shields.io/badge/Shiny-Launch%20app-2A6EBB.svg?labelColor=1F2937)](https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud)
 [![Notebook](https://img.shields.io/badge/Quarto-Notebook-F0AB00.svg?logo=quarto&logoColor=white&labelColor=1F2937)](./notebook_validation.qmd)
 [![GitLab Repository](https://img.shields.io/badge/GitLab-Repository-FC6D26.svg?logo=gitlab&logoColor=white&labelColor=1F2937)](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow)
+[![Download ZIP](https://img.shields.io/badge/Download-ZIP%20Archive-2A6EBB.svg?logo=gitlab&logoColor=white&labelColor=1F2937)](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/archive/main/CPM_validation_workflow-main.zip)
 ![Article DOI forthcoming](https://img.shields.io/badge/Article%20DOI-forthcoming-64748B.svg?labelColor=1F2937)
 
 This repository provides an open-source, end-to-end reproducible workflow, validation notebook (R & Python), and interactive web suite for externally validating binary clinical prediction models.
@@ -20,8 +21,8 @@ Depending on your coding background and research goals, choose one of the three 
 | I want to... | Recommended Pathway | Setup Required | Documentation |
 | :--- | :--- | :--- | :--- |
 | **Validate custom data without writing code** | [**CPM Validation Suite (Web App)**](https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud) | None (Browser only) | [Jump to Web App](#1-interactive-web-application-zero-code) |
-| **Validate custom data in my local R or Python IDE** | [**`notebook_validation.qmd`**](./notebook_validation.qmd) | RStudio / VS Code | [Jump to Notebook Guide](#2-using-the-validation-notebook-low-code) |
-| **Reproduce the complete manuscript & GUSTO-I case study** | **`Rscript run_all.R`** | Git clone + R runtime | [Jump to Manuscript Reproduction](#3-reproducing-the-full-manuscript-pipeline) |
+| **Validate custom data in my local R or Python IDE** | [**`notebook_validation.qmd`**](./notebook_validation.qmd) | [Download ZIP](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/archive/main/CPM_validation_workflow-main.zip) + RStudio / VS Code | [Jump to Notebook Guide](#2-using-the-validation-notebook-low-code) |
+| **Reproduce the complete manuscript & GUSTO-I case study** | **`Rscript run_all.R`** | [Download ZIP](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/archive/main/CPM_validation_workflow-main.zip) / Git clone + R runtime | [Jump to Manuscript Reproduction](#3-reproducing-the-full-manuscript-pipeline) |
 
 ---
 
@@ -78,7 +79,7 @@ For clinicians, epidemiologists, and researchers seeking an immediate, code-free
 
 ## 2. Using the Validation Notebook (Low-Code)
 
-To validate a custom clinical prediction model within your own computational environment, use [`notebook_validation.qmd`](./notebook_validation.qmd).
+To validate a custom clinical prediction model within your own computational environment, [download the repository as a `.zip` archive](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/archive/main/CPM_validation_workflow-main.zip) (or clone via Git) and open [`notebook_validation.qmd`](./notebook_validation.qmd).
 
 ### Data Requirements
 
@@ -168,7 +169,7 @@ To re-execute the entire primary manuscript ([`manuscript/reproducible_workflow.
    - **Python** (optional, $\ge 3.10$, for dual-language Python notebook verification)
 
 2. **Restore Pinned R Dependencies**:
-   Clone the repository and restore the exact locked environment:
+   Clone the repository (or [download as a `.zip` archive](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/archive/main/CPM_validation_workflow-main.zip)) and restore the exact locked environment:
    **Environment: R Console / RStudio**
    ```{r}
    renv::restore()
