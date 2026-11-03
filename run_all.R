@@ -2,6 +2,10 @@
 # Usage: Rscript run_all.R [--fast]
 setwd(if (requireNamespace("here", quietly = TRUE)) here::here() else getwd())
 
+if (file.exists("renv.lock") && (!requireNamespace("knitr", quietly = TRUE) || !requireNamespace("rmarkdown", quietly = TRUE))) {
+  renv::restore(prompt = FALSE)
+}
+
 cli_args <- commandArgs(trailingOnly = TRUE)
 render_args <- c("render", "manuscript/reproducible_workflow.qmd", "--cache-refresh")
 

@@ -63,7 +63,7 @@ This document is a ready-to-use notebook for externally validating a clinical pr
   1.  Click the **Render** button (the blue arrow at the top of the RStudio editor) to run the entire analysis from top to bottom and produce an HTML web report (`notebook_validation.html`), or
   2.  Run the analysis step-by-step by clicking the green **"Play" triangle** at the top-right corner of each grey code block.
 - **What is the YAML header?** The block of settings at the very top of this file (lines 1–41, enclosed between two `---` lines) is called the **YAML header**. Think of it as the control panel for the template: you can change the file path to your dataset, the number of decimal places (`digits: 2`), or your clinical decision thresholds (`threshold_min`, `threshold_max`) right there without editing any R or Python code.
-- **Does it work right away?** **Yes.** An example dataset from the GUSTO-I acute myocardial infarction trial (`process_data/intermediate_validation_results.csv`) is already included in the `process_data/` folder and pre-selected in the YAML header. If you click **Render** right now without changing anything, the template will run on that example dataset so you can inspect the output first.
+- **Does it work right away?** **Yes.** An example dataset from the GUSTO-I acute myocardial infarction trial (`process_data/intermediate_validation_results.csv`) is already included in the `process_data/` folder and pre-selected in the YAML header. On your very first run on a new computer, `.Rprofile` automatically runs `renv::restore(prompt = FALSE)` to install all required R packages (including `knitr` and `rmarkdown`), or you can run `renv::restore()` (or `install.packages(c("knitr", "rmarkdown", "pROC", "dplyr", "ggplot2", "gt", "gtsummary", "dcurves", "CalibrationCurves", "pmvalsampsize", "rms", "gridExtra", "synthpop"))`) once in the RStudio Console before clicking **Render**.
 
 ### How to run this template on your own data (3 steps)
 
@@ -165,8 +165,23 @@ This first step loads the required software packages and imports your validation
 #| message: false
 #| cache: false
 
-if (file.exists("renv.lock")) {
-  renv::restore(prompt = FALSE)
+req_pkgs <- c(
+  "pROC", "dplyr", "tidyr", "ggplot2", "gt", "gtsummary",
+  "dcurves", "CalibrationCurves", "pmvalsampsize", "rms", "gridExtra", "synthpop"
+)
+missing_pkgs <- req_pkgs[!vapply(req_pkgs, requireNamespace, logical(1), quietly = TRUE)]
+if (length(missing_pkgs) > 0) {
+  if (file.exists("renv.lock")) {
+    try(renv::restore(prompt = FALSE), silent = TRUE)
+  }
+  still_missing <- req_pkgs[!vapply(req_pkgs, requireNamespace, logical(1), quietly = TRUE)]
+  if (length(still_missing) > 0) {
+    utils::install.packages(
+      still_missing,
+      repos = "https://cloud.r-project.org",
+      type = if (.Platform$OS.type == "windows") "binary" else getOption("pkgType")
+    )
+  }
 }
 library(pROC)
 library(dplyr)

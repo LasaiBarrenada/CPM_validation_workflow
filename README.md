@@ -122,6 +122,19 @@ The notebook features **linked R and Python tabs** (`group="language"`) across e
 
 ### Execution Commands
 
+> [!IMPORTANT]
+> **First-Time Package Installation (`knitr`, `rmarkdown`, and analysis packages):**
+> When you open the project in RStudio or click **Render** for the first time, [`.Rprofile`](./.Rprofile) automatically detects if `knitr` or `rmarkdown` is missing from the local `renv` library and runs `renv::restore(prompt = FALSE)` before Quarto starts.
+> If you prefer to install packages manually in the RStudio Console before rendering:
+> - **Option A (Recommended — restore exact locked environment):**
+>   ```r
+>   renv::restore()
+>   ```
+> - **Option B (Install current CRAN binaries directly):**
+>   ```r
+>   install.packages(c("knitr", "rmarkdown", "pROC", "dplyr", "tidyr", "ggplot2", "gt", "gtsummary", "dcurves", "CalibrationCurves", "pmvalsampsize", "rms", "gridExtra", "synthpop", "reticulate"))
+>   ```
+
 - **Render from RStudio:** Open `notebook_validation.qmd` and click **Render**.
 - **One-line execution in R:**
   **Environment: R Console / RStudio**
@@ -186,7 +199,7 @@ To re-execute the entire primary manuscript ([`manuscript/reproducible_workflow.
    >   ```
    > - **Direct Binary Fallback:** You can also install current compatible binaries directly into your environment:
    >   ```r
-   >   install.packages(c("tidyverse", "pROC", "rms", "dcurves", "gt", "patchwork", "synthpop", "pmvalsampsize"))
+   >   install.packages(c("knitr", "rmarkdown", "tidyverse", "pROC", "rms", "CalibrationCurves", "dcurves", "gt", "gtsummary", "gridExtra", "synthpop", "pmvalsampsize"))
    >   ```
 
 3. **(Optional) Set Up Python Environment**:
