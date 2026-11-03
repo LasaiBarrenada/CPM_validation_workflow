@@ -117,7 +117,7 @@ All analytical decisions are configured in the Quarto `params:` block at the top
 
 ### Synchronized R and Python Tabs
 
-The notebook features **linked R and Python tabs** (`group="language"`) across each validation step. Choosing R or Python in one tab switches the entire document. Both languages implement the same estimators and export matching outputs to `validation_reproducible/` and `validation_reproducible_python/`. Deterministic metrics (AUROC with DeLong CI, CITL, slope, O/E, net benefit) are checked for agreement by `tests/parity_check.R`; bootstrap intervals, calibration-curve smoothers and the required sample size differ by design, and synthetic data are R-only. The bootstrap seed (`20261029`) is stored in `analysis_seeds`.
+The notebook features **linked R and Python tabs** (`group="language"`) across each validation step. Choosing R or Python in one tab switches the entire document. Both languages implement the same estimators and export matching outputs to `validation_reproducible/` and `validation_reproducible_python/`. Deterministic metrics (AUROC with 95% CI, CITL, slope, O/E, net benefit) are checked for agreement by `tests/parity_check.R`; bootstrap intervals, calibration-curve smoothers and the required sample size differ by design, and synthetic data are R-only. The bootstrap seed (`20261029`) is stored in `analysis_seeds`.
 
 ### Execution Commands
 
@@ -216,28 +216,21 @@ Rscript run_all.R --fast
 
 ## 🔬 The Four Validation Pillars & Visualizations
 
-The workflow operationalizes the evaluation hierarchy recommended by Van Calster et al. (2025):
+The workflow operationalizes the four core evaluation pillars recommended by [Van Calster et al. (*Lancet Digit Health* 2025)](https://doi.org/10.1016/j.landig.2025.100916):
 
-```text
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                           4 VALIDATION PILLARS                              │
-├───────────────────────┬────────────────────────┬────────────────────────────┤
-│ 1. Risk Distribution  │ 2. Discrimination      │ 3. Calibration             │
-│ - Histograms          │ - AUROC (DeLong 95% CI)│ - Calibration-in-the-large │
-│ - Violin Plots [0, 1] │ - Sensitivity & Spec.  │ - Calibration Slope        │
-│                       │   Classification Curves│ - Observed/Expected Ratio  │
-│                       │                        │ - Flexible RCS Spline Curve│
-├───────────────────────┴────────────────────────┴────────────────────────────┤
-│ 4. Clinical Utility: Decision Curve Analysis (Net Benefit vs. Treat All/None)│
-└─────────────────────────────────────────────────────────────────────────────┘
-```
+| Pillar | Evaluation Focus | Key Measures & Visual Outputs |
+| :--- | :--- | :--- |
+| **1. Overall Performance (Risk Distribution)** | Separation and spread of predicted risks across observed outcomes (`0` vs. `1`) | • Mirrored proportion histograms by outcome status<br>• Side-by-side violin plots across `[0, 1]` (`risk_distribution.png`, `risk_distribution_violin.png`) |
+| **2. Discrimination** | Ability of the model to assign higher risks to patients who experience the event than to those who do not | • **AUROC (c-statistic)** with 95% confidence interval (`discrimination_results.csv`) |
+| **3. Calibration** | Agreement between estimated risks and observed event proportions across the risk spectrum | • **Flexible calibration curves** (LOESS & restricted cubic splines with 95% CI; `calibration.png`, `calibration2.png`)<br>• **Calibration-in-the-large (CITL)**, **Calibration Slope**, and **Observed-to-Expected (O/E) ratio** (`calibration_results.csv`) |
+| **4. Clinical Utility** | Net clinical benefit of using the model to guide patient interventions across plausible decision thresholds ($p_t$) | • **Decision Curve Analysis (DCA)** comparing the model against *Treat All* and *Treat None* strategies (`decision_curve.png`, `decision_curve_results.csv`) |
 
 ### Composite Publication Figures
 
 1. **Validation Panel (`Figure 1` / `validation_panel.png`, `validation_panel.pdf`)**:
    - **Panel A (Flexible Calibration & Risk Distribution)**: A vertically aligned two-tier plot featuring restricted cubic splines (RCS, 4 knots) with a shaded 95% confidence ribbon on top and risk histograms (Events vs. Non-Events) on the bottom, sharing identical decimal x-axes dynamically scaled to the 99th percentile of predicted risks.
    - **Panel B (Clinical Utility / Decision Curve Analysis)**: Net Benefit curve of the prediction model plotted across clinical decision thresholds against default Treat All and Treat None strategies.
-   - **Summary Table**: Bottom tier reporting primary summary metrics (AUROC with DeLong 95% CI and Net Benefit at the 10% decision threshold).
+   - **Summary Table**: Bottom tier reporting primary summary metrics (AUROC with 95% CI and Net Benefit at the 10% decision threshold).
 2. **Unified Synthetic Evaluation Panel (`Figure 2` / `synthetic_panel.png`)**:
    - Comprehensive 5-element panel comparing observed data against the illustrative `synthpop` companion dataset (non-parametric CART + normrank synthesis; not a privacy guarantee) across calibration curves (Panels A & B), risk distributions (Panel C), smoothed decision curves (Panel D), and numerical performance comparisons (Panel E).
 
@@ -290,7 +283,7 @@ The repository separates generated outputs by workflow so custom validation runs
 - **Statistical Tables** (`tables/` within each bundle):
   - `cohort_summary.csv` & `.html`: Sample size, event counts, observed incidence, and sample size adequacy benchmarks via `pmvalsampsize` (Riley et al., 2021).
   - `sample_size_criteria_breakdown.csv`: Criterion-by-criterion required sample sizes and event counts across O/E ratio, calibration slope, and c-statistic.
-  - `discrimination_results.csv`: AUROC / c-statistic with DeLong 95% confidence intervals.
+  - `discrimination_results.csv`: AUROC / c-statistic with 95% confidence intervals.
   - `calibration_results.csv`: CITL (offset model), calibration slope, and O/E ratio with Poisson log CIs.
   - `performance_results.csv` & `.html`: Primary validation measures across discrimination, calibration, and net benefit.
   - `validation_summary_table.csv`: Compact 2-metric summary table (AUROC + Net Benefit @ 10%) embedded in Figure 1.

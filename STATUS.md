@@ -35,6 +35,10 @@ Last updated: 2026-11-03
 
 ## Done
 
+- **2026-11-03 – Redesigned the Four Validation Pillars Section in `README.md`:**
+  - Replaced the ASCII box in `README.md` with a formatted 4-pillar Markdown table mapping each pillar (**Overall Performance / Risk Distribution**, **Discrimination**, **Calibration**, and **Clinical Utility**) to its evaluation focus and corresponding outputs.
+  - Removed sensitivity/specificity classification curves from the discrimination pillar and removed all references to DeLong across `README.md`.
+
 - **2026-11-03 – Added Online Server Memory Limit Disclaimer to Web Application (`app.R`):**
   - Added prominent warning disclaimers in both the persistent sidebar (`Step 1: Select Data`) and the `Dataset & Column Selection` card on the Data Exploration tab informing users that when using the hosted online version (rather than running locally), cloud server RAM limits apply and large cohorts or memory-intensive smoothing/bootstrap runs should be executed locally via `shiny::runApp('app.R')` or `notebook_validation.qmd`.
 
