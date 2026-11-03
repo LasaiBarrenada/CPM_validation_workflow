@@ -41,15 +41,19 @@ render-article:
   stage: test
   script:
     - *setup
-    - quarto install tinytex --no-prompt
-    # Install LaTeX packages from a repository matching TinyTeX's TeX Live year.
-    # The current CTAN repository can be a newer TeX Live release than TinyTeX.
+    # Install TinyTeX directly from the prebuilt release archive rather than
+    # `quarto install tinytex`, which queries api.github.com and fails with
+    # HTTP 403 rate-limit errors on shared CI runner IPs.
     - |
+      mkdir -p "$HOME/.local/bin"
+      curl -fsSL "https://yihui.org/tinytex/install-bin-unix.sh" | sh
       TLMGR="$(find "$HOME" /root /opt /usr/local \( -type f -o -type l \) -name tlmgr -path '*bin*' 2>/dev/null | head -n 1)"
       echo "Using tlmgr: $TLMGR"
       test -n "$TLMGR"
       TEX_BIN="$(dirname "$TLMGR")"
       export PATH="$TEX_BIN:$PATH"
+      tlmgr option sys_bin /usr/local/bin || true
+      tlmgr path add || true
       TEXLIVE_YEAR="$(tlmgr --version 2>/dev/null | sed -n 's/.*version \([0-9]\{4\}\).*/\1/p' | head -n 1)"
       echo "Using TeX Live year: ${TEXLIVE_YEAR:-unknown}"
 

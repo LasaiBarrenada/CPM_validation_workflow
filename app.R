@@ -1187,7 +1187,7 @@ server <- function(input, output, session) {
           div(
             class = "text-muted",
             style = "font-size: 0.78rem; margin-top: 2px;",
-            sprintf("Analysis proceeds with %s complete cases.", format(n_used, big.mark = ","))
+            sprintf("Observations included in the validation analysis: %s. Consider multiple or simple imputation to avoid complete case analysis: impute the missing data, calculate the predicted probabilities, and run the workflow again.", format(n_used, big.mark = ","))
           )
         )
       },
@@ -1903,8 +1903,10 @@ server <- function(input, output, session) {
       "Clinical utility", paste0("Expected cost (threshold = ", t_pct_str, ", cost 9:1)"), fmt_val(ec_t), fmt_ci_val(boot_ci_all["2.5%", "ec"], boot_ci_all["97.5%", "ec"]), "0.00",
       
       # Classification
-      "Classification (descriptive pairs)", paste0("Sensitivity & Specificity (threshold = ", t_pct_str, ")"), paste0(fmt_val(sens_t), " & ", fmt_val(spec_t)), paste0(fmt_ci_val(boot_ci_all["2.5%", "sens"], boot_ci_all["97.5%", "sens"]), " & ", fmt_ci_val(boot_ci_all["2.5%", "spec"], boot_ci_all["97.5%", "spec"])), "1.00 & 1.00",
-      "Classification (descriptive pairs)", paste0("PPV & NPV (threshold = ", t_pct_str, ")"), paste0(fmt_val(ppv_t), " & ", fmt_val(npv_t)), paste0(fmt_ci_val(boot_ci_all["2.5%", "ppv"], boot_ci_all["97.5%", "ppv"]), " & ", fmt_ci_val(boot_ci_all["2.5%", "npv"], boot_ci_all["97.5%", "npv"])), "1.00 & 1.00"
+      "Classification (descriptive pairs: Sensitivity & Specificity and PPV & NPV should be displayed together)", paste0("Sensitivity (threshold = ", t_pct_str, ")"), fmt_val(sens_t), fmt_ci_val(boot_ci_all["2.5%", "sens"], boot_ci_all["97.5%", "sens"]), "1.00",
+      "Classification (descriptive pairs: Sensitivity & Specificity and PPV & NPV should be displayed together)", paste0("Specificity (threshold = ", t_pct_str, ")"), fmt_val(spec_t), fmt_ci_val(boot_ci_all["2.5%", "spec"], boot_ci_all["97.5%", "spec"]), "1.00",
+      "Classification (descriptive pairs: Sensitivity & Specificity and PPV & NPV should be displayed together)", paste0("PPV (threshold = ", t_pct_str, ")"), fmt_val(ppv_t), fmt_ci_val(boot_ci_all["2.5%", "ppv"], boot_ci_all["97.5%", "ppv"]), "1.00",
+      "Classification (descriptive pairs: Sensitivity & Specificity and PPV & NPV should be displayed together)", paste0("NPV (threshold = ", t_pct_str, ")"), fmt_val(npv_t), fmt_ci_val(boot_ci_all["2.5%", "npv"], boot_ci_all["97.5%", "npv"]), "1.00"
     )
   })
   
@@ -1918,6 +1920,7 @@ server <- function(input, output, session) {
       sub_missing(missing_text = "-") |>
       opt_row_striping() |>
       tab_options(
+        table.width = pct(100),
         table.font.size = px(12),
         table.border.top.width = px(2),
         table.border.top.color = pri,
@@ -1925,6 +1928,12 @@ server <- function(input, output, session) {
         table.border.bottom.color = pri,
         row_group.font.weight = "bold",
         row_group.background.color = "#f4f7f8"
+      ) |>
+      cols_width(
+        measure ~ pct(50),
+        estimate ~ pct(14),
+        ci_95 ~ pct(22),
+        target_value ~ pct(14)
       ) |>
       cols_label(
         measure = "Performance Measure",
@@ -1947,7 +1956,7 @@ server <- function(input, output, session) {
       ) |>
       tab_source_note(
         source_note = gt::md(
-          "**Highlighted in blue (Essential):** Core validation measures recommended for primary reporting in clinical prediction model evaluations (Van Calster et al., 2025). Note: 95% confidence intervals are calculated using analytical methods (DeLong for AUROC, Poisson log for O/E ratio, Wald for calibration intercept and slope) and percentile bootstrap (200 resamples) for moderate calibration, overall performance, clinical utility, and descriptive classification measures."
+          "**Highlighted in blue (Essential):** Core validation measures recommended for primary reporting in clinical prediction model evaluations (Van Calster et al., 2025). Note: 95% confidence intervals are calculated using analytical methods (DeLong for AUROC, Poisson log for O/E ratio, Wald for calibration intercept and slope) and percentile bootstrap (200 resamples) for moderate calibration, overall performance, clinical utility, and descriptive classification measures. Classification measures (**Sensitivity & Specificity** and **PPV & NPV**) should always be displayed together as pairs."
         )
       )
   })
@@ -2357,7 +2366,13 @@ server <- function(input, output, session) {
     p <- plot(res$dca_results, smooth = TRUE) +
       labs(x = "Threshold probability", y = "Net benefit") +
       theme_classic(base_size = fs) +
-      scale_color_manual(values = c("#F8766D", "#00BA38", pri))
+      scale_color_manual(values = c("#F8766D", "#00BA38", pri)) +
+      theme(
+        legend.position = c(0.96, 0.96),
+        legend.justification = c(1, 1),
+        legend.title = element_blank(),
+        legend.background = element_rect(fill = alpha("white", 0.85), color = NA)
+      )
     p
   })
   
@@ -2724,7 +2739,9 @@ server <- function(input, output, session) {
         plot.title = element_text(size = round(fs * 0.9), face = "bold", hjust = 0),
         axis.title = element_text(size = round(fs * 0.8)),
         axis.text = element_text(size = round(fs * 0.75)),
-        legend.position = c(0.70, 0.72),
+        legend.position = c(0.97, 0.97),
+        legend.justification = c(1, 1),
+        legend.title = element_blank(),
         legend.text = element_text(size = round(fs * 0.65)),
         legend.background = element_rect(fill = alpha("white", 0.85), color = NA),
         panel.border = element_rect(color = "black", fill = NA, linewidth = 0.45),
@@ -3748,7 +3765,13 @@ dca_res <- dca(
 p_dca <- plot(dca_res, smooth = TRUE) +
   labs(x = "Threshold probability", y = "Net benefit") +
   theme_classic(base_size = ', fs, ') +
-  scale_color_manual(values = c("#F8766D", "#00BA38", "', pri, '"))
+  scale_color_manual(values = c("#F8766D", "#00BA38", "', pri, '")) +
+  theme(
+    legend.position = c(0.96, 0.96),
+    legend.justification = c(1, 1),
+    legend.title = element_blank(),
+    legend.background = element_rect(fill = alpha("white", 0.85), color = NA)
+  )
 
 print(p_dca)
 '      )
@@ -3756,6 +3779,7 @@ print(p_dca)
 'import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from statsmodels.nonparametric.smoothers_lowess import lowess
 
 # 1. Decision Curve Analysis calculation
 # df = pd.read_csv("your_data.csv")
@@ -3776,18 +3800,20 @@ for th in thresholds:
     nb_model.append((tp - fp * w) / n)
     nb_all.append(prev - (1 - prev) * w)
 
+nb_model_smooth = lowess(nb_model, thresholds, frac=0.2, it=0, return_sorted=False)
+
 # 2. Generate plot
 fig, ax = plt.subplots(figsize=(8, 5))
 ax.plot(thresholds, nb_all, label="Treat All", color="#F8766D", linewidth=1.5)
 ax.plot(thresholds, nb_none, label="Treat None", color="#00BA38", linewidth=1.5)
-ax.plot(thresholds, nb_model, label="Model", color="', pri, '", linewidth=2)
+ax.plot(thresholds, nb_model_smooth, label="Model", color="', pri, '", linewidth=2)
 
 ax.set_xlim(0, max(thresholds))
 ax.set_ylim(-0.05, max(max(nb_model), prev) * 1.1)
 ax.set_xlabel("Threshold probability", fontsize=', fs, ')
 ax.set_ylabel("Net benefit", fontsize=', fs, ')
 ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda y, _: f"{y*100:.0f}%"))
-ax.legend(frameon=False, fontsize=', fs_py, ')
+ax.legend(loc="upper right", frameon=False, fontsize=', fs_py, ')
 ax.spines["top"].set_visible(False)
 ax.spines["right"].set_visible(False)
 plt.tight_layout()

@@ -12,7 +12,7 @@ author:
 date: today
 params:
   data_path: "process_data/validation_sample_2000.csv"
-  use_file_chooser: false
+  use_file_chooser: true
   digits: 2
   font_size: 11
   threshold_min: 0.01
@@ -369,6 +369,11 @@ if (outcome_column == probability_column) {
 }
 
 n_initial <- nrow(raw_data)
+n_missing_outcome <- sum(is.na(raw_data[[outcome_column]]))
+pct_missing_outcome <- 100 * n_missing_outcome / n_initial
+n_missing_prob <- sum(is.na(raw_data[[probability_column]]))
+pct_missing_prob <- 100 * n_missing_prob / n_initial
+
 validation_data <- raw_data |>
   transmute(
     outcome = raw_data[[outcome_column]],
@@ -376,12 +381,15 @@ validation_data <- raw_data |>
   ) |>
   filter(!is.na(outcome), !is.na(predicted_prob))
 n_excluded <- n_initial - nrow(validation_data)
+pct_excluded <- 100 * n_excluded / n_initial
 if (n_excluded > 0) {
   warning(
     "Missing data detected: ", n_excluded, " of ", n_initial,
-    " participants (", round(100 * n_excluded / n_initial, 1),
-    "%) had missing outcome or predicted probability and were excluded. ",
-    "Probably some error in probability calculation happened so please check the data."
+    " participants (", round(pct_excluded, 1),
+    "%) had missing outcome (", n_missing_outcome, "; ", round(pct_missing_outcome, 1),
+    "%) and/or predicted probability (", n_missing_prob, "; ", round(pct_missing_prob, 1),
+    "%) and were excluded. ",
+    "Consider multiple or simple imputation to avoid complete case analysis: impute the missing data, calculate the predicted probabilities, and run the workflow again."
   )
 }
 
@@ -573,6 +581,11 @@ if outcome_column == probability_column:
     )
 
 n_initial = len(raw_data)
+n_missing_outcome = int(raw_data[outcome_column].isna().sum())
+pct_missing_outcome = 100 * n_missing_outcome / n_initial
+n_missing_prob = int(raw_data[probability_column].isna().sum())
+pct_missing_prob = 100 * n_missing_prob / n_initial
+
 validation_data = (
     pd.DataFrame(
         {
@@ -584,12 +597,16 @@ validation_data = (
     .reset_index(drop=True)
 )
 n_excluded = n_initial - len(validation_data)
+pct_excluded = 100 * n_excluded / n_initial
 if n_excluded > 0:
     warnings.warn(
         f"Missing data detected: {n_excluded} of {n_initial} participants "
-        f"({100 * n_excluded / n_initial:.1f}%) had missing outcome or "
-        "predicted probability and were excluded. Probably some error in "
-        "probability calculation happened so please check the data."
+        f"({pct_excluded:.1f}%) had missing outcome ({n_missing_outcome}; "
+        f"{pct_missing_outcome:.1f}%) and/or predicted probability "
+        f"({n_missing_prob}; {pct_missing_prob:.1f}%) and were excluded. "
+        "Consider multiple or simple imputation to avoid complete case "
+        "analysis: impute the missing data, calculate the predicted "
+        "probabilities, and run the workflow again."
     )
 
 if not validation_data["outcome"].isin([0, 1]).all():
@@ -909,7 +926,7 @@ format_results_table(
 
 ## Distribution of predictors
 
-Check the distribution of the predictors in the validation dataset and compare it with the model development dataset. Any columns other than the outcome and predicted probability are treated as predictors; if there are none, this section is skipped.
+Check the distribution of the predictors in the validation dataset and compare it with the model development dataset. Any columns other than the outcome and predicted probability are treated as predictors; if there are none, this section is skipped. Missing predictor values are reported as `Missing` with both count and percentage of total observations.
 
 ::: {.panel-tabset group="language"}
 ### R
@@ -924,7 +941,9 @@ if (ncol(predictor_data) > 0) {
   tbl_pred_obj <- gtsummary::tbl_summary(
     predictor_data,
     statistic = gtsummary::all_continuous() ~
-      c("{median} ({p25}, {p75}) [{min}, {max}]")
+      c("{median} ({p25}, {p75}) [{min}, {max}]"),
+    missing_text = "Missing",
+    missing_stat = "{N_miss} ({p_miss}%)"
   )
   write.csv(
     gtsummary::as_tibble(tbl_pred_obj, col_labels = TRUE),
@@ -955,7 +974,7 @@ indent = "\u00a0" * 4
 
 def summarise_predictor(name, values):
     # Continuous (10 or more distinct values): median (Q1, Q3) [min, max];
-    # otherwise n (%) per category. Missing values are counted as "Unknown".
+    # otherwise n (%) per category. Missing values are counted as "Missing" with n (%).
     observed = values.dropna()
     if pd.api.types.is_numeric_dtype(values) and observed.nunique() >= 10:
         q1, median, q3 = observed.quantile([0.25, 0.5, 0.75])
@@ -972,7 +991,9 @@ def summarise_predictor(name, values):
             share = 100 * count / len(observed)
             rows.append((f"{indent}{level}", f"{count} ({share:.0f}%)"))
     if values.isna().any():
-        rows.append((f"{indent}Unknown", str(values.isna().sum())))
+        n_miss = int(values.isna().sum())
+        pct_miss = 100 * n_miss / len(values)
+        rows.append((f"{indent}Missing", f"{n_miss} ({pct_miss:.0f}%)"))
     return rows
 
 if predictor_data.shape[1] > 0:
@@ -993,6 +1014,14 @@ if predictor_data.shape[1] > 0:
 else:
     print("No predictor columns were provided in the input file.")
 ```
+:::
+
+::: {.callout-warning appearance="simple"}
+**Missing Data Disclaimer (Outcome & Predicted Probability):** Out of **`r format(n_initial, big.mark = ",")`** total observations in the input dataset:
+
+- **Missing in outcome (`r names(raw_data)[outcome_column]`):** `r format(n_missing_outcome, big.mark = ",")` (`r sprintf("%.1f%%", pct_missing_outcome)` of total)
+- **Missing in predicted probability (`r names(raw_data)[probability_column]`):** `r format(n_missing_prob, big.mark = ",")` (`r sprintf("%.1f%%", pct_missing_prob)` of total)
+- **Excluded from validation analysis (missing outcome and/or probability):** `r format(n_excluded, big.mark = ",")` (`r sprintf("%.1f%%", pct_excluded)` of total) — **Observations included in the validation analysis:** `r format(sample_size, big.mark = ",")` (`r sprintf("%.1f%%", 100 - pct_excluded)` of total).`r if (n_excluded > 0) " **Consider multiple or simple imputation to avoid complete case analysis: impute the missing data, calculate the predicted probabilities, and run the workflow again.**"`
 :::
 
 ## Distribution of Estimated Risks
@@ -1726,7 +1755,13 @@ write.csv(
 p_decision_curve <- plot(dca_results, smooth = TRUE) +
   labs(x = "Threshold probability", y = "Net benefit") +
   theme_classic(base_size = font_size) +
-  scale_color_manual(values = c("#F8766D", "#00BA38", primary_color))
+  scale_color_manual(values = c("#F8766D", "#00BA38", primary_color)) +
+  theme(
+    legend.position = c(0.96, 0.96),
+    legend.justification = c(1, 1),
+    legend.title = element_blank(),
+    legend.background = element_rect(fill = alpha("white", 0.85), color = NA)
+  )
 
 ggsave(
   file.path(figures_dir, "decision_curve.png"),
@@ -1794,7 +1829,14 @@ def plot_decision_curve():
         ("treat_none", "Treat None", "#00BA38"),
         ("model", "Model", primary_color),
     ]:
-        ax.plot(thresholds, decision_curve[column], color=color, label=label)
+        y_vals = (
+            sm.nonparametric.lowess(
+                decision_curve[column], thresholds, frac=0.2, it=0, return_sorted=False
+            )
+            if column == "model"
+            else decision_curve[column]
+        )
+        ax.plot(thresholds, y_vals, color=color, label=label)
     max_net_benefit = decision_curve[["model", "treat_all"]].to_numpy().max()
     ax.set(
         xlim=(float(thresholds.min()), float(thresholds.max())),
@@ -1802,7 +1844,7 @@ def plot_decision_curve():
         xlabel="Threshold probability",
         ylabel="Net benefit",
     )
-    ax.legend(frameon=False)
+    ax.legend(loc="upper right", frameon=False)
     fig_decision_curve.savefig(figures_dir / "decision_curve.png", dpi=300)
     plt.show()
 
@@ -2043,7 +2085,9 @@ panel_b <- p_decision_curve +
     plot.title = element_text(size = font_size * 0.95, face = "bold", hjust = 0),
     axis.title = element_text(size = font_size * 0.82),
     axis.text = element_text(size = font_size * 0.73),
-    legend.position = c(0.70, 0.72),
+    legend.position = c(0.97, 0.97),
+    legend.justification = c(1, 1),
+    legend.title = element_blank(),
     legend.text = element_text(size = font_size * 0.68),
     legend.background = element_rect(fill = alpha("white", 0.85), color = NA),
     panel.border = element_rect(color = "black", fill = NA, linewidth = 0.45),
@@ -2334,7 +2378,14 @@ def plot_validation_panel():
         ("treat_none", "Treat None", "#00BA38"),
         ("model", "Model", primary_color),
     ]:
-        ax_dca.plot(thresholds, decision_curve[col], color=clr, label=lbl, linewidth=1.3)
+        y_dca = (
+            sm.nonparametric.lowess(
+                decision_curve[col], thresholds, frac=0.2, it=0, return_sorted=False
+            )
+            if col == "model"
+            else decision_curve[col]
+        )
+        ax_dca.plot(thresholds, y_dca, color=clr, label=lbl, linewidth=1.3)
     max_nb = decision_curve[["model", "treat_all"]].to_numpy().max()
     ax_dca.set_ylim(-0.01, max_nb * 1.15)
     # Show exactly the selected threshold range, with ticks at both boundaries
@@ -2815,9 +2866,11 @@ performance_results_extended <- dplyr::tribble(
   "Clinical utility", "Standardized net benefit (threshold = 10%)", fmt_val(snb_10), fmt_ci_val(boot_ci_all["2.5%", "snb10"], boot_ci_all["97.5%", "snb10"]), "1.00",
   "Clinical utility", "Expected cost (threshold = 10%, cost 9:1)", fmt_val(ec_10), fmt_ci_val(boot_ci_all["2.5%", "ec10"], boot_ci_all["97.5%", "ec10"]), "0.00",
   
-  # Classification (descriptive paired, single threshold t = 10%)
-  "Classification (descriptive pairs)", "Sensitivity & Specificity (threshold = 10%)", paste0(fmt_val(sens_10), " & ", fmt_val(spec_10)), paste0(fmt_ci_val(boot_ci_all["2.5%", "sens10"], boot_ci_all["97.5%", "sens10"]), " & ", fmt_ci_val(boot_ci_all["2.5%", "spec10"], boot_ci_all["97.5%", "spec10"])), "1.00 & 1.00",
-  "Classification (descriptive pairs)", "PPV & NPV (threshold = 10%)", paste0(fmt_val(ppv_10), " & ", fmt_val(npv_10)), paste0(fmt_ci_val(boot_ci_all["2.5%", "ppv10"], boot_ci_all["97.5%", "ppv10"]), " & ", fmt_ci_val(boot_ci_all["2.5%", "npv10"], boot_ci_all["97.5%", "npv10"])), "1.00 & 1.00"
+  # Classification (descriptive pairs, single threshold t = 10%)
+  "Classification (descriptive pairs: Sensitivity & Specificity and PPV & NPV should be displayed together)", "Sensitivity (threshold = 10%)", fmt_val(sens_10), fmt_ci_val(boot_ci_all["2.5%", "sens10"], boot_ci_all["97.5%", "sens10"]), "1.00",
+  "Classification (descriptive pairs: Sensitivity & Specificity and PPV & NPV should be displayed together)", "Specificity (threshold = 10%)", fmt_val(spec_10), fmt_ci_val(boot_ci_all["2.5%", "spec10"], boot_ci_all["97.5%", "spec10"]), "1.00",
+  "Classification (descriptive pairs: Sensitivity & Specificity and PPV & NPV should be displayed together)", "PPV (threshold = 10%)", fmt_val(ppv_10), fmt_ci_val(boot_ci_all["2.5%", "ppv10"], boot_ci_all["97.5%", "ppv10"]), "1.00",
+  "Classification (descriptive pairs: Sensitivity & Specificity and PPV & NPV should be displayed together)", "NPV (threshold = 10%)", fmt_val(npv_10), fmt_ci_val(boot_ci_all["2.5%", "npv10"], boot_ci_all["97.5%", "npv10"]), "1.00"
 )
 
 write.csv(
@@ -2830,7 +2883,8 @@ tbl_extended_gt <- gt(performance_results_extended, groupname_col = "category") 
   sub_missing(missing_text = "-") |> 
   opt_row_striping() |> 
   tab_options(
-    table.font.size = px(12),
+    table.width = pct(100),
+    table.font.size = px(11),
     table.border.top.width = px(2),
     table.border.top.color = "#1f4e5f",
     table.border.bottom.width = px(2),
@@ -2838,6 +2892,12 @@ tbl_extended_gt <- gt(performance_results_extended, groupname_col = "category") 
     row_group.font.weight = "bold",
     row_group.background.color = "#f4f7f8"
   ) |> 
+  cols_width(
+    measure ~ pct(50),
+    estimate ~ pct(14),
+    ci_95 ~ pct(22),
+    target_value ~ pct(14)
+  ) |>
   cols_label(
     measure = "Performance Measure",
     estimate = "Estimate",
@@ -2859,7 +2919,7 @@ tbl_extended_gt <- gt(performance_results_extended, groupname_col = "category") 
   ) |> 
   tab_source_note(
     source_note = gt::md(
-      "**Highlighted in blue (Essential):** Core validation measures recommended for primary reporting in clinical prediction model evaluations (Van Calster et al., 2025). Note: 95% confidence intervals are calculated using analytical methods (DeLong for AUROC, Poisson log for O/E ratio, Wald for calibration intercept and slope) and percentile bootstrap (200 resamples) for moderate calibration, overall performance, clinical utility, and descriptive classification measures."
+      "**Highlighted in blue (Essential):** Core validation measures recommended for primary reporting in clinical prediction model evaluations (Van Calster et al., 2025). Note: 95% confidence intervals are calculated using analytical methods (DeLong for AUROC, Poisson log for O/E ratio, Wald for calibration intercept and slope) and percentile bootstrap (200 resamples) for moderate calibration, overall performance, clinical utility, and descriptive classification measures. Classification measures (**Sensitivity & Specificity** and **PPV & NPV**) should always be displayed together as pairs."
     )
   )
 gt::gtsave(tbl_extended_gt, file.path(tables_dir, "performance_results_extended.html"))
@@ -3053,8 +3113,10 @@ extended_rows = [
     {"category": "Clinical utility", "measure": "Expected cost (threshold = 10%, cost 9:1)", "estimate": fmt_val(ec_10), "ci_95": fmt_ci_val(*boot_ci["ec10"]), "target_value": "0.00"},
     
     # Classification (descriptive pairs, single threshold t = 10%)
-    {"category": "Classification (descriptive pairs)", "measure": "Sensitivity & Specificity (threshold = 10%)", "estimate": f"{fmt_val(sens_10)} & {fmt_val(spec_10)}", "ci_95": f"{fmt_ci_val(*boot_ci['sens10'])} & {fmt_ci_val(*boot_ci['spec10'])}", "target_value": "1.00 & 1.00"},
-    {"category": "Classification (descriptive pairs)", "measure": "PPV & NPV (threshold = 10%)", "estimate": f"{fmt_val(ppv_10)} & {fmt_val(npv_10)}", "ci_95": f"{fmt_ci_val(*boot_ci['ppv10'])} & {fmt_ci_val(*boot_ci['npv10'])}", "target_value": "1.00 & 1.00"}
+    {"category": "Classification (descriptive pairs: Sensitivity & Specificity and PPV & NPV should be displayed together)", "measure": "Sensitivity (threshold = 10%)", "estimate": fmt_val(sens_10), "ci_95": fmt_ci_val(*boot_ci["sens10"]), "target_value": "1.00"},
+    {"category": "Classification (descriptive pairs: Sensitivity & Specificity and PPV & NPV should be displayed together)", "measure": "Specificity (threshold = 10%)", "estimate": fmt_val(spec_10), "ci_95": fmt_ci_val(*boot_ci["spec10"]), "target_value": "1.00"},
+    {"category": "Classification (descriptive pairs: Sensitivity & Specificity and PPV & NPV should be displayed together)", "measure": "PPV (threshold = 10%)", "estimate": fmt_val(ppv_10), "ci_95": fmt_ci_val(*boot_ci["ppv10"]), "target_value": "1.00"},
+    {"category": "Classification (descriptive pairs: Sensitivity & Specificity and PPV & NPV should be displayed together)", "measure": "NPV (threshold = 10%)", "estimate": fmt_val(npv_10), "ci_95": fmt_ci_val(*boot_ci["npv10"]), "target_value": "1.00"}
 ]
 
 perf_ext_py = pd.DataFrame(extended_rows)

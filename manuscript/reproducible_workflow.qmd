@@ -502,7 +502,7 @@ if (n_excluded > 0) {
     "Missing data detected: ", n_excluded, " of ", n_initial,
     " participants (", round(100 * n_excluded / n_initial, 1),
     "%) had missing outcome or estimated probability and were excluded. ",
-    "Probably some error in probability calculation happened so please check the data."
+    "Consider multiple or simple imputation to avoid complete case analysis: impute the missing data, calculate the predicted probabilities, and run the workflow again."
   )
 }
 if (!all(validation_data$outcome %in% c(0, 1))) {
@@ -1094,7 +1094,13 @@ write.csv(
 p_decision_curve <- plot(dca_results, smooth = TRUE) +
   labs(x = "Threshold probability", y = "Net benefit") +
   theme_classic() +
-  scale_color_manual(values = c("#F8766D", "#00BA38", primary_color)) 
+  scale_color_manual(values = c("#F8766D", "#00BA38", primary_color)) +
+  theme(
+    legend.position = c(0.96, 0.96),
+    legend.justification = c(1, 1),
+    legend.title = element_blank(),
+    legend.background = element_rect(fill = alpha("white", 0.85), color = NA)
+  )
 
 ggsave(
   file.path(figures_dir, "decision_curve.png"),
@@ -1294,7 +1300,9 @@ panel_b <- p_decision_curve +
     plot.title = element_text(size = 10.5, face = "bold", hjust = 0),
     axis.title = element_text(size = 9),
     axis.text = element_text(size = 8),
-    legend.position = c(0.70, 0.72),
+    legend.position = c(0.97, 0.97),
+    legend.justification = c(1, 1),
+    legend.title = element_blank(),
     legend.text = element_text(size = 7.5),
     legend.background = element_rect(fill = alpha("white", 0.85), color = NA),
     panel.border = element_rect(color = "black", fill = NA, linewidth = 0.45),
@@ -1744,8 +1752,11 @@ synthetic_dca_plot <- ggplot(
     plot.title = element_text(size = 11, face = "bold", hjust = 0),
     axis.title = element_text(size = 9.5),
     axis.text = element_text(size = 8.5),
-    legend.text = element_text(size = 8.5),
-    legend.position = "right"
+    legend.position = c(0.97, 0.97),
+    legend.justification = c(1, 1),
+    legend.title = element_blank(),
+    legend.text = element_text(size = 7.5),
+    legend.background = element_rect(fill = alpha("white", 0.85), color = NA)
   )
 
 # E. Performance Metrics Summary
@@ -2170,9 +2181,11 @@ performance_results_extended <- dplyr::tribble(
   "Clinical utility", "Standardized net benefit (threshold = 10%)", fmt_val(snb_10), fmt_ci_val(boot_ci_all["2.5%", "snb10"], boot_ci_all["97.5%", "snb10"]), "1.00", "Net benefit divided by prevalence; represents net sensitivity without false positives.",
   "Clinical utility", "Expected cost (threshold = 10%, cost 9:1)", fmt_val(ec_10), fmt_ci_val(boot_ci_all["2.5%", "ec10"], boot_ci_all["97.5%", "ec10"]), "0.00", "Weighted expected misclassification cost per patient under 9:1 FN/FP cost weights.",
   
-  # Classification (descriptive paired, single threshold t = 10%)
-  "Classification (descriptive pairs)", "Sensitivity & Specificity (threshold = 10%)", paste0(fmt_val(sens_10), " & ", fmt_val(spec_10)), paste0(fmt_ci_val(boot_ci_all["2.5%", "sens10"], boot_ci_all["97.5%", "sens10"]), " & ", fmt_ci_val(boot_ci_all["2.5%", "spec10"], boot_ci_all["97.5%", "spec10"])), "1.00 & 1.00", "Conditions on future outcome: proportion of events detected & non-events spared.",
-  "Classification (descriptive pairs)", "PPV & NPV (threshold = 10%)", paste0(fmt_val(ppv_10), " & ", fmt_val(npv_10)), paste0(fmt_ci_val(boot_ci_all["2.5%", "ppv10"], boot_ci_all["97.5%", "ppv10"]), " & ", fmt_ci_val(boot_ci_all["2.5%", "npv10"], boot_ci_all["97.5%", "npv10"])), "1.00 & 1.00", "Conditions on prediction: event risk among test-positives & non-event among test-negatives."
+  # Classification (descriptive pairs, single threshold t = 10%)
+  "Classification (descriptive pairs: Sensitivity & Specificity and PPV & NPV should be displayed together)", "Sensitivity (threshold = 10%)", fmt_val(sens_10), fmt_ci_val(boot_ci_all["2.5%", "sens10"], boot_ci_all["97.5%", "sens10"]), "1.00", "Proportion of events detected at the 10% risk threshold.",
+  "Classification (descriptive pairs: Sensitivity & Specificity and PPV & NPV should be displayed together)", "Specificity (threshold = 10%)", fmt_val(spec_10), fmt_ci_val(boot_ci_all["2.5%", "spec10"], boot_ci_all["97.5%", "spec10"]), "1.00", "Proportion of non-events spared at the 10% risk threshold.",
+  "Classification (descriptive pairs: Sensitivity & Specificity and PPV & NPV should be displayed together)", "PPV (threshold = 10%)", fmt_val(ppv_10), fmt_ci_val(boot_ci_all["2.5%", "ppv10"], boot_ci_all["97.5%", "ppv10"]), "1.00", "Event risk among test-positives at the 10% risk threshold.",
+  "Classification (descriptive pairs: Sensitivity & Specificity and PPV & NPV should be displayed together)", "NPV (threshold = 10%)", fmt_val(npv_10), fmt_ci_val(boot_ci_all["2.5%", "npv10"], boot_ci_all["97.5%", "npv10"]), "1.00", "Non-event proportion among test-negatives at the 10% risk threshold."
 ) |> dplyr::select(-interpretation)
 
 write.csv(
@@ -2185,13 +2198,20 @@ tbl_extended_gt <- gt(performance_results_extended, groupname_col = "category") 
   sub_missing(missing_text = "-") |>
   opt_row_striping() |>
   tab_options(
-    table.font.size = px(12),
+    table.width = pct(100),
+    table.font.size = px(11),
     table.border.top.width = px(2),
     table.border.top.color = "#1f4e5f",
     table.border.bottom.width = px(2),
     table.border.bottom.color = "#1f4e5f",
     row_group.font.weight = "bold",
     row_group.background.color = "#f4f7f8"
+  ) |>
+  cols_width(
+    measure ~ pct(50),
+    estimate ~ pct(14),
+    ci_95 ~ pct(22),
+    target_value ~ pct(14)
   ) |>
   cols_label(
     measure = "Performance Measure",
@@ -2214,7 +2234,7 @@ tbl_extended_gt <- gt(performance_results_extended, groupname_col = "category") 
   ) |>
   tab_source_note(
     source_note = gt::md(
-      "**Highlighted in blue (Essential):** Core validation measures recommended for primary reporting in clinical prediction model evaluations (Van Calster et al., 2025). Note: 95% confidence intervals are calculated using analytical methods (DeLong for AUROC, Poisson log for O/E ratio, Wald for calibration intercept and slope) and percentile bootstrap (200 resamples) for moderate calibration, overall performance, clinical utility, and descriptive classification measures."
+      "**Highlighted in blue (Essential):** Core validation measures recommended for primary reporting in clinical prediction model evaluations (Van Calster et al., 2025). Note: 95% confidence intervals are calculated using analytical methods (DeLong for AUROC, Poisson log for O/E ratio, Wald for calibration intercept and slope) and percentile bootstrap (200 resamples) for moderate calibration, overall performance, clinical utility, and descriptive classification measures. Classification measures (**Sensitivity & Specificity** and **PPV & NPV**) should always be displayed together as pairs."
     )
   )
 gt::gtsave(tbl_extended_gt, file.path(tables_dir, "performance_results_extended.html"))
