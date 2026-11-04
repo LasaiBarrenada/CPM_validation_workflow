@@ -1,7 +1,7 @@
 # Reproducible Workflow for Validating a Binary Clinical Prediction Model
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](./LICENSE)
-[![R](https://img.shields.io/badge/R-%E2%89%A5%204.3-276DC3.svg?logo=r&logoColor=white)](https://www.r-project.org/)
+[![R](https://img.shields.io/badge/R-%E2%89%A5%204.5-276DC3.svg?logo=r&logoColor=white)](https://www.r-project.org/)
 [![Launch Shiny app](https://img.shields.io/badge/Shiny-Launch%20app-2A6EBB.svg?labelColor=1F2937)](https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud)
 [![Notebook](https://img.shields.io/badge/Quarto-Notebook-F0AB00.svg?logo=quarto&logoColor=white&labelColor=1F2937)](./notebook_validation.qmd)
 [![GitLab Repository](https://img.shields.io/badge/GitLab-Repository-FC6D26.svg?logo=gitlab&logoColor=white&labelColor=1F2937)](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow)
@@ -102,7 +102,7 @@ outcome,predicted_prob,age,sex
 2. **Predicted Probability** (continuous risk between `0` and `1`; exact `0`/`1` are moved to [0.0001, 0.9999], values outside [0, 1] or outcomes not coded 0/1 stop the analysis in the manuscript, notebook and app):
    - Accepted column names: `predicted_prob`, `p`, `risk`, `prediction`, `predicted_risk`, `probability`, or `predicted_probability`.
 3. **Optional Predictors** (e.g. `age`, `sex`):
-   - When additional clinical predictors are included in the CSV, the notebook automatically tabulates baseline patient characteristics by outcome status (TRIPOD+AI Item 20b).
+   - When additional clinical predictors are included in the CSV, the notebook automatically tabulates baseline patient characteristics and missing-value proportions (TRIPOD+AI Item 20b).
 
 ### Notebook Configuration (YAML Parameters)
 
@@ -110,7 +110,7 @@ All analytical decisions are configured in the Quarto `params:` block at the top
 
 | Parameter | Default | Description |
 | :--- | :--- | :--- |
-| `data_path` | `"process_data/intermediate_validation_results.csv"` | Path to your validation CSV dataset |
+| `data_path` | `"process_data/validation_sample_2000.csv"` | Path to your validation dataset (`.csv`, `.tsv`/`.txt`, or `.rds`) |
 | `use_file_chooser` | `false` | Set to `true` to select the file via a pop-up dialog (local use only; works with RStudio's Render button on Windows, otherwise needs `tcltk`) |
 | `digits` | `2` | Number of decimal places formatted in summary tables |
 | `font_size` | `11` | Base font size (in pt) for all generated figures in R and Python |
@@ -120,6 +120,8 @@ All analytical decisions are configured in the Quarto `params:` block at the top
 | `generate_synthetic_data`| `false` | When `true`, generates an illustrative synthetic companion copy using `synthpop` (not a privacy guarantee; the manuscript sets it to `true`) |
 | `synthetic_replicates` | `10` | Number of synthetic candidate cohorts generated to match observed metrics (same as the manuscript) |
 | `synthetic_seed` | `20261016` | Random seed for synthetic data generation |
+| `sample_size_prevalence` | `null` | Optional anticipated outcome prevalence (`0 < p < 1`) for `pmvalsampsize`; defaults to observed prevalence when `null` |
+| `sample_size_cstatistic` | `null` | Optional anticipated c-statistic (`0.5 < c < 1`) for `pmvalsampsize`; defaults to observed AUROC when `null` |
 | `run_python` | `true` | Set to `false` to skip Python code execution if Python is not configured |
 
 ### Synchronized R and Python Tabs
@@ -304,18 +306,19 @@ The repository separates generated outputs by workflow so custom validation runs
 - **Statistical Tables** (`tables/` within each bundle):
   - `cohort_summary.csv` & `.html`: Sample size, event counts, observed incidence, and sample size adequacy benchmarks via `pmvalsampsize` (Riley et al., 2021).
   - `sample_size_criteria_breakdown.csv`: Criterion-by-criterion required sample sizes and event counts across O/E ratio, calibration slope, and c-statistic.
+  - `predictor_summary.csv` & `.html`: Baseline clinical predictor distributions and missing-value proportions (generated when predictor columns are present).
   - `discrimination_results.csv`: AUROC / c-statistic with 95% confidence intervals.
   - `calibration_results.csv`: CITL (offset model), calibration slope, and O/E ratio with Poisson log CIs.
   - `performance_results.csv` & `.html`: Primary validation measures across discrimination, calibration, and net benefit.
   - `validation_summary_table.csv`: Compact 2-metric summary table (AUROC + Net Benefit @ 10%) embedded in Figure 1.
-  - `performance_results_extended.csv` & `.html`: Extended 21-measure performance table adhering to Van Calster et al. (2025) spanning discrimination, calibration (ICI, Emax, E90, ECI, ECE), overall performance (Brier score, scaled Brier / IPA, log loss, pseudo $R^2$), clinical utility, and paired descriptive classification metrics with analytical and bootstrap 95% CIs.
+  - `performance_results_extended.csv` & `.html`: Extended 23-measure performance table adhering to Van Calster et al. (2025) spanning discrimination, calibration (ICI, Emax, E90, ECI, ECE), overall performance (Brier score, scaled Brier / IPA, log loss, pseudo $R^2$), clinical utility, and descriptive classification metrics (Sensitivity, Specificity, PPV, and NPV displayed together as pairs) with analytical and bootstrap 95% CIs.
   - `decision_curve_results.csv`: Net Benefit across evaluated threshold probabilities.
   - `synthetic_performance_comparison.csv` & `.html`: Metric fidelity comparison between observed and synthetic cohorts (R workflow).
 - **Publication Figures** (`figures/` within each bundle):
   - `validation_panel.png` & `.pdf`: Primary composite validation figure (Figure 1).
   - `synthetic_panel.png`: Unified 5-element synthetic comparison figure (Figure 2, manuscript & R workflow).
   - `risk_distribution.png` & `risk_distribution_violin.png`: Risk distribution histograms and violin plots.
-  - `calibration.png` & `calibration2.png`: Flexible restricted cubic spline calibration curves.
+  - `calibration.png` & `calibration2.png`: Flexible calibration curves (`calibration.png` with LOESS smoothing and `calibration2.png` with restricted cubic splines).
   - `decision_curve.png`: Decision curve analysis plot.
 
 ---
@@ -328,10 +331,12 @@ The repository includes a GitLab CI pipeline ([`.gitlab-ci.yml`](./.gitlab-ci.ym
   - Restores dependencies from `renv.lock`.
   - Sets up TinyTeX and verifies CTAN package mirrors.
   - Executes `Rscript run_all.R --fast` as a smoke test to verify end-to-end rendering of HTML, PDF, and the `manuscript/manuscript_reproducible/` bundle within CI runner memory limits.
+- **Job `parity-test`**:
+  - Renders `notebook_validation.qmd` on the 2,000-row sample (`process_data/validation_sample_2000.csv`) with both R and Python enabled and runs `Rscript tests/parity_check.R` to verify 1-to-1 file parity and numerical agreement within `1e-6`.
 - **Job `render-notebook`**:
   - Restores Python dependencies via `requirements.txt`.
-  - Renders `notebook_validation.qmd` with `-P run_python:true`.
-  - Validates that R (`validation_reproducible/`) and Python (`validation_reproducible_python/`) output folders generate identical numerical metrics.
+  - Renders `notebook_validation.qmd` on the default example dataset (`process_data/validation_sample_2000.csv`) with `-P use_file_chooser:false -P run_python:true`.
+  - Verifies that R (`validation_reproducible/`) and Python (`validation_reproducible_python/`) output folders are populated cleanly.
 
 ---
 

@@ -10,7 +10,7 @@
 <meta name="author" content="Ewout W. Steyerberg">
 <meta name="author" content="Ben Van Calster">
 <meta name="author" content="Laure Wynants">
-<meta name="dcterms.date" content="2026-11-03">
+<meta name="dcterms.date" content="2026-11-04">
 <meta name="keywords" content="clinical prediction models, external validation, calibration, decision curve analysis, reproducibility">
 
 <title>Reproducible workflow for validating a clinical prediction model</title>
@@ -2458,7 +2458,7 @@ window.Quarto = {
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">November 3, 2026</p>
+      <p class="date">November 4, 2026</p>
     </div>
   </div>
   
@@ -2578,7 +2578,7 @@ Table 1: Summary of TRIPOD+AI external validation requirements automated by the
 <h3 data-number="1.2" class="anchored" data-anchor-id="accessibility-and-reproducibility"><span class="header-section-number">1.2</span> Accessibility and reproducibility</h3>
 <p>The workflow is intentionally designed to minimize technical barriers. While full programmatic control is available via Quarto (including R and Python), users are not required to be advanced programmers. The workflow is distributed through three complementary access pathways:</p>
 <ol type="1">
-<li><em>Interactive Web Application (ShinyApp):</em> An interactive CPM Validation Suite allowing clinicians to drag-and-drop their validation dataset (CSV or RDS format), inspect all figures interactively, and download 300 DPI publication plots and summary tables without writing code. The app can be accessed at <a href="https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud" class="uri">https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud</a>. We do not collect any user data, and the app is hosted on a secure server but we recommend only uploading minimally necessary data (e.g., outcome and predicted probabilities).</li>
+<li><em>Interactive Web Application (ShinyApp):</em> An interactive CPM Validation Suite allowing clinicians to drag-and-drop their validation dataset (CSV, TSV, or RDS format), inspect all figures interactively, and download 300 DPI publication plots and summary tables without writing code. The app can be accessed at <a href="https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud" class="uri">https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud</a>. We do not collect any user data, and the app is hosted on a secure server but we recommend only uploading minimally necessary data (e.g., outcome and predicted probabilities).</li>
 <li><em>Quarto Notebook:</em> A clean, downloadable notebook (<a href="https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/notebook_validation.qmd"><code>notebook_validation.qmd</code></a>) that can be executed interactively with plain-language parameter options. We recommend users to download the whole repository to ensure all dependencies are available and to avoid potential issues with missing files or version mismatches.</li>
 <li><em>Version-Controlled Repository:</em> A public repository containing all source code of the manuscript, notebook and app. Users can fork or clone the repository to run the workflow locally, modify it, or extend it for their own research purposes. The repository includes a <code>renv.lock</code> file to ensure consistent package versions across systems. We welcome community contributions, bug reports, and feature requests via the repository’s issue tracker.</li>
 </ol>
@@ -2647,20 +2647,20 @@ Table 2: Distribution of clinical predictors in the GUSTO-I external validation
 </figcaption>
 <div aria-describedby="tbl-predictors-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
-<div id="cvkejdplra" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#cvkejdplra table {
+<div id="riecyklyst" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#riecyklyst table {
 font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 -webkit-font-smoothing: antialiased;
 -moz-osx-font-smoothing: grayscale;
 }
-#cvkejdplra thead, #cvkejdplra tbody, #cvkejdplra tfoot, #cvkejdplra tr, #cvkejdplra td, #cvkejdplra th {
+#riecyklyst thead, #riecyklyst tbody, #riecyklyst tfoot, #riecyklyst tr, #riecyklyst td, #riecyklyst th {
 border-style: none;
 }
-#cvkejdplra p {
+#riecyklyst p {
 margin: 0;
 padding: 0;
 }
-#cvkejdplra .gt_table {
+#riecyklyst .gt_table {
 display: table;
 border-collapse: collapse;
 line-height: normal;
@@ -2685,11 +2685,11 @@ border-left-style: none;
 border-left-width: 2px;
 border-left-color: #D3D3D3;
 }
-#cvkejdplra .gt_caption {
+#riecyklyst .gt_caption {
 padding-top: 4px;
 padding-bottom: 4px;
 }
-#cvkejdplra .gt_title {
+#riecyklyst .gt_title {
 color: #333333;
 font-size: 125%;
 font-weight: initial;
@@ -2700,7 +2700,7 @@ padding-right: 5px;
 border-bottom-color: #FFFFFF;
 border-bottom-width: 0;
 }
-#cvkejdplra .gt_subtitle {
+#riecyklyst .gt_subtitle {
 color: #333333;
 font-size: 85%;
 font-weight: initial;
@@ -2711,7 +2711,7 @@ padding-right: 5px;
 border-top-color: #FFFFFF;
 border-top-width: 0;
 }
-#cvkejdplra .gt_heading {
+#riecyklyst .gt_heading {
 background-color: #FFFFFF;
 text-align: center;
 border-bottom-color: #FFFFFF;
@@ -2722,12 +2722,12 @@ border-right-style: none;
 border-right-width: 1px;
 border-right-color: #D3D3D3;
 }
-#cvkejdplra .gt_bottom_border {
+#riecyklyst .gt_bottom_border {
 border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#cvkejdplra .gt_col_headings {
+#riecyklyst .gt_col_headings {
 border-top-style: solid;
 border-top-width: 2px;
 border-top-color: #D3D3D3;
@@ -2741,7 +2741,7 @@ border-right-style: none;
 border-right-width: 1px;
 border-right-color: #D3D3D3;
 }
-#cvkejdplra .gt_col_heading {
+#riecyklyst .gt_col_heading {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -2760,7 +2760,7 @@ padding-left: 5px;
 padding-right: 5px;
 overflow-x: hidden;
 }
-#cvkejdplra .gt_column_spanner_outer {
+#riecyklyst .gt_column_spanner_outer {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -2771,13 +2771,13 @@ padding-bottom: 0;
 padding-left: 4px;
 padding-right: 4px;
 }
-#cvkejdplra .gt_column_spanner_outer:first-child {
+#riecyklyst .gt_column_spanner_outer:first-child {
 padding-left: 0;
 }
-#cvkejdplra .gt_column_spanner_outer:last-child {
+#riecyklyst .gt_column_spanner_outer:last-child {
 padding-right: 0;
 }
-#cvkejdplra .gt_column_spanner {
+#riecyklyst .gt_column_spanner {
 border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
@@ -2788,10 +2788,10 @@ overflow-x: hidden;
 display: inline-block;
 width: 100%;
 }
-#cvkejdplra .gt_spanner_row {
+#riecyklyst .gt_spanner_row {
 border-bottom-style: hidden;
 }
-#cvkejdplra .gt_group_heading {
+#riecyklyst .gt_group_heading {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -2816,7 +2816,7 @@ border-right-color: #D3D3D3;
 vertical-align: middle;
 text-align: left;
 }
-#cvkejdplra .gt_empty_group_heading {
+#riecyklyst .gt_empty_group_heading {
 padding: 0.5px;
 color: #333333;
 background-color: #FFFFFF;
@@ -2830,13 +2830,13 @@ border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 vertical-align: middle;
 }
-#cvkejdplra .gt_from_md > :first-child {
+#riecyklyst .gt_from_md > :first-child {
 margin-top: 0;
 }
-#cvkejdplra .gt_from_md > :last-child {
+#riecyklyst .gt_from_md > :last-child {
 margin-bottom: 0;
 }
-#cvkejdplra .gt_row {
+#riecyklyst .gt_row {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -2854,7 +2854,7 @@ border-right-color: #D3D3D3;
 vertical-align: middle;
 overflow-x: hidden;
 }
-#cvkejdplra .gt_stub {
+#riecyklyst .gt_stub {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -2866,7 +2866,7 @@ border-right-color: #D3D3D3;
 padding-left: 5px;
 padding-right: 5px;
 }
-#cvkejdplra .gt_stub_row_group {
+#riecyklyst .gt_stub_row_group {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -2879,13 +2879,13 @@ padding-left: 5px;
 padding-right: 5px;
 vertical-align: top;
 }
-#cvkejdplra .gt_row_group_first td {
+#riecyklyst .gt_row_group_first td {
 border-top-width: 2px;
 }
-#cvkejdplra .gt_row_group_first th {
+#riecyklyst .gt_row_group_first th {
 border-top-width: 2px;
 }
-#cvkejdplra .gt_summary_row {
+#riecyklyst .gt_summary_row {
 color: #333333;
 background-color: #FFFFFF;
 text-transform: inherit;
@@ -2894,14 +2894,14 @@ padding-bottom: 8px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#cvkejdplra .gt_first_summary_row {
+#riecyklyst .gt_first_summary_row {
 border-top-style: solid;
 border-top-color: #D3D3D3;
 }
-#cvkejdplra .gt_first_summary_row.thick {
+#riecyklyst .gt_first_summary_row.thick {
 border-top-width: 2px;
 }
-#cvkejdplra .gt_last_summary_row {
+#riecyklyst .gt_last_summary_row {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -2910,7 +2910,7 @@ border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#cvkejdplra .gt_grand_summary_row {
+#riecyklyst .gt_grand_summary_row {
 color: #333333;
 background-color: #FFFFFF;
 text-transform: inherit;
@@ -2919,7 +2919,7 @@ padding-bottom: 8px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#cvkejdplra .gt_first_grand_summary_row {
+#riecyklyst .gt_first_grand_summary_row {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -2928,7 +2928,7 @@ border-top-style: double;
 border-top-width: 6px;
 border-top-color: #D3D3D3;
 }
-#cvkejdplra .gt_last_grand_summary_row_top {
+#riecyklyst .gt_last_grand_summary_row_top {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -2937,10 +2937,10 @@ border-bottom-style: double;
 border-bottom-width: 6px;
 border-bottom-color: #D3D3D3;
 }
-#cvkejdplra .gt_striped {
+#riecyklyst .gt_striped {
 background-color: rgba(128, 128, 128, 0.05);
 }
-#cvkejdplra .gt_table_body {
+#riecyklyst .gt_table_body {
 border-top-style: solid;
 border-top-width: 2px;
 border-top-color: #D3D3D3;
@@ -2948,7 +2948,7 @@ border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#cvkejdplra .gt_footnotes {
+#riecyklyst .gt_footnotes {
 color: #333333;
 background-color: #FFFFFF;
 border-bottom-style: none;
@@ -2961,7 +2961,7 @@ border-right-style: none;
 border-right-width: 2px;
 border-right-color: #D3D3D3;
 }
-#cvkejdplra .gt_footnote {
+#riecyklyst .gt_footnote {
 margin: 0px;
 font-size: 90%;
 padding-top: 4px;
@@ -2969,7 +2969,7 @@ padding-bottom: 4px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#cvkejdplra .gt_sourcenotes {
+#riecyklyst .gt_sourcenotes {
 color: #333333;
 background-color: #FFFFFF;
 border-bottom-style: none;
@@ -2982,64 +2982,64 @@ border-right-style: none;
 border-right-width: 2px;
 border-right-color: #D3D3D3;
 }
-#cvkejdplra .gt_sourcenote {
+#riecyklyst .gt_sourcenote {
 font-size: 90%;
 padding-top: 4px;
 padding-bottom: 4px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#cvkejdplra .gt_left {
+#riecyklyst .gt_left {
 text-align: left;
 }
-#cvkejdplra .gt_center {
+#riecyklyst .gt_center {
 text-align: center;
 }
-#cvkejdplra .gt_right {
+#riecyklyst .gt_right {
 text-align: right;
 font-variant-numeric: tabular-nums;
 }
-#cvkejdplra .gt_font_normal {
+#riecyklyst .gt_font_normal {
 font-weight: normal;
 }
-#cvkejdplra .gt_font_bold {
+#riecyklyst .gt_font_bold {
 font-weight: bold;
 }
-#cvkejdplra .gt_font_italic {
+#riecyklyst .gt_font_italic {
 font-style: italic;
 }
-#cvkejdplra .gt_super {
+#riecyklyst .gt_super {
 font-size: 65%;
 }
-#cvkejdplra .gt_footnote_marks {
+#riecyklyst .gt_footnote_marks {
 font-size: 75%;
 vertical-align: 0.4em;
 position: initial;
 }
-#cvkejdplra .gt_asterisk {
+#riecyklyst .gt_asterisk {
 font-size: 100%;
 vertical-align: 0;
 }
-#cvkejdplra .gt_indent_1 {
+#riecyklyst .gt_indent_1 {
 text-indent: 5px;
 }
-#cvkejdplra .gt_indent_2 {
+#riecyklyst .gt_indent_2 {
 text-indent: 10px;
 }
-#cvkejdplra .gt_indent_3 {
+#riecyklyst .gt_indent_3 {
 text-indent: 15px;
 }
-#cvkejdplra .gt_indent_4 {
+#riecyklyst .gt_indent_4 {
 text-indent: 20px;
 }
-#cvkejdplra .gt_indent_5 {
+#riecyklyst .gt_indent_5 {
 text-indent: 25px;
 }
-#cvkejdplra .katex-display {
+#riecyklyst .katex-display {
 display: inline-flex !important;
 margin-bottom: 0.75em !important;
 }
-#cvkejdplra div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#riecyklyst div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
 height: 0px !important;
 }
 </style>
@@ -3189,7 +3189,7 @@ Tip
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>All tables and figures used in this manucsript are automatically generated by the workflow. When using the , folders named <code>figures</code> and <code>tables</code> are created in the working directory to store the results. The app allows to download everything as a zip file. In addition, if specified in the parameters or selected in the app, the workflow saves the true predicted risks with the number of decimals selected and the generated privacy preserving synthetic data in the <code>data</code> folder.</p>
+<p>All tables and figures used in this manuscript are automatically generated by the workflow. When rendering this document or the Quarto notebook, subfolders named <code>data</code>, <code>figures</code>, and <code>tables</code> are created inside the reproducibility bundle (<code>manuscript_reproducible/</code> or <code>validation_reproducible/</code>) to store the results, and the Shiny web application allows downloading the entire bundle as a <code>.zip</code> archive. In addition, the workflow saves the observed outcomes and estimated risks (rounded to 4 decimal places) in <code>data/validation_predictions_used.csv</code> and, when enabled, the illustrative synthetic dataset (not a privacy guarantee) in <code>data/synthetic_validation_data.csv</code>.</p>
 </div>
 </div>
 <section id="distribution-of-estimated-risks" class="level3" data-number="5.1">
@@ -3316,7 +3316,7 @@ Figure 2: Comprehensive performance comparison between observed and synthetic d
 </ul>
 <p>Recognizing that clinical investigators and healthcare researchers possess varied technical backgrounds, access to the validation tools is organized into three flexible tiers:</p>
 <ol type="1">
-<li><strong>Interactive Web Application (Zero-Code):</strong> For non-technical users seeking immediate, code-free external validation, the <a href="https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud">CPM Validation Suite</a> provides an interactive browser interface to upload CSV or RDS datasets, verify column mappings, customize decision thresholds, and export publication-ready 300 DPI figures and tables without software installation. The <a href="https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/app.R">application source code</a> is available on GitLab.</li>
+<li><strong>Interactive Web Application (Zero-Code):</strong> For non-technical users seeking immediate, code-free external validation, the <a href="https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud">CPM Validation Suite</a> provides an interactive browser interface to upload CSV, TSV, or RDS datasets, verify column mappings, customize decision thresholds, and export publication-ready 300 DPI figures and tables without software installation. The <a href="https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/app.R">application source code</a> is available on GitLab.</li>
 <li><strong>Direct Notebook Download:</strong> Investigators working in RStudio can download the executable Quarto document (<code>notebook_validation.qmd</code>) directly from this article with a single click, or access the <a href="https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/notebook_validation.qmd">notebook source on GitLab</a>, configure their local file path in the YAML header, and render the entire validation workflow locally.</li>
 <li><strong>Open-source Gitlab Repository:</strong> For computational researchers, biostatisticians, and pipeline integration, the complete version-controlled <a href="https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow">GitLab repository</a> is hosted publicly for cloning, adaptation, and collaborative development.</li>
 </ol>
@@ -3327,6 +3327,7 @@ Figure 2: Comprehensive performance comparison between observed and synthetic d
 │   └── validation_predictions_used.csv
 ├── figures
 │   ├── calibration.png
+│   ├── calibration2.png
 │   ├── decision_curve.png
 │   ├── risk_distribution.png
 │   ├── risk_distribution_violin.png
@@ -3347,6 +3348,8 @@ Figure 2: Comprehensive performance comparison between observed and synthetic d
     ├── performance_results.html
     ├── performance_results_extended.csv
     ├── performance_results_extended.html
+    ├── predictor_summary.csv
+    ├── predictor_summary.html
     ├── sample_size_criteria_breakdown.csv
     ├── synthetic_performance_comparison.csv
     ├── synthetic_performance_comparison.html
@@ -3496,11 +3499,11 @@ line-height: normal;
 margin-left: auto;
 margin-right: auto;
 color: #333333;
-font-size: 12px;
+font-size: 11px;
 font-weight: normal;
 font-style: normal;
 background-color: #FFFFFF;
-width: auto;
+width: 100%;
 border-top-style: solid;
 border-top-width: 2px;
 border-top-color: #1F4E5F;
@@ -3874,6 +3877,12 @@ height: 0px !important;
 </style>
 
 <table class="gt_table cell caption-top table table-sm table-striped small" data-quarto-bootstrap="false">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 14%">
+<col style="width: 22%">
+<col style="width: 14%">
+</colgroup>
 <thead>
 <tr class="gt_col_headings header">
 <th id="measure" class="gt_col_heading gt_columns_bottom_border gt_left" data-quarto-table-cell-role="th" scope="col">Performance Measure</th>
@@ -4010,23 +4019,35 @@ height: 0px !important;
 <td class="gt_row gt_left" headers="Clinical utility  target_value">0.00</td>
 </tr>
 <tr class="gt_group_heading_row even">
-<th colspan="4" id="Classification (descriptive pairs)" class="gt_group_heading" data-quarto-table-cell-role="th" scope="colgroup">Classification (descriptive pairs)</th>
+<th colspan="4" id="Classification (descriptive pairs: Sensitivity &amp;amp; Specificity and PPV &amp;amp; NPV should be displayed together)" class="gt_group_heading" data-quarto-table-cell-role="th" scope="colgroup">Classification (descriptive pairs: Sensitivity &amp; Specificity and PPV &amp; NPV should be displayed together)</th>
 </tr>
 <tr class="gt_row_group_first odd">
-<td class="gt_row gt_left gt_striped" headers="Classification (descriptive pairs)  measure">Sensitivity &amp; Specificity (threshold = 10%)</td>
-<td class="gt_row gt_right gt_striped" headers="Classification (descriptive pairs)  estimate">0.57 &amp; 0.86</td>
-<td class="gt_row gt_left gt_striped" headers="Classification (descriptive pairs)  ci_95">[0.55, 0.58] &amp; [0.85, 0.86]</td>
-<td class="gt_row gt_left gt_striped" headers="Classification (descriptive pairs)  target_value">1.00 &amp; 1.00</td>
+<td class="gt_row gt_left gt_striped" headers="Classification (descriptive pairs: Sensitivity &amp; Specificity and PPV &amp; NPV should be displayed together)  measure">Sensitivity (threshold = 10%)</td>
+<td class="gt_row gt_right gt_striped" headers="Classification (descriptive pairs: Sensitivity &amp; Specificity and PPV &amp; NPV should be displayed together)  estimate">0.57</td>
+<td class="gt_row gt_left gt_striped" headers="Classification (descriptive pairs: Sensitivity &amp; Specificity and PPV &amp; NPV should be displayed together)  ci_95">[0.55, 0.58]</td>
+<td class="gt_row gt_left gt_striped" headers="Classification (descriptive pairs: Sensitivity &amp; Specificity and PPV &amp; NPV should be displayed together)  target_value">1.00</td>
 </tr>
 <tr class="even">
-<td class="gt_row gt_left" headers="Classification (descriptive pairs)  measure">PPV &amp; NPV (threshold = 10%)</td>
-<td class="gt_row gt_right" headers="Classification (descriptive pairs)  estimate">0.23 &amp; 0.96</td>
-<td class="gt_row gt_left" headers="Classification (descriptive pairs)  ci_95">[0.22, 0.24] &amp; [0.96, 0.97]</td>
-<td class="gt_row gt_left" headers="Classification (descriptive pairs)  target_value">1.00 &amp; 1.00</td>
+<td class="gt_row gt_left" headers="Classification (descriptive pairs: Sensitivity &amp; Specificity and PPV &amp; NPV should be displayed together)  measure">Specificity (threshold = 10%)</td>
+<td class="gt_row gt_right" headers="Classification (descriptive pairs: Sensitivity &amp; Specificity and PPV &amp; NPV should be displayed together)  estimate">0.86</td>
+<td class="gt_row gt_left" headers="Classification (descriptive pairs: Sensitivity &amp; Specificity and PPV &amp; NPV should be displayed together)  ci_95">[0.85, 0.86]</td>
+<td class="gt_row gt_left" headers="Classification (descriptive pairs: Sensitivity &amp; Specificity and PPV &amp; NPV should be displayed together)  target_value">1.00</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left gt_striped" headers="Classification (descriptive pairs: Sensitivity &amp; Specificity and PPV &amp; NPV should be displayed together)  measure">PPV (threshold = 10%)</td>
+<td class="gt_row gt_right gt_striped" headers="Classification (descriptive pairs: Sensitivity &amp; Specificity and PPV &amp; NPV should be displayed together)  estimate">0.23</td>
+<td class="gt_row gt_left gt_striped" headers="Classification (descriptive pairs: Sensitivity &amp; Specificity and PPV &amp; NPV should be displayed together)  ci_95">[0.22, 0.24]</td>
+<td class="gt_row gt_left gt_striped" headers="Classification (descriptive pairs: Sensitivity &amp; Specificity and PPV &amp; NPV should be displayed together)  target_value">1.00</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="Classification (descriptive pairs: Sensitivity &amp; Specificity and PPV &amp; NPV should be displayed together)  measure">NPV (threshold = 10%)</td>
+<td class="gt_row gt_right" headers="Classification (descriptive pairs: Sensitivity &amp; Specificity and PPV &amp; NPV should be displayed together)  estimate">0.96</td>
+<td class="gt_row gt_left" headers="Classification (descriptive pairs: Sensitivity &amp; Specificity and PPV &amp; NPV should be displayed together)  ci_95">[0.96, 0.97]</td>
+<td class="gt_row gt_left" headers="Classification (descriptive pairs: Sensitivity &amp; Specificity and PPV &amp; NPV should be displayed together)  target_value">1.00</td>
 </tr>
 </tbody><tfoot>
 <tr class="gt_sourcenotes odd">
-<td colspan="4" class="gt_sourcenote"><strong>Highlighted in blue (Essential):</strong> Core validation measures recommended for primary reporting in clinical prediction model evaluations (Van Calster et al., 2025). Note: 95% confidence intervals are calculated using analytical methods (DeLong for AUROC, Poisson log for O/E ratio, Wald for calibration intercept and slope) and percentile bootstrap (200 resamples) for moderate calibration, overall performance, clinical utility, and descriptive classification measures.</td>
+<td colspan="4" class="gt_sourcenote"><strong>Highlighted in blue (Essential):</strong> Core validation measures recommended for primary reporting in clinical prediction model evaluations (Van Calster et al., 2025). Note: 95% confidence intervals are calculated using analytical methods (DeLong for AUROC, Poisson log for O/E ratio, Wald for calibration intercept and slope) and percentile bootstrap (200 resamples) for moderate calibration, overall performance, clinical utility, and descriptive classification measures. Classification measures (<strong>Sensitivity &amp; Specificity</strong> and <strong>PPV &amp; NPV</strong>) should always be displayed together as pairs.</td>
 </tr>
 </tfoot>
 

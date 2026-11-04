@@ -1,2 +1,2 @@
-"sample_size","events","non_events","observed_event_rate","required_sample_size","required_events","sample_size_status","sample_size_adequacy"
-38642,2716,35926,0.0703,5086,358,"Adequate: N = 38,642 >= 5,086 required (2,716 >= 358 events)","Adequate (pmvalsampsize criteria met)"
+"sample_size","events","non_events","observed_event_rate","required_sample_size","required_events","sample_size_adequacy"
+38642,2716,35926,0.0702862170695099,5086,358,"Adequate (pmvalsampsize criteria met)"

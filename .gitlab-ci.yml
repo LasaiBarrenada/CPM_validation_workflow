@@ -47,11 +47,11 @@ render-article:
     - |
       mkdir -p "$HOME/.local/bin"
       curl -fsSL "https://yihui.org/tinytex/install-bin-unix.sh" | sh
-      TLMGR="$(find "$HOME" /root /opt /usr/local \( -type f -o -type l \) -name tlmgr -path '*bin*' 2>/dev/null | head -n 1)"
+      TLMGR="$(find "$HOME/.TinyTeX" /root/.TinyTeX "$HOME" /root /opt /usr/local \( -type f -o -type l \) -name tlmgr -path '*bin*' 2>/dev/null | head -n 1)"
       echo "Using tlmgr: $TLMGR"
       test -n "$TLMGR"
       TEX_BIN="$(dirname "$TLMGR")"
-      export PATH="$TEX_BIN:$PATH"
+      export PATH="$TEX_BIN:$HOME/.local/bin:/usr/local/bin:$PATH"
       tlmgr option sys_bin /usr/local/bin || true
       tlmgr path add || true
       TEXLIVE_YEAR="$(tlmgr --version 2>/dev/null | sed -n 's/.*version \([0-9]\{4\}\).*/\1/p' | head -n 1)"
@@ -127,15 +127,8 @@ render-notebook:
     - .venv/bin/pip install --quiet -r requirements.txt
     - export RETICULATE_PYTHON="$CI_PROJECT_DIR/.venv/bin/python"
     - Rscript -e 'reticulate::py_config()'
-    - mkdir -p process_data
-    - |
-      Rscript -e '
-        set.seed(1)
-        n <- 500
-        p <- plogis(rnorm(n, -1, 1))
-        write.csv(data.frame(y = rbinom(n, 1, p), risk = p),
-                  "process_data/intermediate_validation_results.csv", row.names = FALSE)'
-    - quarto render notebook_validation.qmd --to html --cache-refresh -P run_python:true
+    - test -s process_data/validation_sample_2000.csv
+    - quarto render notebook_validation.qmd --to html --cache-refresh -P use_file_chooser:false -P run_python:true
     - test -s notebook_validation.html
     - test -s validation_reproducible/data/validation_predictions_used.csv
     - test -s validation_reproducible/tables/cohort_summary.csv

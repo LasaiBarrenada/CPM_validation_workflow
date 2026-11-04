@@ -43,6 +43,7 @@ params:
   use_file_chooser: false
   validation_sample_size: null
   digits: 2
+  font_size: 11
   threshold_min: 0.01
   threshold_max: 0.99
   threshold_step: 0.01
@@ -150,7 +151,7 @@ The workflow is intentionally designed to minimize technical barriers.
 While full programmatic control is available via Quarto (including R and Python), users are not required to be advanced programmers.
 The workflow is distributed through three complementary access pathways:
 
-1.  *Interactive Web Application (ShinyApp):* An interactive CPM Validation Suite allowing clinicians to drag-and-drop their validation dataset (CSV or RDS format), inspect all figures interactively, and download 300 DPI publication plots and summary tables without writing code. The app can be accessed at <https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud>. We do not collect any user data, and the app is hosted on a secure server but we recommend only uploading minimally necessary data (e.g., outcome and predicted probabilities).
+1.  *Interactive Web Application (ShinyApp):* An interactive CPM Validation Suite allowing clinicians to drag-and-drop their validation dataset (CSV, TSV, or RDS format), inspect all figures interactively, and download 300 DPI publication plots and summary tables without writing code. The app can be accessed at <https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud>. We do not collect any user data, and the app is hosted on a secure server but we recommend only uploading minimally necessary data (e.g., outcome and predicted probabilities).
 2.  *Quarto Notebook:* A clean, downloadable notebook ([`notebook_validation.qmd`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/notebook_validation.qmd)) that can be executed interactively with plain-language parameter options. We recommend users to download the whole repository to ensure all dependencies are available and to avoid potential issues with missing files or version mismatches.
 3.  *Version-Controlled Repository:* A public repository containing all source code of the manuscript, notebook and app. Users can fork or clone the repository to run the workflow locally, modify it, or extend it for their own research purposes. The repository includes a `renv.lock` file to ensure consistent package versions across systems. We welcome community contributions, bug reports, and feature requests via the repository's issue tracker.
 
@@ -453,7 +454,43 @@ if (!use_file_chooser && !file.exists(data_path) && file.exists(file.path("..", 
   data_path <- file.path("..", data_path)
 }
 
-raw_data <- read.csv(data_path, stringsAsFactors = FALSE, check.names = FALSE)
+read_validation_file <- function(path) {
+  if (!file.exists(path)) {
+    stop(
+      "Validation data file not found: '", path, "'.\n",
+      "Check `data_path` in the YAML header at the top of this file, ",
+      "or set `use_file_chooser: true` to select the file interactively."
+    )
+  }
+  ext <- tolower(tools::file_ext(path))
+  df <- switch(
+    ext,
+    csv = read.csv(path, stringsAsFactors = FALSE, check.names = FALSE),
+    tsv = ,
+    txt = read.delim(path, stringsAsFactors = FALSE, check.names = FALSE),
+    rds = {
+      obj <- readRDS(path)
+      if (!is.data.frame(obj)) {
+        stop("The .rds file must contain a data.frame (got ", class(obj)[1], ").")
+      }
+      as.data.frame(obj, stringsAsFactors = FALSE)
+    },
+    stop(
+      "Unsupported file extension '.", ext, "'. ",
+      "Please supply a .csv, .tsv/.txt or .rds file."
+    )
+  )
+  if (nrow(df) == 0 || ncol(df) < 2) {
+    stop(
+      "The file '", path, "' has ", nrow(df), " rows and ", ncol(df),
+      " columns. It must contain at least two columns (outcome and predicted probability) ",
+      "and at least one row. If this is a semicolon-separated CSV, re-save it as standard comma-separated CSV."
+    )
+  }
+  df
+}
+
+raw_data <- read_validation_file(data_path)
 normalised_names <- tolower(gsub("[^a-z0-9]", "", names(raw_data)))
 
 find_column <- function(candidates, label) {
@@ -604,10 +641,9 @@ cohort_summary <- data.frame(
   sample_size = as.integer(sample_size),
   events = as.integer(n_events),
   non_events = as.integer(n_non_events),
-  observed_event_rate = round(event_rate, 4),
+  observed_event_rate = event_rate,
   required_sample_size = as.integer(req_sample_size),
   required_events = as.integer(req_events),
-  sample_size_status = sample_size_status,
   sample_size_adequacy = if (sample_size_adequate) "Adequate (pmvalsampsize criteria met)" else "Caution (below pmvalsampsize target)"
 )
 write.csv(
@@ -681,6 +717,16 @@ tbl_pred <- raw_dataset |>
   add_overall(last = FALSE) |>
   bold_labels()
 
+write.csv(
+  gtsummary::as_tibble(tbl_pred, col_labels = TRUE),
+  file.path(tables_dir, "predictor_summary.csv"),
+  row.names = FALSE
+)
+gt::gtsave(
+  gtsummary::as_gt(tbl_pred),
+  file.path(tables_dir, "predictor_summary.html")
+)
+
 # In PDF, shrink the font so the wide summary columns fit within the margins
 if (knitr::is_latex_output()) {
   tbl_pred |>
@@ -709,7 +755,7 @@ However, the four key measures listed above provide a comprehensive assessment o
 
 :::{ .callout-tip}
 
-All tables and figures used in this manucsript are automatically generated by the workflow. When using the , folders named `figures` and `tables` are created in the working directory to store the results. The app allows to download everything as a zip file. In addition, if specified in the parameters or selected in the app, the workflow saves the true predicted risks with the number of decimals selected and the  generated privacy preserving synthetic data in the `data` folder. 
+All tables and figures used in this manuscript are automatically generated by the workflow. When rendering this document or the Quarto notebook, subfolders named `data`, `figures`, and `tables` are created inside the reproducibility bundle (`manuscript_reproducible/` or `validation_reproducible/`) to store the results, and the Shiny web application allows downloading the entire bundle as a `.zip` archive. In addition, the workflow saves the observed outcomes and estimated risks (rounded to 4 decimal places) in `data/validation_predictions_used.csv` and, when enabled, the illustrative synthetic dataset (not a privacy guarantee) in `data/synthetic_validation_data.csv`.
 
 :::
 
@@ -1018,8 +1064,74 @@ p_cal <- ggplot(curve_data, aes(x = x)) +
   )
 
 ggsave(
-  file.path(figures_dir, "calibration.png"),
+  file.path(figures_dir, "calibration2.png"),
   plot = p_cal,
+  width = 8,
+  height = 5,
+  dpi = 300
+)
+
+# Also save LOESS calibration curve as calibration.png (subsampled to 20,000 if N > 20,000) to match notebook_validation.qmd
+p_sub_loess <- if (length(validation_data$predicted_prob) > 20000) head(validation_data$predicted_prob, 20000) else validation_data$predicted_prob
+y_sub_loess <- if (length(validation_data$outcome) > 20000) head(validation_data$outcome, 20000) else validation_data$outcome
+cal_loess_obj <- CalibrationCurves::valProbggplot(
+  p = p_sub_loess,
+  y = y_sub_loess,
+  smooth = "loess",
+  riskdist = FALSE,
+  logistic.cal = FALSE,
+  dostats = FALSE,
+  xlab = "Estimated risk",
+  ylab = "Observed proportion"
+)
+raw_loess_df <- cal_loess_obj$CalibrationCurves[[1]]
+curve_loess_data <- data.frame(
+  x = raw_loess_df$x,
+  xbeta = if ("xbeta" %in% names(raw_loess_df)) raw_loess_df$xbeta else raw_loess_df$y,
+  lower = if ("lower" %in% names(raw_loess_df)) raw_loess_df$lower else raw_loess_df$ymin,
+  upper = if ("upper" %in% names(raw_loess_df)) raw_loess_df$upper else raw_loess_df$ymax
+)
+p_cal_loess <- ggplot(curve_loess_data, aes(x = x)) +
+  geom_ribbon(aes(ymin = pmax(0, lower), ymax = pmin(1, upper), fill = "95% CI"), alpha = 0.22) +
+  geom_line(data = ideal_data, aes(x = x, y = y, color = "Ideal"), linetype = "dashed", linewidth = 0.65) +
+  geom_line(aes(y = xbeta, color = "Flexible calibration (LOESS)"), linewidth = 0.75) +
+  scale_color_manual(
+    name = NULL,
+    values = c("Flexible calibration (LOESS)" = primary_color, "Ideal" = "grey40"),
+    breaks = c("Flexible calibration (LOESS)", "Ideal")
+  ) +
+  scale_fill_manual(name = NULL, values = c("95% CI" = primary_color)) +
+  guides(
+    color = guide_legend(order = 1, override.aes = list(linewidth = 0.65)),
+    fill = guide_legend(order = 2, override.aes = list(alpha = 0.3))
+  ) +
+  coord_cartesian(xlim = c(0, max_val), ylim = c(0, max_val), expand = FALSE) +
+  scale_x_continuous(
+    breaks = seq(0, 1, by = if (max_val <= 0.4) 0.1 else 0.2),
+    labels = scales::label_number(accuracy = 0.01)
+  ) +
+  scale_y_continuous(
+    breaks = seq(0, 1, by = if (max_val <= 0.4) 0.1 else 0.2),
+    labels = scales::label_number(accuracy = 0.01)
+  ) +
+  labs(x = "Estimated risk", y = "Observed proportion") +
+  theme_classic() +
+  theme(
+    axis.title = element_text(size = 9),
+    axis.text = element_text(size = 8),
+    panel.border = element_rect(color = "black", fill = NA, linewidth = 0.45),
+    axis.line = element_blank(),
+    legend.position = c(0.04, 0.96),
+    legend.justification = c(0, 1),
+    legend.text = element_text(size = 7.5),
+    legend.background = element_rect(fill = alpha("white", 0.85), color = NA),
+    legend.margin = margin(t = 2, r = 3, b = 2, l = 3),
+    legend.key.size = unit(0.35, "cm"),
+    legend.spacing.y = unit(0.04, "cm")
+  )
+ggsave(
+  file.path(figures_dir, "calibration.png"),
+  plot = p_cal_loess,
   width = 8,
   height = 5,
   dpi = 300
@@ -1902,7 +2014,7 @@ In accordance with the *Journal of Reproducible Statistics* reproducibility-pack
 
 Recognizing that clinical investigators and healthcare researchers possess varied technical backgrounds, access to the validation tools is organized into three flexible tiers:
 
-1.  **Interactive Web Application (Zero-Code):** For non-technical users seeking immediate, code-free external validation, the [CPM Validation Suite](https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud) provides an interactive browser interface to upload CSV or RDS datasets, verify column mappings, customize decision thresholds, and export publication-ready 300 DPI figures and tables without software installation. The [application source code](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/app.R) is available on GitLab.
+1.  **Interactive Web Application (Zero-Code):** For non-technical users seeking immediate, code-free external validation, the [CPM Validation Suite](https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud) provides an interactive browser interface to upload CSV, TSV, or RDS datasets, verify column mappings, customize decision thresholds, and export publication-ready 300 DPI figures and tables without software installation. The [application source code](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/app.R) is available on GitLab.
 2.  **Direct Notebook Download:** Investigators working in RStudio can download the executable Quarto document (`notebook_validation.qmd`) directly from this article with a single click, or access the [notebook source on GitLab](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/notebook_validation.qmd), configure their local file path in the YAML header, and render the entire validation workflow locally.
 3.  **Open-source Gitlab Repository:** For computational researchers, biostatisticians, and pipeline integration, the complete version-controlled [GitLab repository](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow) is hosted publicly for cloning, adaptation, and collaborative development.
 
@@ -1910,100 +2022,9 @@ The code creates a folder (`manuscript/manuscript_reproducible/`) that collects 
 Instructions for running the workflow, including environment restoration, are given in the downloadable notebook.
 
 ```{r}
-#| label: manuscript-folder-tree
-#| code-summary: "Show code that verifies and lists the manuscript_reproducible folder"
-#| output: asis
-#| cache: false
-bundle_dir <- "manuscript_reproducible"
-if (!file.exists(file.path(data_dir, "validation_predictions_used.csv"))) {
-  write.csv(
-    validation_data[, c("outcome", "predicted_prob")] |>
-      dplyr::mutate(predicted_prob = round(predicted_prob, 4)),
-    file.path(data_dir, "validation_predictions_used.csv"),
-    row.names = FALSE
-  )
-}
-
-figure_files <- c(
-  "risk_distribution.png", "risk_distribution_violin.png",
-  "calibration.png", "decision_curve.png", "validation_panel.png",
-  "synthetic_distribution.png", "synthetic_calibration.png",
-  "synthetic_dca.png"
-)
-table_files <- c(
-  "cohort_summary.csv", "cohort_summary.html", "sample_size_criteria_breakdown.csv",
-  "performance_results.csv", "performance_results.html",
-  "discrimination_results.csv",
-  "calibration_results.csv",
-  "decision_curve_results.csv",
-  "validation_summary_table.csv",
-  "synthetic_performance_comparison.csv",
-  "synthetic_performance_comparison.html"
-)
-required_files <- c(
-  file.path(data_dir, "validation_predictions_used.csv"),
-  file.path(data_dir, "synthetic_validation_data.csv"),
-  file.path(figures_dir, figure_files),
-  file.path(tables_dir, table_files)
-)
-for (req_file in required_files) {
-  if (!file.exists(req_file)) {
-    stop(paste("Required bundle file does not exist:", req_file))
-  }
-}
-
-tree_lines <- function(path, prefix = "") {
-  use_ascii <- knitr::is_latex_output()
-  branch_last <- if (use_ascii) "+-- " else "└── "
-  branch_mid  <- if (use_ascii) "|-- " else "├── "
-  branch_pipe <- if (use_ascii) "|   " else "│   "
-  entries <- list.files(path, full.names = TRUE)
-  entries <- entries[order(!dir.exists(entries), basename(entries))]
-  unlist(lapply(seq_along(entries), function(i) {
-    last <- i == length(entries)
-    line <- paste0(prefix, if (last) branch_last else branch_mid, basename(entries[i]))
-    if (dir.exists(entries[i])) {
-      next_prefix <- paste0(prefix, if (last) "    " else branch_pipe)
-      c(line, tree_lines(entries[i], next_prefix))
-    } else {
-      line
-    }
-  }))
-}
-cat(
-  "```text\n",
-  paste(c(paste0(bundle_dir, "/"), tree_lines(bundle_dir)), collapse = "\n"),
-  "\n```\n",
-  sep = ""
-)
-```
-
-\newpage
-
-## Disclosures {.unnumbered}
-
-- **Data availability:** The clinical case study uses publicly accessible de-identified trial data from the GUSTO-I trial [@steyerbergClinicalPredictionModels2019], available from the [Vanderbilt Biostatistics repository](https://hbiostat.org/data/repo/gusto.rda) and in the GitLab reproducibility bundle ([validation predictions](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/manuscript/manuscript_reproducible/data/validation_predictions_used.csv)), evaluated as described by @rileyEvaluationClinicalPrediction2024. In addition, an illustrative synthetic companion dataset generated with `synthpop` (verified to contain no record identical to an observed one; not a privacy guarantee) ([synthetic validation data](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/manuscript/manuscript_reproducible/data/synthetic_validation_data.csv)) is shipped directly in the bundle to demonstrate sharing of surrogate data when raw clinical records cannot be made public (TRIPOD+AI Item 18e; "data available on request" is not used).
-- **Code availability:** The executable [Quarto source](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/manuscript/reproducible_workflow.qmd), single entry-point script ([`run_all.R`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/run_all.R)), pinned environment lockfiles ([`renv.lock`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/renv.lock) and [`requirements.txt`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/requirements.txt)), and the dual-language validation notebook ([`notebook_validation.qmd`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/notebook_validation.qmd)) are publicly available under the GNU General Public License v3.0 (GPL-3.0) in the [GitLab repository](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow). The [CPM Validation Suite web application](https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud) is also available online; its [application source](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/app.R) is in the repository.
-- **AI use:** AI tools were used to assist with code generation, refactoring, and documentation formatting. All analytical logic, statistical methods, and manuscript text were reviewed, verified, and edited by the authors, who take full responsibility for the accuracy and integrity of the work.
-- **Funding:** LB is supported by the Research Foundation Flanders (FWO) grant 12A8F27N. The funder had no role in study design, data collection and analysis, decision to publish, or preparation of the manuscript.
-- **Competing interests:** None declared.
-- **Ethics approval:** Not applicable (secondary methodological analysis of publicly available, de-identified clinical trial data from the GUSTO-I trial).
-
-\newpage
-
-## References {.unnumbered}
-
-::: {#refs}
-:::
-
-\newpage
-
-## Appendix {.appendix .unnumbered}
-
-```{r}
-#| label: tbl-performance-measures-extended
-#| tbl-cap: "Extended performance measures across evaluation domains according to Van Calster et al. (2025)"
-#| code-summary: "Calculate and generate extended performance measures table with 95% confidence intervals"
+#| label: compute-extended-performance-measures
+#| code-summary: "Calculate extended performance measures table with 95% confidence intervals"
+#| output: false
 #| cache: true
 # 1. Point estimates for moderate calibration (rms::lrm)
 val_rcs_fit <- rms::lrm(outcome ~ rms::rcs(logit_prediction, 5), data = validation_data, x = TRUE, y = TRUE)
@@ -2238,5 +2259,108 @@ tbl_extended_gt <- gt(performance_results_extended, groupname_col = "category") 
     )
   )
 gt::gtsave(tbl_extended_gt, file.path(tables_dir, "performance_results_extended.html"))
+```
+
+```{r}
+#| label: manuscript-folder-tree
+#| code-summary: "Show code that verifies and lists the manuscript_reproducible folder"
+#| output: asis
+#| cache: false
+bundle_dir <- "manuscript_reproducible"
+if (!file.exists(file.path(data_dir, "validation_predictions_used.csv"))) {
+  write.csv(
+    validation_data[, c("outcome", "predicted_prob")] |>
+      dplyr::mutate(predicted_prob = round(predicted_prob, 4)),
+    file.path(data_dir, "validation_predictions_used.csv"),
+    row.names = FALSE
+  )
+}
+
+figure_files <- c(
+  "risk_distribution.png", "risk_distribution_violin.png",
+  "calibration.png", "calibration2.png",
+  "decision_curve.png",
+  "validation_panel.png", "validation_panel.pdf",
+  "synthetic_distribution.png", "synthetic_calibration.png",
+  "synthetic_calibration_observed.png",
+  "synthetic_dca.png", "synthetic_panel.png"
+)
+table_files <- c(
+  "cohort_summary.csv", "cohort_summary.html", "sample_size_criteria_breakdown.csv",
+  "predictor_summary.csv", "predictor_summary.html",
+  "performance_results.csv", "performance_results.html",
+  "performance_results_extended.csv", "performance_results_extended.html",
+  "discrimination_results.csv",
+  "calibration_results.csv",
+  "decision_curve_results.csv",
+  "validation_summary_table.csv",
+  "synthetic_performance_comparison.csv",
+  "synthetic_performance_comparison.html"
+)
+required_files <- c(
+  file.path(data_dir, "validation_predictions_used.csv"),
+  file.path(data_dir, "synthetic_validation_data.csv"),
+  file.path(figures_dir, figure_files),
+  file.path(tables_dir, table_files)
+)
+for (req_file in required_files) {
+  if (!file.exists(req_file)) {
+    stop(paste("Required bundle file does not exist:", req_file))
+  }
+}
+
+tree_lines <- function(path, prefix = "") {
+  use_ascii <- knitr::is_latex_output()
+  branch_last <- if (use_ascii) "+-- " else "└── "
+  branch_mid  <- if (use_ascii) "|-- " else "├── "
+  branch_pipe <- if (use_ascii) "|   " else "│   "
+  entries <- list.files(path, full.names = TRUE)
+  entries <- entries[order(!dir.exists(entries), basename(entries))]
+  unlist(lapply(seq_along(entries), function(i) {
+    last <- i == length(entries)
+    line <- paste0(prefix, if (last) branch_last else branch_mid, basename(entries[i]))
+    if (dir.exists(entries[i])) {
+      next_prefix <- paste0(prefix, if (last) "    " else branch_pipe)
+      c(line, tree_lines(entries[i], next_prefix))
+    } else {
+      line
+    }
+  }))
+}
+cat(
+  "```text\n",
+  paste(c(paste0(bundle_dir, "/"), tree_lines(bundle_dir)), collapse = "\n"),
+  "\n```\n",
+  sep = ""
+)
+```
+
+\newpage
+
+## Disclosures {.unnumbered}
+
+- **Data availability:** The clinical case study uses publicly accessible de-identified trial data from the GUSTO-I trial [@steyerbergClinicalPredictionModels2019], available from the [Vanderbilt Biostatistics repository](https://hbiostat.org/data/repo/gusto.rda) and in the GitLab reproducibility bundle ([validation predictions](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/manuscript/manuscript_reproducible/data/validation_predictions_used.csv)), evaluated as described by @rileyEvaluationClinicalPrediction2024. In addition, an illustrative synthetic companion dataset generated with `synthpop` (verified to contain no record identical to an observed one; not a privacy guarantee) ([synthetic validation data](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/manuscript/manuscript_reproducible/data/synthetic_validation_data.csv)) is shipped directly in the bundle to demonstrate sharing of surrogate data when raw clinical records cannot be made public (TRIPOD+AI Item 18e; "data available on request" is not used).
+- **Code availability:** The executable [Quarto source](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/manuscript/reproducible_workflow.qmd), single entry-point script ([`run_all.R`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/run_all.R)), pinned environment lockfiles ([`renv.lock`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/renv.lock) and [`requirements.txt`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/requirements.txt)), and the dual-language validation notebook ([`notebook_validation.qmd`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/notebook_validation.qmd)) are publicly available under the GNU General Public License v3.0 (GPL-3.0) in the [GitLab repository](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow). The [CPM Validation Suite web application](https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud) is also available online; its [application source](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/app.R) is in the repository.
+- **AI use:** AI tools were used to assist with code generation, refactoring, and documentation formatting. All analytical logic, statistical methods, and manuscript text were reviewed, verified, and edited by the authors, who take full responsibility for the accuracy and integrity of the work.
+- **Funding:** LB is supported by the Research Foundation Flanders (FWO) grant 12A8F27N. The funder had no role in study design, data collection and analysis, decision to publish, or preparation of the manuscript.
+- **Competing interests:** None declared.
+- **Ethics approval:** Not applicable (secondary methodological analysis of publicly available, de-identified clinical trial data from the GUSTO-I trial).
+
+\newpage
+
+## References {.unnumbered}
+
+::: {#refs}
+:::
+
+\newpage
+
+## Appendix {.appendix .unnumbered}
+
+```{r}
+#| label: tbl-performance-measures-extended
+#| tbl-cap: "Extended performance measures across evaluation domains according to Van Calster et al. (2025)"
+#| code-summary: "Display extended performance measures table with 95% confidence intervals"
+#| cache: false
 tbl_extended_gt
 ```

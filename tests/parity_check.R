@@ -26,6 +26,7 @@ if (!nzchar(Sys.getenv("CI"))) {
 status <- system2("quarto", c(
   "render", "notebook_validation.qmd", "--cache-refresh",
   "-P", paste0("data_path:", sample_file),
+  "-P", "use_file_chooser:false",
   "-P", "generate_synthetic_data:false",
   "-P", "run_python:true"
 ))

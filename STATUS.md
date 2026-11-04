@@ -1,20 +1,22 @@
 # Project status
 
-Last updated: 2026-11-03
+Last updated: 2026-11-04
 
 ## Current state
+
+- Repository-wide consistency & output bundle alignment (2026-11-04): synchronized YAML parameters, default dataset paths (`process_data/validation_sample_2000.csv`), `use_file_chooser: false` default, `.csv`/`.tsv`/`.rds` file-loading helpers, 7 probability column aliases, 7-column `cohort_summary` schema, 23-row extended performance table (`Sensitivity`, `Specificity`, `PPV`, and `NPV` on separate rows with PDF width constraints), `predictor_summary.csv`/`.html` exports, `calibration.png` (LOESS) + `calibration2.png` (RCS) exports, smoothed Python DCA curves (`frac=0.2`), mirrored proportion histograms in `app.R`, complete Shiny `.zip` bundle exports (`validation_reproducible.zip`), and GitLab CI TinyTeX installation across `notebook_validation.qmd`, `manuscript/reproducible_workflow.qmd`, `app.R`, `README.md`, `.gitlab-ci.yml`, and `tests/parity_check.R`. Verified with `tests/parity_check.R` and full HTML/PDF renders.
 
 - DCA legend position (2026-11-03): placed the Decision Curve Analysis legend consistently in the upper-right corner across all DCA plots in `notebook_validation.qmd` (R and Python individual DCA plots and Panel B of the validation panel), `manuscript/reproducible_workflow.qmd` (individual DCA, Panel B of the validation panel, and Panel D of the synthetic comparison panel), and `app.R` (interactive DCA plot, validation panel, and R/Python code modal snippets).
 
 - Missing data reporting & figure font size (2026-11-03): predictor summary tables in `notebook_validation.qmd` (R `tbl-predictors` and Python `predictors-py`) now label missing values as `Missing` (instead of `Unknown`) with `n (%)`, and a missing-data callout box reporting counts and `%` of `n_initial` for missing outcomes, missing predicted probabilities, and total excluded observations is displayed just above `## Distribution of Estimated Risks`. Also added `font_size: 11` to `notebook_validation.qmd` parameters (wired to all R and Python figures) and shortened the online memory disclaimer in `app.R` to a red alert inside the first tab (`Data Exploration`).
 
-- Python decision curve (2026-11-03): validation panel B (and the standalone decision-curve figure) now span exactly `threshold_min`–`threshold_max` with ticks at both boundaries; previously the x-axis ticks were fixed at 0–100% regardless of the selected range. Not re-rendered.
+- Python decision curve (2026-11-03): validation panel B (and the individual decision-curve figure) now span exactly `threshold_min`–`threshold_max` with ticks at both boundaries; previously the x-axis ticks were fixed at 0–100% regardless of the selected range. Not re-rendered.
 
 - Notebook layout (2026-11-03): the long `install.packages(...)` one-liner in the "Does it work right away?" bullet is now a wrapped code block so it no longer overflows the page. Not re-rendered.
 
 - Notebook layout (2026-11-03): added a "Where do you want to go?" box at the top linking to the new `Instructions` (`#sec-instructions`) and `Results` (`#sec-results`) sections; instruction content unchanged, results sections now start after an explicit `Results` heading. Not re-rendered.
 
-- File chooser fix (2026-11-03): `use_file_chooser: true` did nothing under RStudio's Render button because render runs non-interactively (`interactive()` is `FALSE`). Python tab: it now reuses the file chosen in the R chunk (`r.data_path`) instead of checking `sys.ps1`, which is never set during render; standalone Python still opens a `tkinter` dialog. The notebook and manuscript now use `utils::choose.files()` on Windows (else `file.choose()` / `tcltk::tk_choose.files()`), and fall back to `data_path` with a warning if no file is picked. Not yet re-rendered by me interactively (dialog needs a user).
+- File chooser fix (2026-11-03): `use_file_chooser: true` did nothing under RStudio's Render button because render runs non-interactively (`interactive()` is `FALSE`). Python tab: it now reuses the file chosen in the R chunk (`r.data_path`) instead of checking `sys.ps1`, which is never set during render; direct Python execution still opens a `tkinter` dialog. The notebook and manuscript now use `utils::choose.files()` on Windows (else `file.choose()` / `tcltk::tk_choose.files()`), and fall back to `data_path` with a warning if no file is picked. Not yet re-rendered by me interactively (dialog needs a user).
 
 - Notebook (R and Python tabs) now reads `.csv`, `.tsv`/`.txt` and `.rds` (data frame) inputs; verified on the 2,000-row sample in both tabs. The Python tab reuses the R-read data for `.rds` (falls back to `pyreadr` if run independently).
 

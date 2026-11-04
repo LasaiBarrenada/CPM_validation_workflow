@@ -12,7 +12,7 @@ author:
 date: today
 params:
   data_path: "process_data/validation_sample_2000.csv"
-  use_file_chooser: true
+  use_file_chooser: false
   digits: 2
   font_size: 11
   threshold_min: 0.01
@@ -69,7 +69,7 @@ This document is a ready-to-use notebook for externally validating a clinical pr
   1.  Click the **Render** button (the blue arrow at the top of the RStudio editor) to run the entire analysis from top to bottom and produce an HTML web report (`notebook_validation.html`), or
   2.  Run the analysis step-by-step by clicking the green **"Play" triangle** at the top-right corner of each grey code block.
 - **What is the YAML header?** The block of settings at the very top of this file (lines 1–42, enclosed between two `---` lines) is called the **YAML header**. Think of it as the control panel for the template: you can change the file path to your dataset, the number of decimal places (`digits: 2`), the base font size for figures (`font_size: 11`), or your clinical decision thresholds (`threshold_min`, `threshold_max`) right there without editing any R or Python code.
-- **Does it work right away?** **Yes.** An example dataset from the GUSTO-I acute myocardial infarction trial (`process_data/intermediate_validation_results.csv`) is already included in the `process_data/` folder and pre-selected in the YAML header. On your very first run on a new computer, `.Rprofile` automatically installs all required R packages (including `knitr` and `rmarkdown`), which takes approximately **5–15 minutes** on the first run only; every subsequent render starts immediately. Alternatively, you can run `renv::restore()` or the command below once in the RStudio Console before clicking **Render**:
+- **Does it work right away?** **Yes.** An example dataset from the GUSTO-I acute myocardial infarction trial (`process_data/validation_sample_2000.csv`) is already included in the `process_data/` folder and pre-selected in the YAML header. On your very first run on a new computer, `.Rprofile` automatically installs all required R packages (including `knitr` and `rmarkdown`), which takes approximately **5–15 minutes** on the first run only; every subsequent render starts immediately. Alternatively, you can run `renv::restore()` or the command below once in the RStudio Console before clicking **Render**:
 
   ``` r
   install.packages(c(
@@ -83,14 +83,14 @@ This document is a ready-to-use notebook for externally validating a clinical pr
 
 1.  **Prepare your spreadsheet as a CSV, TSV or RDS file:** Create a comma-separated values (`.csv`), tab-separated (`.tsv` or `.txt`) or R data (`.rds`, a data frame) file (for example, using Excel *"Save As -\> CSV UTF-8"* or exporting from R/SPSS/Stata) with **one row per patient** and at least **two columns**:
     - **Observed binary outcome** coded strictly as `0` (no event) or `1` (event). Name this column `outcome` (the template also automatically recognizes `y`, `event`, `target`, `observed`, or `status`).
-    - **Estimated risk (predicted probability)** between `0` and `1` (for example, `0.12` for a 12% predicted risk). Name this column `predicted_prob` (it also recognizes `p`, `risk`, `prediction`, or `probability`). Values of exactly `0` or `1` are automatically nudged inside `[0.0001, 0.9999]` so log-odds can be calculated safely.
+    - **Estimated risk (predicted probability)** between `0` and `1` (for example, `0.12` for a 12% predicted risk). Name this column `predicted_prob` (it also recognizes `p`, `risk`, `prediction`, `predicted_risk`, `probability`, or `predicted_probability`). Values of exactly `0` or `1` are automatically nudged inside `[0.0001, 0.9999]` so log-odds can be calculated safely.
     - *(Optional)* If you also include columns for the model's clinical predictors (such as age, sex, or lab values) in the same CSV file, the template will automatically create a descriptive baseline table (@tbl-predictors).
 2.  **Select your CSV file (choose either Option A or Option B):**
     - **Option A — Pop-up file browser (easiest for interactive use):** At the top of this file (under `params:`), change `use_file_chooser: false` to `use_file_chooser: true`. When you run the first code block in RStudio, a standard file browser window will pop up so you can click on your CSV file wherever it is saved on your computer.
-    - **Option B — Folder path (best for repeatable reports):** Copy your CSV file into the `process_data/` folder (located in the same folder as this template) and change `data_path: "process_data/intermediate_validation_results.csv"` at the top of this file to `data_path: "process_data/your_file_name.csv"`.
+    - **Option B — Folder path (best for repeatable reports):** Copy your CSV file into the `process_data/` folder (located in the same folder as this template) and change `data_path: "process_data/validation_sample_2000.csv"` at the top of this file to `data_path: "process_data/your_file_name.csv"`.
 3.  **Generate your report and results:** Click **Render** at the top of RStudio (or run the chunks interactively). The workflow will save:
     - Your finished report: `notebook_validation.html`
-    - All high-resolution 300 DPI figures in `figures/` and summary tables in `tables/`
+    - All high-resolution 300 DPI figures in `validation_reproducible/figures/` and summary tables in `validation_reproducible/tables/` (plus `validation_reproducible_python/` when Python is enabled)
     - A complete, ready-to-share reproducibility bundle in `validation_reproducible/`
 
 ::: {.callout-important title="What this template does vs. what you must do yourself (TRIPOD+AI compliance)"}
@@ -172,7 +172,7 @@ When validating a dataset for the first time, we recommend running the code bloc
 *Everything below is the executable analysis. Go back to the [instructions](#sec-instructions) if you need help running it on your own data.*
 
 ## Setup and data import
-This first step loads the required software packages and imports your validation CSV file. It automatically looks for an outcome column (`outcome`, `y`, `event`, `target`, `observed`, or `status`) and a predicted probability column (`predicted_prob`, `p`, `risk`, `prediction`, or `probability`), removes any rows with missing outcome or probability values (with a warning), and checks that outcomes are coded as `0` and `1`.
+This first step loads the required software packages and imports your validation data file. It automatically looks for an outcome column (`outcome`, `y`, `event`, `target`, `observed`, or `status`) and a predicted probability column (`predicted_prob`, `p`, `risk`, `prediction`, `predicted_risk`, `probability`, or `predicted_probability`), removes any rows with missing outcome or probability values (with a warning), and checks that outcomes are coded as `0` and `1`.
 
 ::: {.panel-tabset group="language"}
 ### R
@@ -184,7 +184,7 @@ This first step loads the required software packages and imports your validation
 
 req_pkgs <- c(
   "pROC", "dplyr", "tidyr", "ggplot2", "gt", "gtsummary",
-  "dcurves", "CalibrationCurves", "pmvalsampsize", "rms", "gridExtra", "synthpop"
+  "dcurves", "CalibrationCurves", "pmvalsampsize", "rms", "gridExtra", "synthpop", "reticulate"
 )
 missing_pkgs <- req_pkgs[!vapply(req_pkgs, requireNamespace, logical(1), quietly = TRUE)]
 if (length(missing_pkgs) > 0) {
@@ -499,13 +499,19 @@ try:
     params = dict(r.params)
 except NameError:
     params = {
-        "data_path": "process_data/intermediate_validation_results.csv",
+        "data_path": "process_data/validation_sample_2000.csv",
         "use_file_chooser": False,
         "digits": 2,
         "font_size": 11,
         "threshold_min": 0.01,
         "threshold_max": 0.99,
         "threshold_step": 0.01,
+        "generate_synthetic_data": False,
+        "synthetic_replicates": 10,
+        "synthetic_seed": 20261016,
+        "sample_size_prevalence": None,
+        "sample_size_cstatistic": None,
+        "run_python": True,
     }
 data_path = params["data_path"]
 
@@ -2603,7 +2609,7 @@ synthetic_distribution_plot
 
 ### Python
 
-The synthetic-data step uses the R package `synthpop`, which has no Python equivalent, so it is only available in the R tab. With `generate_synthetic_data: true`, the R code writes the synthetic copy to `process_data/synthetic_validation_data.csv`.
+The synthetic-data step uses the R package `synthpop`, which has no Python equivalent, so it is only available in the R tab. With `generate_synthetic_data: true`, the R code writes the synthetic copy to `validation_reproducible/data/synthetic_validation_data.csv`.
 :::
 
 ## Where the results are saved

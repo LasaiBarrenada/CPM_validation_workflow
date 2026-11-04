@@ -108,13 +108,13 @@ ui <- page_navbar(
     div(
       class = "mb-3",
       tags$h6(class = "fw-bold text-dark mb-1", icon("database", class = "text-muted me-1"), " Step 1: Select Data"),
-      tags$p(class = "text-muted small mb-2", "Upload a CSV with outcomes and risks (max. 50 MB), or test with sample data:"),
+      tags$p(class = "text-muted small mb-2", "Upload a CSV, TSV, or RDS file with outcomes and risks (max. 50 MB), or test with sample data:"),
       fileInput(
         "file_upload",
         label = NULL,
         accept = c(".csv", ".tsv", ".txt", ".rds"),
         buttonLabel = "Browse...",
-        placeholder = "Upload CSV / RDS"
+        placeholder = "Upload CSV / TSV / RDS"
       ),
       tags$div(class = "text-muted small mb-2", style = "font-size: 0.74rem;", icon("circle-info", class = "me-1"), "Maximum allowed file size: 50 MB"),
       actionButton(
@@ -726,7 +726,7 @@ ui <- page_navbar(
         card_body(
           plotOutput("plot_risk_histogram", height = "400px"),
           p(class = "text-muted small mt-2",
-            "Count histogram on a shared axis: outcome 0 (non-events) bars extend upward; outcome 1 (events) bars extend downward.")
+            "Proportion histogram on a shared axis: outcome 0 (non-events) bars extend upward; outcome 1 (events) bars extend downward.")
         )
       ),
       card(
@@ -865,7 +865,7 @@ ui <- page_navbar(
         layout_column_wrap(
           width = 1/3,
           numericInput("syn_replicates", "Candidate replicates:", value = 10, min = 2, max = 50),
-          numericInput("syn_seed", "Random seed:", value = 12345),
+          numericInput("syn_seed", "Random seed:", value = 20261016),
           div(class = "d-flex align-items-end",
               actionButton("btn_gen_synthetic", "Generate Synthetic Data", icon = icon("wand-magic-sparkles"), class = "btn-primary w-100"))
         ),
@@ -1259,7 +1259,7 @@ server <- function(input, output, session) {
           tags$div(
             style = "font-size: 0.92rem; line-height: 1.45;",
             sprintf(
-              "Missing values were detected in the outcome or estimated risk column. These %s rows were excluded; the validation analysis proceeds with %s complete cases (%s events, %.1f%%). If missingness is substantial, consider multiple imputation prior to model evaluation (TRIPOD+AI Item 11).",
+              "Missing values were detected in the outcome or estimated risk column. These %s rows were excluded; the validation analysis includes %s observations (%s events, %.1f%%). Consider multiple or simple imputation to avoid complete case analysis: impute the missing data, calculate the predicted probabilities, and run the workflow again (TRIPOD+AI Item 11).",
               format(n_excl, big.mark = ","), format(n_used, big.mark = ","), format(ev_n, big.mark = ","), ev_rt * 100
             )
           )
@@ -1384,12 +1384,13 @@ server <- function(input, output, session) {
     sd_lp <- max(0.1, sqrt(2) * stats::qnorm(cstat))
     
     tryCatch({
+      set.seed(20261016)
       pmvalsampsize::pmvalsampsize(
         type = "b",
         prevalence = prev,
         cstatistic = cstat,
         lpnormal = c(mu_lp, sd_lp),
-        simobs = 2000,
+        simobs = 10000,
         graph = FALSE,
         trace = FALSE
       )
@@ -1967,14 +1968,14 @@ server <- function(input, output, session) {
   
   # Table downloads
   output$dl_perf_csv <- downloadHandler(
-    filename = function() "performance_results.csv",
+    filename = function() "performance_results_extended.csv",
     content = function(file) {
       write.csv(perf_df(), file, row.names = FALSE)
     }
   )
   
   output$dl_perf_html <- downloadHandler(
-    filename = function() "performance_results.html",
+    filename = function() "performance_results_extended.html",
     content = function(file) {
       gt::gtsave(build_gt_table(), file)
     }
@@ -2012,43 +2013,87 @@ server <- function(input, output, session) {
     sec <- if (!is.null(input$col_secondary)) input$col_secondary else DEFAULT_SECONDARY
     fs <- current_font_size()
     
+    binwidth_risk <- 0.05
+    breaks_risk <- seq(0, 1 + binwidth_risk, by = binwidth_risk)
     hist_data <- data |>
       mutate(
         outcome_group = factor(outcome, levels = c(0, 1), labels = c("No event", "Event")),
         risk_bin = cut(
           predicted_prob,
-          breaks = seq(0, 1, by = 0.05),
+          breaks = breaks_risk,
           labels = FALSE,
           include.lowest = TRUE,
           right = FALSE
         ),
-        bin_midpoint = (risk_bin - 0.5) * 0.05
+        bin_midpoint = (risk_bin - 0.5) * binwidth_risk
       ) |>
       count(outcome_group, bin_midpoint, name = "count") |>
-      mutate(count = if_else(outcome_group == "Event", -count, count))
+      group_by(outcome_group) |>
+      mutate(
+        prop = count / sum(count),
+        plot_prop = if_else(outcome_group == "Event", -prop, prop)
+      ) |>
+      ungroup()
     
-    max_pos <- max(hist_data$count, 1)
-    max_neg <- abs(min(hist_data$count, -1))
+    max_prop_risk <- max(hist_data$prop, na.rm = TRUE)
+    y_lim_risk <- ceiling(max_prop_risk * 10) / 10
+    if (y_lim_risk < 0.2) y_lim_risk <- 0.2
+    y_breaks_risk <- if (y_lim_risk <= 0.4) c(-0.2, 0, 0.2) else if (y_lim_risk <= 0.6) c(-0.4, 0, 0.4) else c(-0.6, 0, 0.6)
     
-    ggplot(hist_data, aes(bin_midpoint, count, fill = outcome_group, colour = outcome_group)) +
-      geom_col(width = 0.05, alpha = 0.35, linewidth = 0.8) +
-      geom_hline(yintercept = 0, colour = "grey25") +
+    ggplot() +
+      geom_col(
+        data = hist_data |> filter(outcome_group == "No event"),
+        aes(bin_midpoint, plot_prop),
+        width = binwidth_risk,
+        fill = alpha(pri, 0.30),
+        color = pri,
+        linewidth = 0.4
+      ) +
+      geom_col(
+        data = hist_data |> filter(outcome_group == "Event"),
+        aes(bin_midpoint, plot_prop),
+        width = binwidth_risk,
+        fill = alpha(sec, 0.45),
+        color = "#C88A00",
+        linewidth = 0.4
+      ) +
+      geom_hline(yintercept = 0, linetype = "dashed", colour = "grey55", linewidth = 0.4) +
+      annotate(
+        "text",
+        x = 0.50,
+        y = y_lim_risk * 0.68,
+        label = "NO EVENT",
+        color = pri,
+        size = fs / 3.6,
+        fontface = "bold"
+      ) +
+      annotate(
+        "text",
+        x = 0.50,
+        y = -y_lim_risk * 0.68,
+        label = "EVENT",
+        color = "#996500",
+        size = fs / 3.6,
+        fontface = "bold"
+      ) +
       scale_x_continuous(limits = c(0, 1), labels = scales::label_percent()) +
       scale_y_continuous(
-        limits = c(-max_neg * 1.05, max_pos * 1.05),
-        labels = function(x) abs(x),
+        limits = c(-y_lim_risk, y_lim_risk),
+        breaks = y_breaks_risk,
+        labels = function(x) sprintf("%.2f", abs(x)),
         expand = expansion(mult = 0.02)
       ) +
       labs(
         x = "Estimated risk",
-        y = "Count (No event above, Event below)",
-        fill = "Observed outcome",
-        colour = "Observed outcome"
+        y = "Proportion"
       ) +
       theme_classic(base_size = fs) +
-      scale_color_manual(values = c(pri, sec)) +
-      scale_fill_manual(values = c(pri, sec)) +
-      theme(legend.position = "top")
+      theme(
+        axis.title = element_text(size = fs * 0.82),
+        axis.text = element_text(size = fs * 0.73),
+        panel.border = element_rect(color = "black", fill = NA, linewidth = 0.45),
+        axis.line = element_blank()
+      )
   })
   
   output$plot_risk_histogram <- renderPlot({
@@ -2141,49 +2186,6 @@ server <- function(input, output, session) {
     filename = function() paste0("classification_plot.", current_plot_format()),
     content = function(file) {
       save_plot_custom(file, plot = plot_class_reactive(), width = 8, height = 5, format = current_plot_format())
-    }
-  )
-  
-  # Plot: ROC Curve
-  plot_roc_reactive <- reactive({
-    res <- results()
-    pri <- if (!is.null(input$col_primary)) input$col_primary else DEFAULT_PRIMARY
-    d <- if (!is.null(input$digits)) input$digits else 3
-    fs <- current_font_size()
-    
-    roc_obj <- res$roc_obj
-    roc_df <- data.frame(
-      fpr = 1 - roc_obj$specificities,
-      tpr = roc_obj$sensitivities
-    )
-    
-    ggplot(roc_df, aes(x = fpr, y = tpr)) +
-      geom_area(fill = pri, alpha = 0.15) +
-      geom_line(colour = pri, linewidth = 1.2) +
-      geom_abline(slope = 1, intercept = 0, linetype = "dashed", colour = "grey50") +
-      scale_x_continuous(limits = c(0, 1), labels = scales::label_percent()) +
-      scale_y_continuous(limits = c(0, 1), labels = scales::label_percent()) +
-      labs(
-        x = "False positive rate (1 - Specificity)",
-        y = "True positive rate (Sensitivity)"
-      ) +
-      annotate(
-        "label",
-        x = 0.65, y = 0.25,
-        label = paste0("AUROC = ", round(res$auroc, d), "\n95% CI: [", round(res$auroc_ci[1], d), ", ", round(res$auroc_ci[3], d), "]"),
-        fill = "white", color = "black", size = round(fs * 0.3, 1)
-      ) +
-      theme_classic(base_size = fs)
-  })
-  
-  output$plot_roc_curve <- renderPlot({
-    plot_roc_reactive()
-  })
-  
-  output$dl_plot_roc <- downloadHandler(
-    filename = function() paste0("roc_curve.", current_plot_format()),
-    content = function(file) {
-      save_plot_custom(file, plot = plot_roc_reactive(), width = 8, height = 5, format = current_plot_format())
     }
   )
   
@@ -2451,17 +2453,17 @@ server <- function(input, output, session) {
     
     data <- clean_data()
     n_reps <- if (!is.null(input$syn_replicates) && !is.na(input$syn_replicates)) max(2, as.integer(input$syn_replicates)) else 10
-    seed_val <- if (!is.null(input$syn_seed) && !is.na(input$syn_seed)) as.integer(input$syn_seed) else 12345
+    seed_val <- if (!is.null(input$syn_seed) && !is.na(input$syn_seed)) as.integer(input$syn_seed) else 20261016
     
     withProgress(message = "Synthesizing validation dataset...", value = 0.15, {
       set.seed(seed_val)
       
-      # Target metrics
+      # Target metrics (matching notebook_validation.qmd and manuscript/reproducible_workflow.qmd)
       cal_fit <- glm(outcome ~ logit_prediction, data = data, family = binomial())
       roc_orig <- pROC::roc(data$outcome, data$predicted_prob, quiet = TRUE)
       target_perf <- c(
         auroc = as.numeric(pROC::auc(roc_orig)),
-        citl = unname(coef(glm(outcome ~ 1, offset = logit_prediction, data = data, family = binomial()))[1]),
+        intercept = unname(coef(cal_fit)[1]),
         slope = unname(coef(cal_fit)[2]),
         event_rate = mean(data$outcome)
       )
@@ -2511,12 +2513,12 @@ server <- function(input, output, session) {
           c_roc <- pROC::roc(cand$outcome, cand$predicted_prob, quiet = TRUE)
           c(
             auroc = as.numeric(pROC::auc(c_roc)),
-            citl = unname(coef(glm(outcome ~ 1, offset = logit_prediction, data = cand, family = binomial()))[1]),
+            intercept = unname(coef(c_fit)[1]),
             slope = unname(coef(c_fit)[2]),
             event_rate = mean(cand$outcome)
           )
         }, error = function(e) {
-          c(auroc = 0.5, citl = 999, slope = 999, event_rate = 0)
+          c(auroc = 0.5, intercept = 999, slope = 999, event_rate = 0)
         })
         
         dist <- sum(((perf - target_perf) / c(0.02, 0.10, 0.10, 0.02))^2)
@@ -2527,9 +2529,9 @@ server <- function(input, output, session) {
       best_candidate <- candidates[[best_idx]]
       
       comp_df <- data.frame(
-        Measure = c("AUROC (c-statistic)", "Calibration intercept (CAL INT)", "Calibration slope", "Event rate"),
-        Target_Observed = unname(target_perf),
-        Synthetic = unname(best_candidate$perf)
+        measure = c("AUROC (c-statistic)", "Calibration intercept", "Calibration slope", "Event rate"),
+        observed = unname(target_perf),
+        synthetic = unname(best_candidate$perf)
       )
       
       synthetic_res(list(
@@ -2910,10 +2912,11 @@ server <- function(input, output, session) {
     sr <- synthetic_res()
     req(sr)
     gt(sr$comparison) |>
-      fmt_number(columns = c(Target_Observed, Synthetic), decimals = input$digits) |>
+      fmt_number(columns = c(observed, synthetic), decimals = input$digits) |>
       cols_label(
-        Target_Observed = "Observed Data",
-        Synthetic = "Synthetic Data"
+        measure = "Measure",
+        observed = "Observed Data",
+        synthetic = "Synthetic Data"
       ) |>
       opt_row_striping()
   })
@@ -2921,7 +2924,7 @@ server <- function(input, output, session) {
   output$synthetic_results_ui <- renderUI({
     sr <- synthetic_res()
     if (is.null(sr)) {
-      tags$div(class = "text-muted small mt-3", "Click 'Generate Synthetic Data' above to create a privacy-preserving synthetic version of this validation dataset.")
+      tags$div(class = "text-muted small mt-3", "Click 'Generate Synthetic Data' above to create an illustrative synthetic version of this validation dataset (not a privacy guarantee).")
     } else {
       tagList(
         tags$h6(class = "fw-bold text-success mt-4", icon("check-double"), " Synthetic Dataset Ready"),
@@ -2971,7 +2974,7 @@ server <- function(input, output, session) {
   # Reproducible Zip Bundle Export
   # ----------------------------------------------------------------------------
   output$dl_bundle_zip <- downloadHandler(
-    filename = function() paste0("validation_reproducible_", Sys.Date(), ".zip"),
+    filename = function() "validation_reproducible.zip",
     content = function(zipfile) {
       tmpdir <- tempfile("bundle_")
       dir.create(tmpdir)
@@ -2993,7 +2996,7 @@ server <- function(input, output, session) {
       # Synthetic Data (if available or generate fast replica)
       sr <- synthetic_res()
       if (is.null(sr) && has_synthpop) {
-        set.seed(if (!is.null(input$syn_seed) && !is.na(input$syn_seed)) as.integer(input$syn_seed) else 12345)
+        set.seed(if (!is.null(input$syn_seed) && !is.na(input$syn_seed)) as.integer(input$syn_seed) else 20261016)
         syn_obj <- tryCatch({
           synthpop::syn(
             data |> transmute(outcome = factor(outcome, levels = c(0, 1)), predicted_prob),
@@ -3020,16 +3023,16 @@ server <- function(input, output, session) {
           c_roc <- pROC::roc(cand_data$outcome, cand_data$predicted_prob, quiet = TRUE)
           
           comp_df <- data.frame(
-            Measure = c("AUROC (c-statistic)", "Calibration intercept (CAL INT)", "Calibration slope", "Event rate"),
-            Target_Observed = c(
+            measure = c("AUROC (c-statistic)", "Calibration intercept", "Calibration slope", "Event rate"),
+            observed = c(
               as.numeric(pROC::auc(roc_orig)),
-              unname(coef(glm(outcome ~ 1, offset = logit_prediction, data = data, family = binomial()))[1]),
+              unname(coef(cal_orig)[1]),
               unname(coef(cal_orig)[2]),
               mean(data$outcome)
             ),
-            Synthetic = c(
+            synthetic = c(
               as.numeric(pROC::auc(c_roc)),
-              unname(coef(glm(outcome ~ 1, offset = qlogis(predicted_prob), data = cand_data, family = binomial()))[1]),
+              unname(coef(c_fit)[1]),
               unname(coef(c_fit)[2]),
               mean(cand_data$outcome)
             )
@@ -3045,20 +3048,108 @@ server <- function(input, output, session) {
         )
         if (!is.null(sr$comparison)) {
           write.csv(sr$comparison, file.path(tables_dir, "synthetic_performance_comparison.csv"), row.names = FALSE)
+          syn_gt <- gt(sr$comparison) |>
+            fmt_number(columns = c(observed, synthetic), decimals = if (!is.null(input$digits)) input$digits else 3) |>
+            cols_label(
+              measure = "Measure",
+              observed = "Observed validation data",
+              synthetic = "Synthetic data"
+            ) |>
+            opt_row_striping()
+          gt::gtsave(syn_gt, file.path(tables_dir, "synthetic_performance_comparison.html"))
         }
       }
       
-      # 2. Tables
+      # 2. Tables (matching notebook_validation.qmd and manuscript/reproducible_workflow.qmd)
+      res_obj <- results()
+      ss_obj <- eda_sampsize_calc()
+      n_req_val <- if (!is.null(ss_obj)) as.integer(ceiling(ss_obj$sample_size)) else NA_integer_
+      e_req_val <- if (!is.null(ss_obj)) as.integer(ceiling(ss_obj$events)) else NA_integer_
+      is_adeq_val <- !is.na(n_req_val) && !is.na(e_req_val) && (res_obj$n >= n_req_val) && (res_obj$events >= e_req_val)
+      cohort_summary_df <- data.frame(
+        sample_size = as.integer(res_obj$n),
+        events = as.integer(res_obj$events),
+        non_events = as.integer(res_obj$non_events),
+        observed_event_rate = res_obj$event_rate,
+        required_sample_size = n_req_val,
+        required_events = e_req_val,
+        sample_size_adequacy = if (is_adeq_val) "Adequate (pmvalsampsize criteria met)" else "Caution (below pmvalsampsize target)"
+      )
+      write.csv(cohort_summary_df, file.path(tables_dir, "cohort_summary.csv"), row.names = FALSE)
+      cohort_gt <- gt(cohort_summary_df) |>
+        fmt_number(columns = c("sample_size", "events", "non_events", "required_sample_size", "required_events"), decimals = 0) |>
+        fmt_percent(columns = "observed_event_rate", decimals = 1) |>
+        cols_label(
+          sample_size = "Sample size (N)",
+          events = "Events",
+          non_events = "Non-events",
+          observed_event_rate = "Observed event rate",
+          required_sample_size = "Required N (pmvalsampsize)",
+          required_events = "Required events",
+          sample_size_adequacy = "Precision adequacy"
+        ) |>
+        opt_row_striping()
+      gt::gtsave(cohort_gt, file.path(tables_dir, "cohort_summary.html"))
+      
+      if (!is.null(ss_obj)) {
+        sampsize_criteria_df <- as.data.frame(ss_obj$results_table)
+        sampsize_criteria_df$Criterion <- rownames(ss_obj$results_table)
+        sampsize_criteria_df$Samp_size <- as.integer(ceiling(sampsize_criteria_df$Samp_size))
+        sampsize_criteria_df$Required_Events <- as.integer(ceiling(sampsize_criteria_df$Samp_size * ss_obj$prevalence))
+        write.csv(sampsize_criteria_df, file.path(tables_dir, "sample_size_criteria_breakdown.csv"), row.names = FALSE)
+      }
+      
+      disc_df <- data.frame(
+        category = "Discrimination",
+        measure = "AUROC (c-statistic)",
+        estimate = res_obj$auroc,
+        lower_95 = res_obj$auroc_ci[1],
+        upper_95 = res_obj$auroc_ci[3]
+      )
+      write.csv(disc_df, file.path(tables_dir, "discrimination_results.csv"), row.names = FALSE)
+      
+      cal_df <- data.frame(
+        category = "Calibration",
+        measure = c("Calibration-in-the-large", "Calibration slope", "O/E ratio"),
+        estimate = c(res_obj$citl_est, res_obj$slope_est, res_obj$oe_ratio),
+        lower_95 = c(res_obj$citl_ci[1], res_obj$slope_ci[1], res_obj$oe_ci[1]),
+        upper_95 = c(res_obj$citl_ci[2], res_obj$slope_ci[2], res_obj$oe_ci[2])
+      )
+      write.csv(cal_df, file.path(tables_dir, "calibration_results.csv"), row.names = FALSE)
+      
+      dca_val <- dca_full_df()
+      write.csv(dca_val, file.path(tables_dir, "decision_curve_results.csv"), row.names = FALSE)
+      
+      dca_summary_rows <- dca_val |>
+        filter(round(threshold, 2) %in% c(0.05, 0.10, 0.20)) |>
+        transmute(
+          category = "Clinical utility",
+          measure = paste0("Net benefit (threshold = ", round(threshold * 100), "%)"),
+          estimate = model,
+          lower_95 = NA_real_,
+          upper_95 = NA_real_
+        )
+      perf_core_df <- bind_rows(disc_df, cal_df, dca_summary_rows)
+      write.csv(perf_core_df, file.path(tables_dir, "performance_results.csv"), row.names = FALSE)
+      perf_core_gt <- gt(perf_core_df, groupname_col = "category") |>
+        sub_missing(missing_text = "-") |>
+        fmt_number(columns = c("estimate", "lower_95", "upper_95"), decimals = if (!is.null(input$digits)) input$digits else 3) |>
+        cols_label(
+          measure = "Measure",
+          estimate = "Estimate",
+          lower_95 = "95% CI lower",
+          upper_95 = "95% CI upper"
+        ) |>
+        opt_row_striping()
+      gt::gtsave(perf_core_gt, file.path(tables_dir, "performance_results.html"))
+      
       perf_tab <- perf_df()
-      write.csv(perf_tab, file.path(tables_dir, "performance_results.csv"), row.names = FALSE)
-      gt::gtsave(build_gt_table(), file.path(tables_dir, "performance_results.html"))
-      write.csv(dca_full_df(), file.path(tables_dir, "decision_curve_results.csv"), row.names = FALSE)
+      write.csv(perf_tab, file.path(tables_dir, "performance_results_extended.csv"), row.names = FALSE)
+      gt::gtsave(build_gt_table(), file.path(tables_dir, "performance_results_extended.html"))
       
       # Validation summary table (AUROC + Net Benefit @ 10%)
-      roc_obj <- pROC::roc(data$outcome, data$predicted_prob, quiet = TRUE)
-      auroc <- as.numeric(pROC::auc(roc_obj))
-      auroc_ci <- as.numeric(pROC::ci.auc(roc_obj, method = "delong"))
-      dca_val <- dca_full_df()
+      auroc <- res_obj$auroc
+      auroc_ci <- res_obj$auroc_ci
       nb_10_est <- NA_real_
       if (!is.null(dca_val)) {
         nb_row <- dca_val |> filter(round(threshold, 2) == 0.10)
@@ -3137,9 +3228,9 @@ server <- function(input, output, session) {
         "cat('O/E Ratio:', round(oe_ratio, 4), '\\n')",
         "",
         "# 4. Performance Results",
-        "# Contains 21 metrics across Discrimination, Calibration, Overall Performance,",
+        "# Contains 23 metrics across Discrimination, Calibration, Overall Performance,",
         "# Clinical Utility, and Classification (Van Calster et al., 2025)",
-        "perf <- read.csv('tables/performance_results.csv')",
+        "perf <- read.csv('tables/performance_results_extended.csv')",
         "print(perf[, c('category', 'measure', 'estimate', 'ci_95')])",
         "",
         "# 5. Decision Curve Analysis",
@@ -3168,7 +3259,7 @@ server <- function(input, output, session) {
   # ============================================================================
   generate_plot_code <- function(plot_id) {
     y_col <- if (!is.null(input$col_outcome) && nzchar(input$col_outcome)) input$col_outcome else "outcome"
-    p_col <- if (!is.null(input$col_risk) && nzchar(input$col_risk)) input$col_risk else "predicted_prob"
+    p_col <- if (!is.null(input$col_prob) && nzchar(input$col_prob)) input$col_prob else "predicted_prob"
     pri <- if (!is.null(input$col_primary)) input$col_primary else DEFAULT_PRIMARY
     sec <- if (!is.null(input$col_secondary)) input$col_secondary else DEFAULT_SECONDARY
     fs <- current_font_size()
@@ -3392,46 +3483,68 @@ plt.show()
 library(dplyr)
 library(scales)
 
-# 1. Prepare histogram bins
+# 1. Prepare proportion histogram bins
 # df <- read.csv("your_data.csv")
+binwidth_risk <- 0.05
+breaks_risk <- seq(0, 1 + binwidth_risk, by = binwidth_risk)
 hist_data <- df %>%
   mutate(
     outcome_group = factor(df[["', y_col, '"]], levels = c(0, 1), labels = c("No event", "Event")),
     risk_bin = cut(
       df[["', p_col, '"]],
-      breaks = seq(0, 1, by = 0.05),
+      breaks = breaks_risk,
       labels = FALSE,
       include.lowest = TRUE,
       right = FALSE
     ),
-    bin_midpoint = (risk_bin - 0.5) * 0.05
+    bin_midpoint = (risk_bin - 0.5) * binwidth_risk
   ) %>%
   count(outcome_group, bin_midpoint, name = "count") %>%
-  mutate(count = if_else(outcome_group == "Event", -count, count))
+  group_by(outcome_group) %>%
+  mutate(
+    prop = count / sum(count),
+    plot_prop = if_else(outcome_group == "Event", -prop, prop)
+  ) %>%
+  ungroup()
 
-max_pos <- max(hist_data$count, 1)
-max_neg <- abs(min(hist_data$count, -1))
+max_prop_risk <- max(hist_data$prop, na.rm = TRUE)
+y_lim_risk <- max(0.2, ceiling(max_prop_risk * 10) / 10)
+y_breaks_risk <- if (y_lim_risk <= 0.4) c(-0.2, 0, 0.2) else if (y_lim_risk <= 0.6) c(-0.4, 0, 0.4) else c(-0.6, 0, 0.6)
 
-# 2. Create count plot
-p <- ggplot(hist_data, aes(bin_midpoint, count, fill = outcome_group, colour = outcome_group)) +
-  geom_col(width = 0.05, alpha = 0.35, linewidth = 0.8) +
-  geom_hline(yintercept = 0, colour = "grey25") +
+# 2. Create mirrored proportion plot
+p <- ggplot() +
+  geom_col(
+    data = hist_data %>% filter(outcome_group == "No event"),
+    aes(bin_midpoint, plot_prop),
+    width = binwidth_risk,
+    fill = alpha("', pri, '", 0.30),
+    color = "', pri, '",
+    linewidth = 0.4
+  ) +
+  geom_col(
+    data = hist_data %>% filter(outcome_group == "Event"),
+    aes(bin_midpoint, plot_prop),
+    width = binwidth_risk,
+    fill = alpha("', sec, '", 0.45),
+    color = "#C88A00",
+    linewidth = 0.4
+  ) +
+  geom_hline(yintercept = 0, linetype = "dashed", colour = "grey55", linewidth = 0.4) +
+  annotate("text", x = 0.50, y = y_lim_risk * 0.68, label = "NO EVENT", color = "', pri, '", size = ', round(fs / 3.6, 1), ', fontface = "bold") +
+  annotate("text", x = 0.50, y = -y_lim_risk * 0.68, label = "EVENT", color = "#996500", size = ', round(fs / 3.6, 1), ', fontface = "bold") +
   scale_x_continuous(limits = c(0, 1), labels = scales::label_percent()) +
   scale_y_continuous(
-    limits = c(-max_neg * 1.05, max_pos * 1.05),
-    labels = function(x) abs(x),
+    limits = c(-y_lim_risk, y_lim_risk),
+    breaks = y_breaks_risk,
+    labels = function(x) sprintf("%.2f", abs(x)),
     expand = expansion(mult = 0.02)
   ) +
-  labs(
-    x = "Estimated risk",
-    y = "Count (No event above, Event below)",
-    fill = "Observed outcome",
-    colour = "Observed outcome"
-  ) +
-  scale_color_manual(values = c("', pri, '", "', sec, '")) +
-  scale_fill_manual(values = c("', pri, '", "', sec, '")) +
+  labs(x = "Estimated risk", y = "Proportion") +
   theme_classic(base_size = ', fs, ') +
-  theme(legend.position = "top")
+  theme(
+    panel.border = element_rect(color = "black", fill = NA, linewidth = 0.45),
+    axis.line = element_blank()
+  )
 
 print(p)
 '      )
@@ -3440,30 +3553,39 @@ print(p)
 import numpy as np
 import pandas as pd
 
-# 1. Prepare histogram bins
+# 1. Prepare proportion histogram bins
 # df = pd.read_csv("your_data.csv")
-bins = np.linspace(0, 1, 21)  # 0.05 step
+bins = np.arange(0, 1.05, 0.05)
 p_nonevents = df[df["', y_col, '"] == 0]["', p_col, '"]
 p_events = df[df["', y_col, '"] == 1]["', p_col, '"]
 
 counts_non, _ = np.histogram(p_nonevents, bins=bins)
 counts_ev, _ = np.histogram(p_events, bins=bins)
-bin_midpoints = (bins[:-1] + bins[1:]) / 2
-width = bins[1] - bins[0]
+props_non = counts_non / len(p_nonevents) if len(p_nonevents) > 0 else counts_non.astype(float)
+props_ev = counts_ev / len(p_events) if len(p_events) > 0 else counts_ev.astype(float)
+bin_midpoints = 0.5 * (bins[:-1] + bins[1:])
 
-# 2. Create count plot
+max_prop_risk = max(props_non.max(), props_ev.max()) if len(df) > 0 else 0.2
+y_lim_risk = max(0.2, float(np.ceil(max_prop_risk * 10.0) / 10.0))
+y_breaks_risk = [-0.2, 0.0, 0.2] if y_lim_risk <= 0.4 else ([-0.4, 0.0, 0.4] if y_lim_risk <= 0.6 else [-0.6, 0.0, 0.6])
+
+# 2. Create mirrored proportion plot
 fig, ax = plt.subplots(figsize=(8, 5))
-ax.bar(bin_midpoints, counts_non, width=width, color="', pri, '", alpha=0.35, edgecolor="', pri, '", label="No event")
-ax.bar(bin_midpoints, -counts_ev, width=width, color="', sec, '", alpha=0.35, edgecolor="', sec, '", label="Event")
-ax.axhline(0, color="grey", linewidth=0.8)
+ax.bar(bin_midpoints, props_non, width=0.05, color="', pri, '", alpha=0.30, edgecolor="', pri, '", linewidth=0.6)
+ax.bar(bin_midpoints, -props_ev, width=0.05, color="', sec, '", alpha=0.45, edgecolor="#C88A00", linewidth=0.6)
+ax.axhline(0, color="#8c8c8c", linestyle="--", linewidth=0.8)
+ax.text(0.50, y_lim_risk * 0.68, "NO EVENT", color="', pri, '", fontsize=', fs_py, ', fontweight="bold", ha="center", va="center")
+ax.text(0.50, -y_lim_risk * 0.68, "EVENT", color="#996500", fontsize=', fs_py, ', fontweight="bold", ha="center", va="center")
 
+ax.set_xlim(0, 1)
+ax.set_ylim(-y_lim_risk * 1.02, y_lim_risk * 1.02)
+ax.set_yticks(y_breaks_risk)
 ax.set_xlabel("Estimated risk", fontsize=', fs, ')
-ax.set_ylabel("Count (No event above, Event below)", fontsize=', fs, ')
+ax.set_ylabel("Proportion", fontsize=', fs, ')
 ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda y, _: f"{y*100:.0f}%"))
-ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda y, _: f"{abs(int(y)):,}"))
-ax.legend(title="Observed outcome", loc="upper right", frameon=False)
-ax.spines["top"].set_visible(False)
-ax.spines["right"].set_visible(False)
+ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda y, _: f"{abs(y):.2f}"))
+for spine in ax.spines.values():
+    spine.set_visible(True)
 plt.tight_layout()
 plt.show()
 '      )
