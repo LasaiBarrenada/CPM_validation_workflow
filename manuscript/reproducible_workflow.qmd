@@ -36,14 +36,14 @@ affiliations:
     name: Maastricht University, CAPHRI Care and Public Health Research Institute
     city: Maastricht
     country: Netherlands
-article-type: "Software / Computational Statistics"
+article-type: "Tutorial / Software"
 date: last-modified
 params:
   data_path: "../process_data/intermediate_validation_results.csv"
   use_file_chooser: false
   validation_sample_size: null
   digits: 2
-  font_size: 11
+  font_size: 15
   threshold_min: 0.01
   threshold_max: 0.99
   threshold_step: 0.01
@@ -349,7 +349,7 @@ write.csv(
 
 ### Data import and checks
 
-The validation dataset is imported and checked before any analysis: the outcome and estimated-probability columns are identified, missing and invalid values are handled explicitly, estimated probabilities of exactly 0 or 1 are bounded away from these values so that their logit can be computed for the calibration analysis, and sample size adequacy is formally evaluated across O/E, calibration slope, and c-statistic precision criteria using the `pmvalsampsize` R package [@rileyMinimumSampleSize2021a; @steyerbergRecentCriteriaSimple2026].
+The validation dataset is imported and checked before any analysis: the outcome and estimated-probability columns are identified, missing and invalid values are excluded while warning the user that imputation should be considered, estimated probabilities of exactly 0 or 1 are bounded away from these values so that their logit can be computed for the calibration analysis, and sample size adequacy is formally evaluated across O/E, calibration slope, and c-statistic precision criteria using the `pmvalsampsize` R package [@rileyMinimumSampleSize2021a; @steyerbergRecentCriteriaSimple2026].
 The environment is managed so that the package versions are restored consistently across systems (see the [Reproducibility](#reproducibility) section).
 
 ```{r setup}
@@ -390,6 +390,7 @@ dir.create(raw_data_dir, showWarnings = FALSE, recursive = TRUE)
 dir.create(process_data_dir, showWarnings = FALSE, recursive = TRUE)
 
 digits <- params$digits
+font_size <- if (!is.null(params$font_size)) as.numeric(params$font_size) else 11
 
 format_results_table <- function(
   data,
@@ -738,9 +739,15 @@ if (knitr::is_latex_output()) {
 }
 ```
 
+:::{ .callout-note title= "Tables and figures are automatically generated" }
+
+All tables and figures used in this manuscript are automatically generated when the user runs the workflow. When rendering this document or the Quarto notebook, subfolders named `data`, `figures`, and `tables` are created inside the reproducibility bundle (`manuscript_reproducible/` or `validation_reproducible/`) to store the results, and the Shiny web application allows downloading the entire bundle as a `.zip` archive. In addition, the workflow saves the observed outcomes and estimated risks in `data/validation_predictions_used.csv` and, when enabled, the illustrative synthetic dataset in `data/synthetic_validation_data.csv`.
+
+:::
 
 
 ## The four key performance measures
+
 
 The four key performance measures for evaluating the prediction model are based on the work of @vancalsterEvaluationPerformanceMeasures2025a , who reviewed commonly used performance measures and recommended a small set of measures and plots as key results, whereas other measures are not recommended or discouraged:
 
@@ -749,15 +756,13 @@ The four key performance measures for evaluating the prediction model are based 
 3.  **Clinical Utility**: The practical value of the model in clinical decision-making. This can be examined using decision-curve analysis across clinically relevant probability thresholds.
 4.  **Overall performance**: The overall performance of the model can be visualized with risk distribution plots by outcome category. The distribution of the estimated risks by outcome contains the full information on the model's discrimination and calibration, so a separate summary metric for overall performance (e.g. the Brier score) is not needed.
 
-Additional performance measures can be considered depending on the context and requirements of the validation study.
-For instance, sensitivity and specificity or positive and negative predictive values at a specific threshold can be useful descriptively.
-However, the four key measures listed above provide a comprehensive assessment of the model's performance.
+Additional performance measures can be considered depending on the context and requirements of the validation study. These four key measures are also the key output of the workflow that is summarised in the validation panel @fig-validation-panel. This panel contains all necesary information to assess the model's performance and is suitable for inclusion in a manuscript or report.
 
-:::{ .callout-tip}
+![Validation panel for the GUSTO-I prediction model, integrating (A) flexible calibration curve with 95% confidence interval and histograms of estimated risks by 30-day mortality outcome, (B) decision curve analysis across decision thresholds, and key performance metrics summary table (below).](manuscript_reproducible/figures/validation_panel.png){#fig-validation-panel fig-alt="Validation panel with panel A showing a flexible calibration curve above mirrored histograms of estimated risk by outcome, panel B showing decision curves for the model, treat all and treat none, and a summary table of AUROC and net benefit." fig-pos="!t" width="100%"}
 
-All tables and figures used in this manuscript are automatically generated by the workflow. When rendering this document or the Quarto notebook, subfolders named `data`, `figures`, and `tables` are created inside the reproducibility bundle (`manuscript_reproducible/` or `validation_reproducible/`) to store the results, and the Shiny web application allows downloading the entire bundle as a `.zip` archive. In addition, the workflow saves the observed outcomes and estimated risks (rounded to 4 decimal places) in `data/validation_predictions_used.csv` and, when enabled, the illustrative synthetic dataset (not a privacy guarantee) in `data/synthetic_validation_data.csv`.
+The next sections describe the four key performance measures in detail, including the underlying calculations and visualizations. Full quantitative estimates with analytical and bootstrap confidence intervals across all primary and secondary evaluation domains are detailed in @tbl-performance-measures-extended in the Appendix.
 
-:::
+
 
 ### Distribution of estimated risks
 
@@ -924,7 +929,7 @@ An AUROC of 0.5 indicates no discrimination (equivalent to random guessing), whi
 This example has an AUROC of `r round(auroc, digits)` (95% CI `r round(auroc_ci[1], digits)` to `r round(auroc_ci[3], digits)`).
 The value of the AUROC should be interpreted in the context of the clinical application and rules of thumb for interpreting AUROC values are not universally agreed upon [@hondInterpretingAreaReceiver2022].
 
-::: callout-note
+::: {.callout-note title = "ROC curve is not recommended for model evaluation"}
 The receiver operating characteristic (ROC) curve is a graphical representation of the model's performance across all possible classification thresholds.
 It plots the true positive rate (sensitivity) against the false positive rate (1 - specificity).
 Van Calster et al. [@vancalsterEvaluationPerformanceMeasures2025a] recommend reporting the AUROC and its confidence interval, but not the ROC curve itself, as it is not informative for model evaluation and can be misleading [@verbakelROCCurvesClinical2020a].
@@ -1064,14 +1069,14 @@ p_cal <- ggplot(curve_data, aes(x = x)) +
   )
 
 ggsave(
-  file.path(figures_dir, "calibration2.png"),
+  file.path(figures_dir, "calibration_rcs.png"),
   plot = p_cal,
   width = 8,
   height = 5,
   dpi = 300
 )
 
-# Also save LOESS calibration curve as calibration.png (subsampled to 20,000 if N > 20,000) to match notebook_validation.qmd
+# Also save LOESS calibration curve as calibration_loess.png (subsampled to 20,000 if N > 20,000) to match notebook_validation.qmd
 p_sub_loess <- if (length(validation_data$predicted_prob) > 20000) head(validation_data$predicted_prob, 20000) else validation_data$predicted_prob
 y_sub_loess <- if (length(validation_data$outcome) > 20000) head(validation_data$outcome, 20000) else validation_data$outcome
 cal_loess_obj <- CalibrationCurves::valProbggplot(
@@ -1130,7 +1135,7 @@ p_cal_loess <- ggplot(curve_loess_data, aes(x = x)) +
     legend.spacing.y = unit(0.04, "cm")
   )
 ggsave(
-  file.path(figures_dir, "calibration.png"),
+  file.path(figures_dir, "calibration_loess.png"),
   plot = p_cal_loess,
   width = 8,
   height = 5,
@@ -1227,10 +1232,6 @@ ggsave(
 When the model's Net Benefit curve lies above both the `Treat All` and `Treat None` curves across the clinically relevant threshold range, using the model to guide decisions provides higher clinical utility than either default strategy.
 In @fig-validation-panel (Panel B), the GUSTO-I model's Net Benefit curve exceeds `Treat All` for threshold probabilities above approximately 3% and remains above `Treat None` across clinically relevant thresholds (e.g., 5% to 40%), confirming that risk-stratified clinical decision-making yields positive net benefit across this range.
 
-### Summary of key performance measures
-
-To provide an integrated visual and numerical assessment of external performance, @fig-validation-panel synthesizes the core graphical evaluations—flexible calibration curve with histograms of estimated risks across outcomes (panel A) and decision curve analysis (panel B)—alongside key quantitative summary metrics (AUROC with 95% CI and Net Benefit at the 10% decision threshold in the summary table below).
-Note that here 10% is used for illustrative purposes; in practice, the decision threshold should be prespecified based on clinical context and could contain multiple thresholds.
 
 ```{r}
 #| label: performance-measures-prep
@@ -1296,15 +1297,14 @@ write.csv(
 )
 ```
 
-Full quantitative estimates with analytical and bootstrap confidence intervals across all primary and secondary evaluation domains are detailed in @tbl-performance-measures-extended in the Appendix.
 
-::: {#fig-validation-panel}
+
 ```{r}
 #| label: validation-panel-plots
 #| echo: false
+#| fig-show: hide
 #| fig-width: 9.8
 #| fig-height: 5.75
-#| out-width: "100%"
 #| cache: false
 
 # Panel A (Top tier): Flexible calibration curve (RCS with shaded 95% CI)
@@ -1314,9 +1314,9 @@ panel_a_top <- p_cal +
     x = NULL
   ) +
   theme(
-    plot.title = element_text(size = 10.5, face = "bold", hjust = 0),
-    axis.title.y = element_text(size = 9),
-    axis.text.y = element_text(size = 8),
+    plot.title = element_text(size = font_size * 0.95, face = "bold", hjust = 0),
+    axis.title.y = element_text(size = font_size * 0.82),
+    axis.text.y = element_text(size = font_size * 0.73),
     axis.title.x = element_blank(),
     axis.text.x = element_blank(),
     axis.ticks.x = element_line(colour = "black", linewidth = 0.35),
@@ -1324,7 +1324,7 @@ panel_a_top <- p_cal +
     axis.line = element_blank(),
     legend.position = c(0.03, 0.97),
     legend.justification = c(0, 1),
-    legend.text = element_text(size = 6.8),
+    legend.text = element_text(size = font_size * 0.62),
     legend.key.size = unit(0.30, "cm"),
     legend.margin = margin(t = 2, r = 3, b = 2, l = 3),
     legend.background = element_rect(fill = alpha("white", 0.85), color = NA),
@@ -1365,7 +1365,7 @@ panel_a_bottom <- ggplot() +
     y = y_hist_lim * 0.68,
     label = "NO EVENT",
     color = primary_color,
-    size = 2.6,
+    size = font_size / 4.2,
     fontface = "bold"
   ) +
   annotate(
@@ -1374,7 +1374,7 @@ panel_a_bottom <- ggplot() +
     y = -y_hist_lim * 0.68,
     label = "EVENT",
     color = "#996500",
-    size = 2.6,
+    size = font_size / 4.2,
     fontface = "bold"
   ) +
   coord_cartesian(xlim = c(0, max_val), ylim = c(-y_hist_lim, y_hist_lim), expand = FALSE) +
@@ -1390,10 +1390,10 @@ panel_a_bottom <- ggplot() +
     x = "Estimated risk",
     y = "Proportion"
   ) +
-  theme_classic() +
+  theme_classic(base_size = font_size) +
   theme(
-    axis.title = element_text(size = 9),
-    axis.text = element_text(size = 8),
+    axis.title = element_text(size = font_size * 0.82),
+    axis.text = element_text(size = font_size * 0.73),
     panel.border = element_rect(color = "black", fill = NA, linewidth = 0.45),
     axis.line = element_blank(),
     plot.margin = margin(t = 1, r = 6, b = 4, l = 4)
@@ -1419,15 +1419,15 @@ panel_b <- p_decision_curve +
     values = c("#F8766D", "#00BA38", primary_color),
     labels = c("Treat All", "Treat None", "GUSTO-I Model")
   ) +
-  theme_classic() +
+  theme_classic(base_size = font_size) +
   theme(
-    plot.title = element_text(size = 10.5, face = "bold", hjust = 0),
-    axis.title = element_text(size = 9),
-    axis.text = element_text(size = 8),
+    plot.title = element_text(size = font_size * 0.95, face = "bold", hjust = 0),
+    axis.title = element_text(size = font_size * 0.82),
+    axis.text = element_text(size = font_size * 0.73),
     legend.position = c(0.97, 0.97),
     legend.justification = c(1, 1),
     legend.title = element_blank(),
-    legend.text = element_text(size = 7.5),
+    legend.text = element_text(size = font_size * 0.68),
     legend.background = element_rect(fill = alpha("white", 0.85), color = NA),
     panel.border = element_rect(color = "black", fill = NA, linewidth = 0.45),
     axis.line = element_blank(),
@@ -1464,19 +1464,19 @@ write.csv(
 
 # Publication-grade table grob
 table_theme <- gridExtra::ttheme_minimal(
-  base_size = 9.5,
+  base_size = font_size * 0.86,
   padding = unit(c(10, 4), "mm"),
   core = list(
     fg_params = list(
-      hjust = c(0, 0.5, 0.5),
-      x = c(0.06, 0.5, 0.5)
+      hjust = 0.5,
+      x = 0.5
     ),
     bg_params = list(fill = c("#fbfcfe", "#ffffff"), col = "#e2e8f0", lwd = 0.5)
   ),
   colhead = list(
     fg_params = list(
-      hjust = c(0, 0.5, 0.5),
-      x = c(0.06, 0.5, 0.5),
+      hjust = 0.5,
+      x = 0.5,
       fontface = "bold"
     ),
     bg_params = list(fill = "#f1f5f9", col = "#cbd5e1", lwd = 1)
@@ -1515,11 +1515,7 @@ ggsave(
   height = 5.75
 )
 
-grid::grid.draw(validation_panel)
 ```
-
-Validation panel for the GUSTO-I prediction model, integrating (A) flexible calibration curve with 95% confidence interval and histograms of estimated risks by 30-day mortality outcome, (B) decision curve analysis across decision thresholds, and key performance metrics summary table (below). Detailed numerical calibration metrics (Calibration-in-the-large, Calibration Slope, and O/E ratio) with analytical and bootstrap confidence intervals are reported in @tbl-performance-measures-extended.
-:::
 
 ## Synthetic data for sharing
 
@@ -2021,7 +2017,7 @@ Finally, when validation data originate from multiple hospitals or clusters, or 
 
 In accordance with the *Journal of Reproducible Statistics* reproducibility-package requirements, all computational results, figures, tables, and the compiled manuscript are deterministically regenerated from a single executable source repository:
 
-- **Article type:** Applied / Software
+- **Article type:** Tutorial / Software
 - **Repository & bundle location:** <https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow> (output bundle built at `manuscript/manuscript_reproducible/`)
 - **Single entry-point command:** `Rscript manuscript/run_manuscript.R` (executes `quarto render manuscript/reproducible_workflow.qmd --cache-refresh` from the project root to rebuild all figures, tables, synthetic surrogate data, the `manuscript/manuscript_reproducible/` bundle, and the HTML/PDF manuscript from scratch)
 - **Pinned computing environment:** R package versions are locked in `renv.lock` and restored automatically via `renv::restore(prompt = FALSE)` (Python 3 equivalents for the dual-language notebook are pinned in `requirements.txt`); complete session information is reported in the appendix.
@@ -2218,7 +2214,7 @@ performance_results_extended <- dplyr::tribble(
   "Clinical utility", "Expected cost (threshold = 10%, cost 9:1)", fmt_val(ec_10), fmt_ci_val(boot_ci_all["2.5%", "ec10"], boot_ci_all["97.5%", "ec10"]), "0.00", "Weighted expected misclassification cost per patient under 9:1 FN/FP cost weights.",
   
   # Classification (descriptive pairs, single threshold t = 10%)
-  "Classification (descriptive pairs: Sensitivity & Specificity and PPV & NPV should be displayed together)", "Sensitivity (threshold = 10%)", fmt_val(sens_10), fmt_ci_val(boot_ci_all["2.5%", "sens10"], boot_ci_all["97.5%", "sens10"]), "1.00", "Proportion of events detected at the 10% risk threshold.",
+  "Classification", "Sensitivity (threshold = 10%)", fmt_val(sens_10), fmt_ci_val(boot_ci_all["2.5%", "sens10"], boot_ci_all["97.5%", "sens10"]), "1.00", "Proportion of events detected at the 10% risk threshold.",
   "Classification (descriptive pairs: Sensitivity & Specificity and PPV & NPV should be displayed together)", "Specificity (threshold = 10%)", fmt_val(spec_10), fmt_ci_val(boot_ci_all["2.5%", "spec10"], boot_ci_all["97.5%", "spec10"]), "1.00", "Proportion of non-events spared at the 10% risk threshold.",
   "Classification (descriptive pairs: Sensitivity & Specificity and PPV & NPV should be displayed together)", "PPV (threshold = 10%)", fmt_val(ppv_10), fmt_ci_val(boot_ci_all["2.5%", "ppv10"], boot_ci_all["97.5%", "ppv10"]), "1.00", "Event risk among test-positives at the 10% risk threshold.",
   "Classification (descriptive pairs: Sensitivity & Specificity and PPV & NPV should be displayed together)", "NPV (threshold = 10%)", fmt_val(npv_10), fmt_ci_val(boot_ci_all["2.5%", "npv10"], boot_ci_all["97.5%", "npv10"]), "1.00", "Non-event proportion among test-negatives at the 10% risk threshold."
@@ -2293,7 +2289,7 @@ if (!file.exists(file.path(data_dir, "validation_predictions_used.csv"))) {
 
 figure_files <- c(
   "risk_distribution.png", "risk_distribution_violin.png",
-  "calibration.png", "calibration2.png",
+  "calibration_loess.png", "calibration_rcs.png",
   "decision_curve.png",
   "validation_panel.png", "validation_panel.pdf",
   "synthetic_distribution.png", "synthetic_calibration.png",

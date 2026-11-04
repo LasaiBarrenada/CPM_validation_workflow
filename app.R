@@ -2781,11 +2781,11 @@ server <- function(input, output, session) {
       base_size = round(fs * 0.75),
       padding = unit(c(10, 4), "mm"),
       core = list(
-        fg_params = list(hjust = c(0, 0.5, 0.5), x = c(0.06, 0.5, 0.5)),
+        fg_params = list(hjust = 0.5, x = 0.5),
         bg_params = list(fill = c("#fbfcfe", "#ffffff"), col = "#e2e8f0", lwd = 0.5)
       ),
       colhead = list(
-        fg_params = list(hjust = c(0, 0.5, 0.5), x = c(0.06, 0.5, 0.5), fontface = "bold"),
+        fg_params = list(hjust = 0.5, x = 0.5, fontface = "bold"),
         bg_params = list(fill = "#f1f5f9", col = "#cbd5e1", lwd = 1)
       )
     )

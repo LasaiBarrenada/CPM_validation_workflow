@@ -1515,7 +1515,7 @@ calibration_curve <- build_calibration_plot(validation_data, smoother = "loess",
 calibration_curve_rcs <- build_calibration_plot(validation_data, smoother = "rcs", label = "Flexible calibration (RCS)")
 
 ggsave(
-  file.path(figures_dir, "calibration.png"),
+  file.path(figures_dir, "calibration_loess.png"),
   plot = calibration_curve,
   width = 8,
   height = 5,
@@ -1523,7 +1523,7 @@ ggsave(
 )
 
 ggsave(
-  file.path(figures_dir, "calibration2.png"),
+  file.path(figures_dir, "calibration_rcs.png"),
   plot = calibration_curve_rcs,
   width = 8,
   height = 5,
@@ -1694,7 +1694,7 @@ plot_calibration(
     np.clip(loess_curve, 0, 1),
     np.clip(loess_curve - 1.96 * loess_se, 0, 1),
     np.clip(loess_curve + 1.96 * loess_se, 0, 1),
-    "calibration.png",
+    "calibration_loess.png",
     label="Flexible calibration (LOESS)",
 )
 
@@ -1705,7 +1705,7 @@ plot_calibration(
     expit(rcs_linear_predictor),
     expit(rcs_linear_predictor - 1.96 * rcs_se),
     expit(rcs_linear_predictor + 1.96 * rcs_se),
-    "calibration2.png",
+    "calibration_rcs.png",
     label="Flexible calibration (RCS)",
 )
 ```
@@ -2148,15 +2148,15 @@ table_theme <- gridExtra::ttheme_minimal(
   padding = unit(c(10, 4), "mm"),
   core = list(
     fg_params = list(
-      hjust = c(0, 0.5, 0.5),
-      x = c(0.06, 0.5, 0.5)
+      hjust = 0.5,
+      x = 0.5
     ),
     bg_params = list(fill = c("#fbfcfe", "#ffffff"), col = "#e2e8f0", lwd = 0.5)
   ),
   colhead = list(
     fg_params = list(
-      hjust = c(0, 0.5, 0.5),
-      x = c(0.06, 0.5, 0.5),
+      hjust = 0.5,
+      x = 0.5,
       fontface = "bold"
     ),
     bg_params = list(fill = "#f1f5f9", col = "#cbd5e1", lwd = 1)

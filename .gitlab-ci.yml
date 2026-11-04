@@ -136,8 +136,8 @@ render-notebook:
     - test -s validation_reproducible/tables/calibration_results.csv
     - test -s validation_reproducible/tables/decision_curve_results.csv
     - test -s validation_reproducible/tables/validation_summary_table.csv
-    - test -s validation_reproducible/figures/calibration.png
-    - test -s validation_reproducible/figures/calibration2.png
+    - test -s validation_reproducible/figures/calibration_loess.png
+    - test -s validation_reproducible/figures/calibration_rcs.png
     - test -s validation_reproducible/figures/decision_curve.png
     - test -s validation_reproducible/figures/validation_panel.png
     - test -s validation_reproducible_python/data/validation_predictions_used.csv
@@ -146,8 +146,8 @@ render-notebook:
     - test -s validation_reproducible_python/tables/calibration_results.csv
     - test -s validation_reproducible_python/tables/decision_curve_results.csv
     - test -s validation_reproducible_python/tables/validation_summary_table.csv
-    - test -s validation_reproducible_python/figures/calibration.png
-    - test -s validation_reproducible_python/figures/calibration2.png
+    - test -s validation_reproducible_python/figures/calibration_loess.png
+    - test -s validation_reproducible_python/figures/calibration_rcs.png
     - test -s validation_reproducible_python/figures/decision_curve.png
     - test -s validation_reproducible_python/figures/validation_panel.png
   artifacts:

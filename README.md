@@ -147,7 +147,7 @@ The notebook features **linked R and Python tabs** (`group="language"`) across e
 - **Render from RStudio:** Open `notebook_validation.qmd` and click **Render**.
 - **One-line execution in R:**
   **Environment: R Console / RStudio**
-  ```{r}
+  ```r
   quarto::quarto_render(
     "notebook_validation.qmd",
     execute_params = list(
@@ -158,7 +158,7 @@ The notebook features **linked R and Python tabs** (`group="language"`) across e
   ```
 - **One-line execution in Python:**
   **Environment: Python Script / Console**
-  ```{python}
+  ```python
   import subprocess
 
   subprocess.run([
@@ -172,7 +172,7 @@ The notebook features **linked R and Python tabs** (`group="language"`) across e
 
 - **Command Line:**
   **Environment: Terminal (Bash / PowerShell / Command Prompt)**
-  ```{bash}
+  ```bash
   quarto render notebook_validation.qmd --cache-refresh
   ```
 
@@ -192,8 +192,8 @@ To re-execute the entire primary manuscript ([`manuscript/reproducible_workflow.
 
 2. **Restore Pinned R Dependencies (First-Time Setup Takes ~5–15 Minutes)**:
    Clone the repository (or [download as a `.zip` archive](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/archive/main/CPM_validation_workflow-main.zip)) and restore the locked environment (note: on the very first run, [`.Rprofile`](./.Rprofile) / `renv::restore()` installs all required packages, which takes approximately **5–15 minutes** depending on your internet speed and R version; subsequent runs start immediately):
-   **Environment: R Console / RStudio**
-   ```{r}
+   **RStudio Console (`R`):**
+   ```r
    renv::restore()
    ```
 
@@ -201,37 +201,51 @@ To re-execute the entire primary manuscript ([`manuscript/reproducible_workflow.
    > **Troubleshooting `renv::restore()` on Windows or Different R Versions:**
    > - **R Version Compatibility:** The lockfile was generated on R 4.5.2 (verified on R $\ge 4.3$). If you run an earlier R version (e.g., R 4.3.x or 4.4.x), precompiled binaries may not match the locked package versions, causing `renv` to compile packages from source.
    > - **Missing Compiler on Windows (Rtools):** Compiling packages from source on Windows requires [Rtools](https://cran.r-project.org/bin/windows/Rtools/) matching your R version (e.g., Rtools43 for R 4.3, Rtools44 for R 4.4, Rtools45 for R 4.5).
-   > - **Non-Transactional Installs:** If `renv::restore()` fails during package unpacking or file locking on Windows, run:
+   > - **Non-Transactional Installs:** If `renv::restore()` fails during package unpacking or file locking on Windows, run this in the R console:
    >   ```r
    >   options(renv.config.install.transactional = FALSE)
    >   renv::restore(prompt = FALSE)
    >   ```
-   > - **Direct Binary Fallback:** You can also install current compatible binaries directly into your environment:
+   > - **Direct Binary Fallback:** You can also install current compatible binaries directly into your environment from the R console:
    >   ```r
    >   install.packages(c("knitr", "rmarkdown", "tidyverse", "pROC", "rms", "CalibrationCurves", "dcurves", "gt", "gtsummary", "gridExtra", "synthpop", "pmvalsampsize"))
    >   ```
 
 3. **(Optional) Set Up Python Environment**:
-   **Environment: Terminal (Bash / PowerShell / Command Prompt)**
-   ```{bash}
+   **Windows PowerShell:**
+   ```powershell
    python -m venv .venv
-   # Windows
-   .\.venv\Scripts\pip install -r requirements.txt
-   # macOS / Linux
-   .venv/bin/pip install -r requirements.txt
+   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+   ```
+
+   **macOS / Linux terminal (Bash):**
+   ```bash
+   python -m venv .venv
+   .venv/bin/python -m pip install -r requirements.txt
    ```
 
 ### Execution
 
-Execute the canonical entry-point script:
-**Environment: Terminal (Bash / PowerShell / Command Prompt)**
-```{bash}
+Run the canonical entry-point script from a terminal. `Rscript` is a terminal command that launches the R script; use the shell-specific block for your operating system.
+
+**Windows PowerShell:**
+```powershell
+Rscript manuscript/run_manuscript.R
+```
+
+**macOS / Linux terminal (Bash):**
+```bash
 Rscript manuscript/run_manuscript.R
 ```
 
 *Tip for rapid developer iteration / smoke testing:* To test execution quickly without computing the full 38,642-patient dataset, pass the `--fast` flag to render a representative 1,000-observation subsample:
-**Environment: Terminal (Bash / PowerShell / Command Prompt)**
-```{bash}
+**Windows PowerShell:**
+```powershell
+Rscript manuscript/run_manuscript.R --fast
+```
+
+**macOS / Linux terminal (Bash):**
+```bash
 Rscript manuscript/run_manuscript.R --fast
 ```
 
@@ -245,7 +259,7 @@ The workflow operationalizes the four core evaluation pillars recommended by [Va
 | :--- | :--- | :--- |
 | **1. Overall Performance (Risk Distribution)** | Separation and spread of predicted risks across observed outcomes (`0` vs. `1`) | • Mirrored proportion histograms by outcome status<br>• Side-by-side violin plots across `[0, 1]` (`risk_distribution.png`, `risk_distribution_violin.png`) |
 | **2. Discrimination** | Ability of the model to assign higher risks to patients who experience the event than to those who do not | • **AUROC (c-statistic)** with 95% confidence interval (`discrimination_results.csv`) |
-| **3. Calibration** | Agreement between estimated risks and observed event proportions across the risk spectrum | • **Flexible calibration curves** (LOESS & restricted cubic splines with 95% CI; `calibration.png`, `calibration2.png`)<br>• **Calibration-in-the-large (CITL)**, **Calibration Slope**, and **Observed-to-Expected (O/E) ratio** (`calibration_results.csv`) |
+| **3. Calibration** | Agreement between estimated risks and observed event proportions across the risk spectrum | • **Flexible calibration curves** (LOESS & restricted cubic splines with 95% CI; `calibration_loess.png`, `calibration_rcs.png`)<br>• **Calibration-in-the-large (CITL)**, **Calibration Slope**, and **Observed-to-Expected (O/E) ratio** (`calibration_results.csv`) |
 | **4. Clinical Utility** | Net clinical benefit of using the model to guide patient interventions across plausible decision thresholds ($p_t$) | • **Decision Curve Analysis (DCA)** comparing the model against *Treat All* and *Treat None* strategies (`decision_curve.png`, `decision_curve_results.csv`) |
 
 ### Composite Publication Figures
@@ -318,7 +332,7 @@ The repository separates generated outputs by workflow so custom validation runs
   - `validation_panel.png` & `.pdf`: Primary composite validation figure (Figure 1).
   - `synthetic_panel.png`: Unified 5-element synthetic comparison figure (Figure 2, manuscript & R workflow).
   - `risk_distribution.png` & `risk_distribution_violin.png`: Risk distribution histograms and violin plots.
-  - `calibration.png` & `calibration2.png`: Flexible calibration curves (`calibration.png` with LOESS smoothing and `calibration2.png` with restricted cubic splines).
+  - `calibration_loess.png` & `calibration_rcs.png`: Flexible calibration curves (`calibration_loess.png` with LOESS smoothing and `calibration_rcs.png` with restricted cubic splines).
   - `decision_curve.png`: Decision curve analysis plot.
 
 ---
