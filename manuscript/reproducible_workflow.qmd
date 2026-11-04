@@ -151,9 +151,9 @@ The workflow is intentionally designed to minimize technical barriers.
 While full programmatic control is available via Quarto (including R and Python), users are not required to be advanced programmers.
 The workflow is distributed through three complementary access pathways:
 
-1.  *Interactive Web Application (ShinyApp):* An interactive CPM Validation Suite allowing clinicians to drag-and-drop their validation dataset (CSV, TSV, or RDS format), inspect all figures interactively, and download 300 DPI publication plots and summary tables without writing code. The app can be accessed at <https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud>. We do not collect any user data, and the app is hosted on a secure server but we recommend only uploading minimally necessary data (e.g., outcome and predicted probabilities).
+1.  *Interactive Web Application (ShinyApp):* An interactive CPM Validation Suite allowing clinicians to drag-and-drop their validation dataset (CSV, TSV, or RDS format), inspect all figures interactively, and download 300 DPI publication plots and summary tables without writing code (see Appendix @sec-app-shiny-guide for an interface walkthrough). The app can be accessed at <https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud>. We do not collect any user data, and the app is hosted on a secure server but we recommend only uploading minimally necessary data (e.g., outcome and predicted probabilities).
 2.  *Quarto Notebook:* A clean, downloadable notebook ([`notebook_validation.qmd`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/notebook_validation.qmd)) that can be executed interactively with plain-language parameter options. We recommend users to download the whole repository to ensure all dependencies are available and to avoid potential issues with missing files or version mismatches.
-3.  *Version-Controlled Repository:* A public repository containing all source code of the manuscript, notebook and app. Users can fork or clone the repository to run the workflow locally, modify it, or extend it for their own research purposes. The repository includes a `renv.lock` file to ensure consistent package versions across systems. We welcome community contributions, bug reports, and feature requests via the repository's issue tracker.
+3.  *Version-Controlled Repository:* A public repository containing all source code of the manuscript, notebook and app. Users can fork, clone, or directly download a ZIP archive of the repository without requiring Git installation (see Appendix @sec-app-repo-guide). The repository includes a `renv.lock` file to ensure consistent package versions across systems. We welcome community contributions, bug reports, and feature requests via the repository's issue tracker.
 
 ## Before you start
 
@@ -184,8 +184,7 @@ If necessary, harmonize variable definitions to align with the original model's 
 
 Adequate sample size is critical to achieve acceptable precision for key validation performance measures (such as the c-statistic, calibration slope, and calibration-in-the-large).
 Historical rules of thumb (such as requiring 10 events per parameter or arbitrary minimums like 100 events and 100 non-events) are insufficient for rigorous validation [@rileyMinimumSampleSize2021a; @rileyEvaluationClinicalPrediction2024a].
-Instead, modern methodological standards require sample size to be formally calculated to ensure acceptable precision (target 95% confidence interval width) across three core criteria: (1) precise estimation of the Observed/Expected (O/E) ratio, (2) precise estimation of the calibration slope, and (3) precise estimation of the concordance index / AUROC [@rileyMinimumSampleSize2021a; @steyerbergRecentCriteriaSimple2026; @sadatsafaviBayesianSampleSize2026a].
-The workflow automates this formal sample size calculation directly via the `pmvalsampsize` R package [@rileyMinimumSampleSize2021a].
+Instead, modern methodological standards require sample size to be formally calculated to ensure acceptable precision, assurance or expected value for decision making [@rileyMinimumSampleSize2021a; @sadatsafaviBayesianSampleSize2026a; @steyerbergRecentCriteriaSimple2026]. This workflow uses Riley's method as implemented in the `pmvalsampsize` R package to ensure target 95% confidence interval width across three core criteria: (1) precise estimation of the Observed/Expected (O/E) ratio, (2) precise estimation of the calibration slope, and (3) precise estimation of the concordance index / AUROC [@rileyMinimumSampleSize2021a].
 Based on the validation dataset's observed outcome prevalence and estimated c-statistic (or user-prespecified anticipated values via document parameters or application controls), along with the linear predictor distribution, the workflow computes the required minimum sample size and event count across all three criteria, and flags potential sample size shortfalls.
 If the sample size is inadequate, investigators should consider multicenter data pooling, or delaying validation until sufficient events accrue.
 
@@ -349,7 +348,10 @@ write.csv(
 
 ### Data import and checks
 
-The validation dataset is imported and checked before any analysis: the outcome and estimated-probability columns are identified, missing and invalid values are excluded while warning the user that imputation should be considered, estimated probabilities of exactly 0 or 1 are bounded away from these values so that their logit can be computed for the calibration analysis, and sample size adequacy is formally evaluated across O/E, calibration slope, and c-statistic precision criteria using the `pmvalsampsize` R package [@rileyMinimumSampleSize2021a; @steyerbergRecentCriteriaSimple2026].
+The researcher imports the validation dataset, and the workflow automatically checks, before any analysis, whether the outcome and estimated-probability columns are present and whether there are missing or invalid values.
+Rows with such values are excluded, and the user is warned that imputation should be considered.
+Estimated probabilities of exactly 0 or 1 are bounded away from these values so that their logit can be computed for the calibration analysis.
+Sample size adequacy is formally evaluated across O/E, calibration slope, and c-statistic precision criteria using the `pmvalsampsize` R package [@rileyMinimumSampleSize2021a; @steyerbergRecentCriteriaSimple2026].
 The environment is managed so that the package versions are restored consistently across systems (see the [Reproducibility](#reproducibility) section).
 
 ```{r setup}
@@ -749,7 +751,7 @@ All tables and figures used in this manuscript are automatically generated when 
 ## The four key performance measures
 
 
-The four key performance measures for evaluating the prediction model are based on the work of @vancalsterEvaluationPerformanceMeasures2025a , who reviewed commonly used performance measures and recommended a small set of measures and plots as key results, whereas other measures are not recommended or discouraged:
+The four key performance measures used in this workflow follow the recommendations of @vancalsterEvaluationPerformanceMeasures2025a, who reviewed commonly used performance measures and recommended a small set of measures and plots as key results, while advising against or discouraging the use of other measures:
 
 1.  **Discrimination**: The ability of the model to distinguish between participants with and without the outcome. This is quantified using the area under the receiver operating characteristic curve (AUROC).
 2.  **Calibration**: The agreement between the estimated probabilities and the actual outcomes. This is best assessed through flexible calibration plots.
@@ -2025,9 +2027,9 @@ In accordance with the *Journal of Reproducible Statistics* reproducibility-pack
 
 Recognizing that clinical investigators and healthcare researchers possess varied technical backgrounds, access to the validation tools is organized into three flexible tiers:
 
-1.  **Interactive Web Application (Zero-Code):** For non-technical users seeking immediate, code-free external validation, the [CPM Validation Suite](https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud) provides an interactive browser interface to upload CSV, TSV, or RDS datasets, verify column mappings, customize decision thresholds, and export publication-ready 300 DPI figures and tables without software installation. The [application source code](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/app.R) is available on GitLab.
+1.  **Interactive Web Application (Zero-Code):** For non-technical users seeking immediate, code-free external validation, the [CPM Validation Suite](https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud) provides an interactive browser interface to upload CSV, TSV, or RDS datasets, verify column mappings, customize decision thresholds, and export publication-ready 300 DPI figures and tables without software installation. The [application source code](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/app.R) is available on GitLab (see Appendix @sec-app-shiny-guide for step-by-step visual documentation).
 2.  **Direct Notebook Download:** Investigators working in RStudio can download the executable Quarto document (`notebook_validation.qmd`) directly from this article with a single click, or access the [notebook source on GitLab](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/notebook_validation.qmd), configure their local file path in the YAML header, and render the entire validation workflow locally.
-3.  **Open-source Gitlab Repository:** For computational researchers, biostatisticians, and pipeline integration, the complete version-controlled [GitLab repository](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow) is hosted publicly for cloning, adaptation, and collaborative development.
+3.  **Open-source Gitlab Repository:** For computational researchers, biostatisticians, and pipeline integration, the complete version-controlled [GitLab repository](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow) is hosted publicly for cloning, adaptation, and collaborative development (see Appendix @sec-app-repo-guide for repository navigation and ZIP archive download).
 
 The code creates a folder (`manuscript/manuscript_reproducible/`) that collects everything needed for manuscript transparency and reproducibility (observed estimated risks with outcomes, the synthetic companion dataset, and the figures and tables of the main validation); it is rebuilt on every run, and its structure is shown below.
 Instructions for running the workflow, including environment restoration, are given in the downloadable notebook.
@@ -2368,10 +2370,90 @@ cat(
 
 ## Appendix {.appendix .unnumbered}
 
+### Extended Performance Evaluation {#sec-app-extended-metrics}
+
 ```{r}
 #| label: tbl-performance-measures-extended
 #| tbl-cap: "Extended performance measures across evaluation domains according to Van Calster et al. (2025)"
 #| code-summary: "Display extended performance measures table with 95% confidence intervals"
 #| cache: false
-tbl_extended_gt
+if (knitr::is_latex_output()) {
+  tbl_extended_gt |>
+    cols_width(
+      measure ~ pct(46),
+      estimate ~ pct(16),
+      ci_95 ~ pct(24),
+      target_value ~ pct(14)
+    ) |>
+    tab_options(
+      table.font.size = "6.8pt",
+      data_row.padding = "0.2pt",
+      row_group.padding = "0.5pt",
+      column_labels.padding = "0.8pt",
+      source_notes.font.size = "5.8pt",
+      source_notes.padding = "1pt",
+      latex.use_longtable = TRUE
+    )
+} else {
+  tbl_extended_gt
+}
 ```
+
+\newpage
+
+### Navigating the Repository and Downloading Archives {#sec-app-repo-guide}
+
+The clinical prediction model validation workflow and manuscript generation pipeline are hosted in an open-access repository at <https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow>. The repository is organized to separate user-facing external validation tools from the manuscript generation pipeline:
+
+1. **User-facing validation tools (project root):**
+   - `notebook_validation.qmd`: Quarto validation notebook with synchronized R and Python tabs for evaluating custom prediction models on tabular data.
+   - `app.R`: Zero-code interactive Shiny web suite providing guided data validation, automated sample size adequacy planning, and exportable bundles.
+   - `process_data/`: Contains preprocessed validation cohorts and the illustrative sample dataset (`validation_sample_2000.csv`).
+
+2. **Manuscript and reproducible case study (`manuscript/`):**
+   - `reproducible_workflow.qmd`: Quarto source for the complete peer-reviewed manuscript and GUSTO-I case study.
+   - `run_manuscript.R`: Execution entry point that regenerates all manuscript figures, tables, and HTML/PDF documents.
+
+Researchers and peer reviewers can download the complete codebase without requiring Git command-line tools by clicking the **Code** dropdown button on the repository home page and selecting **zip** under **Download source code** (@fig-app-repo-download), or via direct archive download at <https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/archive/main/CPM_validation_workflow-main.zip>.
+
+![Repository navigation and ZIP archive download on GitLab. Clicking the **Code** button reveals direct download links for the repository archive (`.zip`) alongside Git clone URLs (`SSH` and `HTTPS`).](screenshots/gitlab_download_zip.png){#fig-app-repo-download fig-alt="GitLab repository interface showing the project file directory and the expanded Code dropdown menu with the ZIP download option highlighted." width="95%"}
+
+\newpage
+
+### Interactive Model Validation via the CPM Validation Suite {#sec-app-shiny-guide}
+
+For researchers preferring an interactive, zero-code environment, the **CPM Validation Suite** is deployed online at <https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud> and can also be executed locally from an R terminal via `shiny::runApp("app.R")`.
+
+The application guides users through data upload, sample size precision planning, flexible performance evaluation, and bundle export:
+
+1. **Data selection and sample size adequacy planning (@fig-app-shiny-data-upload):**
+   - Users can upload validation cohorts formatted as CSV, TSV, or RDS files, or click **Load Example Dataset** to evaluate the 2,000-participant GUSTO-I case study.
+   - Dropdown selectors confirm observed binary outcomes (`0/1`) and estimated risks (`0 to 1`).
+   - The application automatically benchmarks the validation sample against the four precision criteria of @rileyEvaluationClinicalPrediction2024 using `pmvalsampsize`, highlighting sample size adequacy for O/E ratio, calibration slope and AUROC.
+
+2. **Flexible calibration and discrimination evaluation (@fig-app-shiny-cal):**
+   - The **Calibration** tab visualizes flexible calibration curves (LOESS and restricted cubic splines) with pointwise 95% confidence intervals, plotted alongside the ideal 45-degree reference line.
+   - Top-tier summary cards display key quantitative metrics with analytical 95% confidence intervals: AUROC, calibration intercept (CITL), calibration slope, and O/E ratio.
+   - The `</> Code` button exposes executable R and Python code snippets pre-populated with active dataset parameters for transparent reporting.
+
+3. **Clinical utility assessment via Decision Curve Analysis (@fig-app-shiny-dca):**
+   - The **Decision Curves** tab calculates and plots the net benefit across clinically relevant decision thresholds, comparing the model against default "treat-all" and "treat-none" policies.
+   - Tabular net benefit summaries can be inspected and exported directly as CSV.
+
+4. **One-click reproducibility bundle export (@fig-app-shiny-repro):**
+   - The **Reproducibility** tab packages all analytical results into a downloadable `.zip` archive (`validation_reproducible.zip`).
+   - The bundle contains analysis-ready datasets (`validation_predictions_used.csv`), summary tables (CSV and HTML), high-resolution figures across multiple formats (PNG at 300 DPI, vector PDF, SVG, TIFF), and an R reproduction script.
+
+![Interactive data exploration and sample size adequacy planning in the CPM Validation Suite. The interface displays data source configuration, column validation, and criterion-by-criterion sample size benchmarking via `pmvalsampsize`.](screenshots/app_screenshot_data_exploration.png){#fig-app-shiny-data-upload fig-alt="CPM Validation Suite web application showing the Data Exploration tab with sample size adequacy and column mapping controls." width="95%"}
+
+\newpage
+
+![Interactive calibration curve evaluation in the CPM Validation Suite. Flexible calibration curves (LOESS) with 95% confidence intervals are displayed alongside summary metric cards (AUROC, CITL, calibration slope, and O/E ratio) and code export modals.](screenshots/app_screenshot_calibration.png){#fig-app-shiny-cal fig-alt="CPM Validation Suite web application showing the Calibration tab with flexible calibration curve and summary metric cards." width="95%"}
+
+\newpage
+
+![Decision Curve Analysis in the CPM Validation Suite. The interface plots net benefit curves across threshold probabilities and provides a tabular net benefit summary with CSV export.](screenshots/app_screenshot_decision_curves.png){#fig-app-shiny-dca fig-alt="CPM Validation Suite web application showing the Decision Curves tab with net benefit curves and tabular summary." width="95%"}
+
+\newpage
+
+![Reproducibility bundle export in the CPM Validation Suite. The tab provides one-click download of the complete validation archive (`validation_reproducible.zip`), high-resolution figure exports, and Figure 1 validation panel previews.](screenshots/app_screenshot_reproducibility.png){#fig-app-shiny-repro fig-alt="CPM Validation Suite web application showing the Reproducibility tab with export buttons and Figure 1 preview." width="95%"}
