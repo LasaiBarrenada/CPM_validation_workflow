@@ -3120,15 +3120,30 @@ server <- function(input, output, session) {
       dca_val <- dca_full_df()
       write.csv(dca_val, file.path(tables_dir, "decision_curve_results.csv"), row.names = FALSE)
       
-      dca_summary_rows <- dca_val |>
-        filter(round(threshold, 2) %in% c(0.05, 0.10, 0.20)) |>
-        transmute(
-          category = "Clinical utility",
-          measure = paste0("Net benefit (threshold = ", round(threshold * 100), "%)"),
-          estimate = model,
-          lower_95 = NA_real_,
-          upper_95 = NA_real_
-        )
+      # Select representative decision thresholds within evaluated range
+      fmt_pct_app <- function(p) {
+        pct <- p * 100
+        ifelse(abs(pct - round(pct)) < 1e-6, sprintf("%.0f%%", pct), sprintf("%.1f%%", pct))
+      }
+      
+      candidate_thresholds <- c(0.05, 0.10, 0.20)
+      target_ts <- candidate_thresholds[
+        candidate_thresholds >= min(dca_val$threshold) &
+        candidate_thresholds <= max(dca_val$threshold)
+      ]
+      if (length(target_ts) == 0) {
+        target_ts <- as.numeric(quantile(dca_val$threshold, probs = c(0.25, 0.50, 0.75)))
+      }
+      matched_idx <- unique(sapply(target_ts, function(t) which.min(abs(dca_val$threshold - t))))
+      dca_summary_sub <- dca_val[matched_idx, ] |> arrange(threshold)
+
+      dca_summary_rows <- data.frame(
+        category = "Clinical utility",
+        measure = paste0("Net benefit (threshold = ", fmt_pct_app(dca_summary_sub$threshold), ")"),
+        estimate = dca_summary_sub$model,
+        lower_95 = rep(NA_real_, nrow(dca_summary_sub)),
+        upper_95 = rep(NA_real_, nrow(dca_summary_sub))
+      )
       perf_core_df <- bind_rows(disc_df, cal_df, dca_summary_rows)
       write.csv(perf_core_df, file.path(tables_dir, "performance_results.csv"), row.names = FALSE)
       perf_core_gt <- gt(perf_core_df, groupname_col = "category") |>
@@ -3147,16 +3162,16 @@ server <- function(input, output, session) {
       write.csv(perf_tab, file.path(tables_dir, "performance_results_extended.csv"), row.names = FALSE)
       gt::gtsave(build_gt_table(), file.path(tables_dir, "performance_results_extended.html"))
       
-      # Validation summary table (AUROC + Net Benefit @ 10%)
+      # Validation summary table (AUROC + Net Benefit)
       auroc <- res_obj$auroc
       auroc_ci <- res_obj$auroc_ci
-      nb_10_est <- NA_real_
-      if (!is.null(dca_val)) {
-        nb_row <- dca_val |> filter(round(threshold, 2) == 0.10)
-        if (nrow(nb_row) > 0) nb_10_est <- nb_row$model[1]
-      }
+      idx_summary <- which.min(abs(dca_val$threshold - 0.10))
+      nb_summary_thresh <- dca_val$threshold[idx_summary]
+      nb_10_est <- dca_val$model[idx_summary]
+      nb_label <- paste0("Net Benefit (at ", fmt_pct_app(nb_summary_thresh), " threshold)")
+      
       tbl_val_summary <- data.frame(
-        `Validation Metric` = c("AUROC (c-statistic)", "Net Benefit (at 10% threshold)"),
+        `Validation Metric` = c("AUROC (c-statistic)", nb_label),
         Estimate = c(sprintf("%.2f", auroc), if (!is.na(nb_10_est)) sprintf("%.3f", nb_10_est) else "—"),
         `95% CI` = c(sprintf("[%.2f, %.2f]", auroc_ci[1], auroc_ci[3]), "—"),
         check.names = FALSE

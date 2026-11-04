@@ -22,7 +22,7 @@ Depending on your coding background and research goals, choose one of the three 
 | :--- | :--- | :--- | :--- |
 | **Validate custom data without writing code** | [**CPM Validation Suite (Web App)**](https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud) | None (Browser only) | [Jump to Web App](#1-interactive-web-application-zero-code) |
 | **Validate custom data in my local R or Python IDE** | [**`notebook_validation.qmd`**](./notebook_validation.qmd) | [Download ZIP](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/archive/main/CPM_validation_workflow-main.zip) + RStudio / VS Code | [Jump to Notebook Guide](#2-using-the-validation-notebook-low-code) |
-| **Reproduce the complete manuscript & GUSTO-I case study** | **`Rscript run_all.R`** | [Download ZIP](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/archive/main/CPM_validation_workflow-main.zip) / Git clone + R runtime | [Jump to Manuscript Reproduction](#3-reproducing-the-full-manuscript-pipeline) |
+| **Reproduce the complete manuscript & GUSTO-I case study** | **`Rscript manuscript/run_manuscript.R`** | [Download ZIP](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/archive/main/CPM_validation_workflow-main.zip) / Git clone + R runtime | [Jump to Manuscript Reproduction](#3-reproducing-the-full-manuscript-pipeline) |
 
 ---
 
@@ -46,7 +46,7 @@ The repository is organized to clearly separate **user-facing validation tools**
 | **Manuscript Source** | [`manuscript/reproducible_workflow.qmd`](./manuscript/reproducible_workflow.qmd) | Primary executable manuscript document (compiles to HTML & PDF) |
 | **Rendered Article** | [`manuscript/reproducible_workflow.html`](./manuscript/reproducible_workflow.html) & [`.pdf`](./manuscript/reproducible_workflow.pdf) | Compiled HTML and PDF versions of the manuscript |
 | **Manuscript Bundle** | [`manuscript/manuscript_reproducible/`](./manuscript/manuscript_reproducible/) | Tracked transparency bundle (GUSTO-I data, synthetic data, 300 DPI figures, tables) |
-| **Master Entry Point** | [`run_all.R`](./run_all.R) | Root script (`Rscript run_all.R`) that regenerates all manuscript outputs from scratch |
+| **Master Entry Point** | [`manuscript/run_manuscript.R`](./manuscript/run_manuscript.R) | Script (`Rscript manuscript/run_manuscript.R`) that regenerates all manuscript outputs from scratch |
 
 *(For the complete directory schema and file hierarchy, see [📁 Full Repository Structure](#-repository-structure) below.)*
 
@@ -226,13 +226,13 @@ To re-execute the entire primary manuscript ([`manuscript/reproducible_workflow.
 Execute the canonical entry-point script:
 **Environment: Terminal (Bash / PowerShell / Command Prompt)**
 ```{bash}
-Rscript run_all.R
+Rscript manuscript/run_manuscript.R
 ```
 
 *Tip for rapid developer iteration / smoke testing:* To test execution quickly without computing the full 38,642-patient dataset, pass the `--fast` flag to render a representative 1,000-observation subsample:
 **Environment: Terminal (Bash / PowerShell / Command Prompt)**
 ```{bash}
-Rscript run_all.R --fast
+Rscript manuscript/run_manuscript.R --fast
 ```
 
 ---
@@ -274,6 +274,7 @@ The workflow operationalizes the four core evaluation pillars recommended by [Va
 │   ├── reproducible_workflow.qmd                  # Primary executable manuscript document
 │   ├── reproducible_workflow.html                 # Rendered manuscript in HTML format (tracked)
 │   ├── reproducible_workflow.pdf                  # Rendered manuscript in PDF format via LuaLaTeX (tracked)
+│   ├── run_manuscript.R                           # Canonical entry-point script to regenerate all manuscript outputs
 │   ├── reproducible.bib                           # Manuscript bibliography metadata
 │   ├── code-comparison.css                        # Custom CSS styling for HTML manuscript
 │   ├── partials/                                  # LaTeX template partials (title.tex, before-body.tex)
@@ -281,7 +282,6 @@ The workflow operationalizes the four core evaluation pillars recommended by [Va
 │       ├── data/                                  # Processed validation predictions & synthetic dataset
 │       ├── figures/                               # High-resolution (300 DPI) publication figures
 │       └── tables/                                # Exported CSV and HTML validation tables
-├── run_all.R                                      # Canonical entry-point script to regenerate all manuscript outputs
 ├── tests/
 │   └── parity_check.R                             # Automated numerical parity test between R and Python notebook tabs
 ├── .gitlab-ci.yml                                 # CI configuration for automated manuscript & notebook testing
@@ -299,7 +299,7 @@ The workflow operationalizes the four core evaluation pillars recommended by [Va
 The repository separates generated outputs by workflow so custom validation runs never overwrite manuscript assets:
 
 - **Notebook Bundles (`validation_reproducible/` & `validation_reproducible_python/` at root)**: Generated directly by `notebook_validation.qmd` when validating custom cohorts in R and Python respectively.
-- **Manuscript Reproduction Bundle (`manuscript/manuscript_reproducible/`)**: Generated by `Rscript run_all.R` (or rendering `manuscript/reproducible_workflow.qmd`) from the primary GUSTO-I case study ($N = 38,642$).
+- **Manuscript Reproduction Bundle (`manuscript/manuscript_reproducible/`)**: Generated by `Rscript manuscript/run_manuscript.R` (or rendering `manuscript/reproducible_workflow.qmd`) from the primary GUSTO-I case study ($N = 38,642$).
 
 ### Core Generated Files (Synchronized Across R and Python Bundles)
 
@@ -330,7 +330,7 @@ The repository includes a GitLab CI pipeline ([`.gitlab-ci.yml`](./.gitlab-ci.ym
 - **Job `render-article`**:
   - Restores dependencies from `renv.lock`.
   - Sets up TinyTeX and verifies CTAN package mirrors.
-  - Executes `Rscript run_all.R --fast` as a smoke test to verify end-to-end rendering of HTML, PDF, and the `manuscript/manuscript_reproducible/` bundle within CI runner memory limits.
+  - Executes `Rscript manuscript/run_manuscript.R --fast` as a smoke test to verify end-to-end rendering of HTML, PDF, and the `manuscript/manuscript_reproducible/` bundle within CI runner memory limits.
 - **Job `parity-test`**:
   - Renders `notebook_validation.qmd` on the 2,000-row sample (`process_data/validation_sample_2000.csv`) with both R and Python enabled and runs `Rscript tests/parity_check.R` to verify 1-to-1 file parity and numerical agreement within `1e-6`.
 - **Job `render-notebook`**:

@@ -138,7 +138,7 @@ This workflow has been designed in accordance with the TRIPOD+AI reporting guide
 | **Items 18c, 18e & 18f** | Protocol, data sharing (synthetic data), code sharing & DOIs | **Partial (Code & synthetic data)** | The workflow generates a reproducible suite to be shared with the published paper. |
 | **TRIPOD-Cluster (Items 12d & 23b)** | Multicenter / clustered validation | **No** | Perform the validation by cluster and then combine the performance using adequate methods [@debrayFrameworkMetaanalysisPrediction2019; @wynantsRandomeffectsMetaanalysisClinical2018; @barrenadaClusteredFlexibleCalibration2026]. |
 
-: Summary of TRIPOD+AI external validation requirements automated by the workflow versus those requiring separate investigator action {#tbl-tripod-scope}
+: Summary of selected TRIPOD+AI external validation items automated by the workflow versus those requiring separate investigator action {#tbl-tripod-scope}
 
 ```{=latex}
 \endgroup
@@ -158,7 +158,7 @@ The workflow is distributed through three complementary access pathways:
 ## Before you start
 
 Several guidelines emphasize methodological rigor to avoid biased or misleading performance estimates [@rileyEvaluationClinicalPrediction2024].
-Conducting and reporting an external validation study should be structured according to the TRIPOD+AI reporting guideline [@collinsTRIPOD+AIStatementUpdated2024].
+Conducting and reporting an external validation study should be structured according to the TRIPOD+AI reporting guideline [@collinsTRIPOD+AIStatementUpdated2024]. This includes all items mentioned in @tbl-tripod-scope, as well as additional items that ensure transparent reporting .
 Before evaluating how well an existing model performs on new data, consider the following preparatory steps:
 
 ### Pre-specify the Statistical Analysis Plan (SAP)
@@ -184,7 +184,7 @@ If necessary, harmonize variable definitions to align with the original model's 
 
 Adequate sample size is critical to achieve acceptable precision for key validation performance measures (such as the c-statistic, calibration slope, and calibration-in-the-large).
 Historical rules of thumb (such as requiring 10 events per parameter or arbitrary minimums like 100 events and 100 non-events) are insufficient for rigorous validation [@rileyMinimumSampleSize2021a; @rileyEvaluationClinicalPrediction2024a].
-Instead, modern methodological standards require sample size to be formally calculated to ensure acceptable precision (target 95% confidence interval width) across three core criteria: (1) precise estimation of the Observed/Expected (O/E) ratio (target CI width $\le 0.20$), (2) precise estimation of the calibration slope (target CI width $\le 0.20$), and (3) precise estimation of the concordance index / AUROC (target CI width $\le 0.10$) [@rileyMinimumSampleSize2021a; @steyerbergRecentCriteriaSimple2026; @sadatsafaviBayesianSampleSize2026a].
+Instead, modern methodological standards require sample size to be formally calculated to ensure acceptable precision (target 95% confidence interval width) across three core criteria: (1) precise estimation of the Observed/Expected (O/E) ratio, (2) precise estimation of the calibration slope, and (3) precise estimation of the concordance index / AUROC [@rileyMinimumSampleSize2021a; @steyerbergRecentCriteriaSimple2026; @sadatsafaviBayesianSampleSize2026a].
 The workflow automates this formal sample size calculation directly via the `pmvalsampsize` R package [@rileyMinimumSampleSize2021a].
 Based on the validation dataset's observed outcome prevalence and estimated c-statistic (or user-prespecified anticipated values via document parameters or application controls), along with the linear predictor distribution, the workflow computes the required minimum sample size and event count across all three criteria, and flags potential sample size shortfalls.
 If the sample size is inadequate, investigators should consider multicenter data pooling, or delaying validation until sufficient events accrue.
@@ -1237,22 +1237,34 @@ Note that here 10% is used for illustrative purposes; in practice, the decision 
 #| code-summary: "Calculate performance measures and export summary results"
 #| cache: false
 # Extract net benefit at illustrative decision thresholds
-selected_thresholds <- c(0.10, 0.20, 0.30)
-dca_summary <- dca_results |>
+model_dca <- dca_results |>
   as_tibble() |>
-  filter(
-    variable == "predicted_prob",
-    round(threshold, 2) %in% selected_thresholds
-  ) |>
+  filter(variable == "predicted_prob")
+
+candidate_thresholds <- c(0.10, 0.20, 0.30)
+target_ts <- candidate_thresholds[
+  candidate_thresholds >= min(model_dca$threshold) &
+  candidate_thresholds <= max(model_dca$threshold)
+]
+if (length(target_ts) == 0) {
+  target_ts <- as.numeric(quantile(model_dca$threshold, probs = c(0.25, 0.50, 0.75)))
+}
+
+matched_indices <- unique(sapply(target_ts, function(t) which.min(abs(model_dca$threshold - t))))
+dca_summary <- model_dca[matched_indices, ] |>
   arrange(threshold)
-nb_10_est <- dca_summary$net_benefit[round(dca_summary$threshold, 2) == 0.10][1]
+
+fmt_thresh_pct <- function(p) {
+  pct <- p * 100
+  ifelse(abs(pct - round(pct)) < 1e-6, sprintf("%.0f%%", pct), sprintf("%.1f%%", pct))
+}
 
 clinical_utility_results <- data.frame(
   category = "Clinical utility",
-  measure = paste0("Net benefit (threshold = ", scales::percent(dca_summary$threshold, accuracy = 1), ")"),
+  measure = paste0("Net benefit (threshold = ", fmt_thresh_pct(dca_summary$threshold), ")"),
   estimate = dca_summary$net_benefit,
-  lower_95 = NA_real_,
-  upper_95 = NA_real_
+  lower_95 = rep(NA_real_, nrow(dca_summary)),
+  upper_95 = rep(NA_real_, nrow(dca_summary))
 )
 
 performance_results <- bind_rows(
@@ -1431,11 +1443,14 @@ plots_row <- gridExtra::arrangeGrob(
 )
 
 # Table summary
-nb_10_est <- dca_summary$net_benefit[round(dca_summary$threshold, 2) == 0.10][1]
+idx_summary <- which.min(abs(model_dca$threshold - 0.10))
+nb_summary_thresh <- model_dca$threshold[idx_summary]
+nb_summary_est <- model_dca$net_benefit[idx_summary]
+nb_summary_label <- paste0("Net Benefit (at ", fmt_thresh_pct(nb_summary_thresh), " threshold)")
 
 tbl_validation_summary <- data.frame(
-  `Validation Metric` = c("AUROC (c-statistic)", "Net Benefit (at 10% threshold)"),
-  Estimate = c(sprintf("%.2f", auroc), sprintf("%.3f", nb_10_est)),
+  `Validation Metric` = c("AUROC (c-statistic)", nb_summary_label),
+  Estimate = c(sprintf("%.2f", auroc), sprintf("%.3f", nb_summary_est)),
   `95% CI` = c(sprintf("[%.2f, %.2f]", auroc_ci[1], auroc_ci[3]), "—"),
   check.names = FALSE
 )
@@ -2008,7 +2023,7 @@ In accordance with the *Journal of Reproducible Statistics* reproducibility-pack
 
 - **Article type:** Applied / Software
 - **Repository & bundle location:** <https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow> (output bundle built at `manuscript/manuscript_reproducible/`)
-- **Single entry-point command:** `Rscript run_all.R` (executes `quarto render manuscript/reproducible_workflow.qmd --cache-refresh` from the project root to rebuild all figures, tables, synthetic surrogate data, the `manuscript/manuscript_reproducible/` bundle, and the HTML/PDF manuscript from scratch)
+- **Single entry-point command:** `Rscript manuscript/run_manuscript.R` (executes `quarto render manuscript/reproducible_workflow.qmd --cache-refresh` from the project root to rebuild all figures, tables, synthetic surrogate data, the `manuscript/manuscript_reproducible/` bundle, and the HTML/PDF manuscript from scratch)
 - **Pinned computing environment:** R package versions are locked in `renv.lock` and restored automatically via `renv::restore(prompt = FALSE)` (Python 3 equivalents for the dual-language notebook are pinned in `requirements.txt`); complete session information is reported in the appendix.
 - **Determinism & seeds:** All analytical performance estimators (DeLong AUROC, logistic recalibration intercept/slope, and Poisson log-scale O/E ratio) are deterministic; stochastic steps employ fixed, documented random seeds (`20261008` for the illustrative example data, `20261016` for synthetic data generation and `20261029` for the bootstrap in the appendix; all stored in `analysis_seeds`).
 
@@ -2340,7 +2355,7 @@ cat(
 ## Disclosures {.unnumbered}
 
 - **Data availability:** The clinical case study uses publicly accessible de-identified trial data from the GUSTO-I trial [@steyerbergClinicalPredictionModels2019], available from the [Vanderbilt Biostatistics repository](https://hbiostat.org/data/repo/gusto.rda) and in the GitLab reproducibility bundle ([validation predictions](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/manuscript/manuscript_reproducible/data/validation_predictions_used.csv)), evaluated as described by @rileyEvaluationClinicalPrediction2024. In addition, an illustrative synthetic companion dataset generated with `synthpop` (verified to contain no record identical to an observed one; not a privacy guarantee) ([synthetic validation data](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/manuscript/manuscript_reproducible/data/synthetic_validation_data.csv)) is shipped directly in the bundle to demonstrate sharing of surrogate data when raw clinical records cannot be made public (TRIPOD+AI Item 18e; "data available on request" is not used).
-- **Code availability:** The executable [Quarto source](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/manuscript/reproducible_workflow.qmd), single entry-point script ([`run_all.R`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/run_all.R)), pinned environment lockfiles ([`renv.lock`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/renv.lock) and [`requirements.txt`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/requirements.txt)), and the dual-language validation notebook ([`notebook_validation.qmd`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/notebook_validation.qmd)) are publicly available under the GNU General Public License v3.0 (GPL-3.0) in the [GitLab repository](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow). The [CPM Validation Suite web application](https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud) is also available online; its [application source](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/app.R) is in the repository.
+- **Code availability:** The executable [Quarto source](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/manuscript/reproducible_workflow.qmd), single entry-point script ([`manuscript/run_manuscript.R`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/manuscript/run_manuscript.R)), pinned environment lockfiles ([`renv.lock`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/renv.lock) and [`requirements.txt`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/requirements.txt)), and the dual-language validation notebook ([`notebook_validation.qmd`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/notebook_validation.qmd)) are publicly available under the GNU General Public License v3.0 (GPL-3.0) in the [GitLab repository](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow). The [CPM Validation Suite web application](https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud) is also available online; its [application source](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/app.R) is in the repository.
 - **AI use:** AI tools were used to assist with code generation, refactoring, and documentation formatting. All analytical logic, statistical methods, and manuscript text were reviewed, verified, and edited by the authors, who take full responsibility for the accuracy and integrity of the work.
 - **Funding:** LB is supported by the Research Foundation Flanders (FWO) grant 12A8F27N. The funder had no role in study design, data collection and analysis, decision to publish, or preparation of the manuscript.
 - **Competing interests:** None declared.

@@ -4,7 +4,9 @@ Last updated: 2026-11-04
 
 ## Current state
 
-- Repository-wide consistency & output bundle alignment (2026-11-04): synchronized YAML parameters, default dataset paths (`process_data/validation_sample_2000.csv`), `use_file_chooser: false` default, `.csv`/`.tsv`/`.rds` file-loading helpers, 7 probability column aliases, 7-column `cohort_summary` schema, 23-row extended performance table (`Sensitivity`, `Specificity`, `PPV`, and `NPV` on separate rows with PDF width constraints), `predictor_summary.csv`/`.html` exports, `calibration.png` (LOESS) + `calibration2.png` (RCS) exports, smoothed Python DCA curves (`frac=0.2`), mirrored proportion histograms in `app.R`, complete Shiny `.zip` bundle exports (`validation_reproducible.zip`), and GitLab CI TinyTeX installation across `notebook_validation.qmd`, `manuscript/reproducible_workflow.qmd`, `app.R`, `README.md`, `.gitlab-ci.yml`, and `tests/parity_check.R`. Verified with `tests/parity_check.R` and full HTML/PDF renders.
+- DCA threshold step robustness (2026-11-04): made decision threshold extraction adaptive and robust to arbitrary `threshold_step` and `[threshold_min, threshold_max]` ranges in `notebook_validation.qmd` (R and Python tabs), `manuscript/reproducible_workflow.qmd`, and `app.R`. Previously, `round(threshold, 2) %in% c(0.10, 0.20, 0.30)` caused a 0-row `dca_summary` and failed with `arguments imply differing number of rows: 1, 0` when `threshold_step` did not land exactly on 0.10, 0.20, or 0.30 (e.g. `threshold_step: 0.02` or `0.05`). Candidate thresholds are now mapped to the nearest evaluated threshold (`which.min(abs(threshold - t))`), `lower_95`/`upper_95` use length-safe vectors (`rep(NA_real_, nrow(dca_summary))`), and the summary table dynamically reports the exact evaluated threshold (e.g., `Net Benefit (at 11% threshold)`). Verified across step sizes from 0.001 to 0.50 and full `tests/parity_check.R`.
+
+- Repository-wide consistency & output bundle alignment (2026-11-04): moved and renamed `run_all.R` to `manuscript/run_manuscript.R` (supports running from either the root or `manuscript/`); synchronized YAML parameters, default dataset paths (`process_data/validation_sample_2000.csv`), `use_file_chooser: false` default, `.csv`/`.tsv`/`.rds` file-loading helpers, 7 probability column aliases, 7-column `cohort_summary` schema, 23-row extended performance table (`Sensitivity`, `Specificity`, `PPV`, and `NPV` on separate rows with PDF width constraints), `predictor_summary.csv`/`.html` exports, `calibration.png` (LOESS) + `calibration2.png` (RCS) exports, smoothed Python DCA curves (`frac=0.2`), mirrored proportion histograms in `app.R`, complete Shiny `.zip` bundle exports (`validation_reproducible.zip`), and GitLab CI TinyTeX installation across `notebook_validation.qmd`, `manuscript/reproducible_workflow.qmd`, `app.R`, `README.md`, `.gitlab-ci.yml`, and `tests/parity_check.R`. Verified with `tests/parity_check.R` and full HTML/PDF renders.
 
 - DCA legend position (2026-11-03): placed the Decision Curve Analysis legend consistently in the upper-right corner across all DCA plots in `notebook_validation.qmd` (R and Python individual DCA plots and Panel B of the validation panel), `manuscript/reproducible_workflow.qmd` (individual DCA, Panel B of the validation panel, and Panel D of the synthetic comparison panel), and `app.R` (interactive DCA plot, validation panel, and R/Python code modal snippets).
 
@@ -32,7 +34,7 @@ Last updated: 2026-11-04
 
 - Primary document: `manuscript/reproducible_workflow.qmd` (HTML and PDF render with closed-form calibration CIs, isolated inside the `manuscript/` directory alongside `reproducible.bib`, `code-comparison.css`, `partials/`, and `manuscript_reproducible/`). It is now a code-free, focused read (`echo: false`, no code-fold, no embedded template appendix); code-level instructions live in `notebook_validation.qmd` at the project root.
 
-- Fresh `Rscript run_all.R` render verified on 2026-11-03 with the project R 4.5.2 runtime (`HTML`, `PDF`, and `manuscript/manuscript_reproducible/` refreshed). Also verified clean compilation of `notebook_validation.qmd` to `notebook_validation.html`.
+- Fresh `Rscript manuscript/run_manuscript.R` render verified on 2026-11-04 (`HTML`, `PDF`, and `manuscript/manuscript_reproducible/` refreshed). Also verified clean compilation of `notebook_validation.qmd` to `notebook_validation.html`.
 
 - Validation notebook: `notebook_validation.qmd` at the project root with synchronized R and Python tabs across every analysis step (Quarto `panel-tabset group="language"`). Both languages produce numerically matching outputs (discrimination AUROC + DeLong CI, CITL, calibration slope, O/E ratio with closed-form CIs, LOESS/spline calibration curves, and decision-curve analysis) and build matching reproducibility folders (`validation_reproducible/` and `validation_reproducible_python/`).
 
@@ -42,7 +44,7 @@ Last updated: 2026-11-04
 
 - Target journal: Journal of Reproducible Statistics (https://jrepstat.fairpressjournals.com/).
 
-- Entry point: `Rscript run_all.R` (HTML + PDF render with `--cache-refresh`).
+- Entry point: `Rscript manuscript/run_manuscript.R` (HTML + PDF render with `--cache-refresh`).
 
 - README badges link to the deployed Shiny app and Quarto validation notebook; the article DOI badge is marked forthcoming until a DOI is assigned.
 - Updated the app, notebook, and DOI badge colors to a coordinated blue, gold, and slate palette consistent with the project styling.

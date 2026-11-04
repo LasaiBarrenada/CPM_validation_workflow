@@ -90,7 +90,7 @@ render-article:
       done
     - Rscript -e 'renv::restore(prompt = FALSE)'
     # Entry point for CI smoke test (runs fast subsample to respect runner memory limits):
-    - Rscript run_all.R --fast
+    - Rscript manuscript/run_manuscript.R --fast
     - test -s manuscript/reproducible_workflow.html
     - test -s manuscript/reproducible_workflow.pdf
     - test -s manuscript/manuscript_reproducible/data/validation_predictions_used.csv

@@ -1871,21 +1871,34 @@ To provide an integrated visual and numerical assessment of external performance
 #| code-summary: "Calculate performance measures and export summary results"
 
 # Extract net benefit at illustrative decision thresholds
-selected_thresholds <- c(0.10, 0.20, 0.30)
-dca_summary <- dca_results |>
+model_dca <- dca_results |>
   as_tibble() |>
-  filter(
-    variable == "predicted_prob",
-    round(threshold, 2) %in% selected_thresholds
-  ) |>
+  filter(variable == "predicted_prob")
+
+candidate_thresholds <- c(0.10, 0.20, 0.30)
+target_ts <- candidate_thresholds[
+  candidate_thresholds >= min(model_dca$threshold) &
+  candidate_thresholds <= max(model_dca$threshold)
+]
+if (length(target_ts) == 0) {
+  target_ts <- as.numeric(quantile(model_dca$threshold, probs = c(0.25, 0.50, 0.75)))
+}
+
+matched_indices <- unique(sapply(target_ts, function(t) which.min(abs(model_dca$threshold - t))))
+dca_summary <- model_dca[matched_indices, ] |>
   arrange(threshold)
+
+fmt_thresh_pct <- function(p) {
+  pct <- p * 100
+  ifelse(abs(pct - round(pct)) < 1e-6, sprintf("%.0f%%", pct), sprintf("%.1f%%", pct))
+}
 
 clinical_utility_results <- data.frame(
   category = "Clinical utility",
-  measure = paste0("Net benefit (threshold = ", scales::percent(dca_summary$threshold, accuracy = 1), ")"),
+  measure = paste0("Net benefit (threshold = ", fmt_thresh_pct(dca_summary$threshold), ")"),
   estimate = dca_summary$net_benefit,
-  lower_95 = NA_real_,
-  upper_95 = NA_real_
+  lower_95 = rep(NA_real_, nrow(dca_summary)),
+  upper_95 = rep(NA_real_, nrow(dca_summary))
 )
 
 performance_results <- bind_rows(
@@ -2110,11 +2123,14 @@ plots_row <- gridExtra::arrangeGrob(
 )
 
 # Table summary
-nb_10_est <- dca_summary$net_benefit[round(dca_summary$threshold, 2) == 0.10][1]
+idx_summary <- which.min(abs(model_dca$threshold - 0.10))
+nb_summary_thresh <- model_dca$threshold[idx_summary]
+nb_summary_est <- model_dca$net_benefit[idx_summary]
+nb_summary_label <- paste0("Net Benefit (at ", fmt_thresh_pct(nb_summary_thresh), " threshold)")
 
 tbl_validation_summary <- data.frame(
-  `Validation Metric` = c("AUROC (c-statistic)", "Net Benefit (at 10% threshold)"),
-  Estimate = c(sprintf("%.2f", auroc), sprintf("%.3f", nb_10_est)),
+  `Validation Metric` = c("AUROC (c-statistic)", nb_summary_label),
+  Estimate = c(sprintf("%.2f", auroc), sprintf("%.3f", nb_summary_est)),
   `95% CI` = c(sprintf("[%.2f, %.2f]", auroc_ci[1], auroc_ci[3]), "—"),
   check.names = FALSE
 )
@@ -2195,14 +2211,34 @@ Full quantitative estimates with analytical and bootstrap confidence intervals a
 #| eval: !expr params$run_python
 #| cache: false
 
-selected_thresholds = [0.10, 0.20, 0.30]
+candidate_thresholds = [0.10, 0.20, 0.30]
+target_ts = [
+    t for t in candidate_thresholds
+    if t >= float(thresholds.min()) and t <= float(thresholds.max())
+]
+if not target_ts:
+    target_ts = [float(np.percentile(thresholds, p)) for p in [25, 50, 75]]
+
+matched_indices = []
+for t in target_ts:
+    idx = int((np.abs(thresholds - t)).argmin())
+    if idx not in matched_indices:
+        matched_indices.append(idx)
+matched_indices.sort()
+
+
+def fmt_pct(p):
+    pct = p * 100.0
+    return f"{pct:.0f}%" if np.isclose(pct, round(pct), atol=1e-5) else f"{pct:.1f}%"
+
+
 dca_rows = []
-for t in selected_thresholds:
-    idx = (np.abs(thresholds - t)).argmin()
-    nb_val = decision_curve.loc[idx, "model"]
+for idx in matched_indices:
+    actual_t = float(thresholds[idx])
+    nb_val = float(decision_curve.loc[idx, "model"])
     dca_rows.append({
         "category": "Clinical utility",
-        "measure": f"Net benefit (threshold = {int(round(t * 100))}%)",
+        "measure": f"Net benefit (threshold = {fmt_pct(actual_t)})",
         "estimate": nb_val,
         "lower_95": np.nan,
         "upper_95": np.nan,
@@ -2218,18 +2254,18 @@ performance_results.to_csv(
 )
 
 # Export validation summary table to CSV (matches R validation_summary_table.csv)
-nb_10_match = decision_curve.loc[
-    np.isclose(decision_curve["threshold"], 0.10, atol=1e-3), "model"
-]
-nb_10_val = nb_10_match.values[0] if not nb_10_match.empty else float("nan")
+idx_summary = int((np.abs(thresholds - 0.10)).argmin())
+t_summary = float(thresholds[idx_summary])
+nb_summary_val = float(decision_curve.loc[idx_summary, "model"])
+nb_summary_label = f"Net Benefit (at {fmt_pct(t_summary)} threshold)"
 
 tbl_validation_summary = pd.DataFrame(
     {
         "Validation Metric": [
             "AUROC (c-statistic)",
-            "Net Benefit (at 10% threshold)",
+            nb_summary_label,
         ],
-        "Estimate": [f"{auroc:.2f}", f"{nb_10_val:.3f}"],
+        "Estimate": [f"{auroc:.2f}", f"{nb_summary_val:.3f}"],
         "95% CI": [f"[{auroc_lower:.2f}, {auroc_upper:.2f}]", "—"],
     }
 )
