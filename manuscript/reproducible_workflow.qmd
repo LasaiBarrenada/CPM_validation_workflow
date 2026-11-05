@@ -2010,7 +2010,9 @@ The automated workflow comes with some limitations.
 First, automated calculation of performance metrics cannot compensate for deficiencies in study design, inadequate sample size, or unrepresentative validation cohorts [@rileyEvaluationClinicalPrediction2024].
 Rather than relying on historical rules of thumb (e.g., 100 events / 100 non-events), the workflow incorporates formal sample size calculations via the `pmvalsampsize` package [@rileyMinimumSampleSize2021a] to ensure target precision across calibration and discrimination metrics; nonetheless, formal sample size planning should ideally be performed prior to study launch [@rileyEvaluationClinicalPrediction2024a; @steyerbergRecentCriteriaSimple2026; @sadatsafaviBayesianSampleSize2026a].
 Second, the workflow operates on complete pairs of observed outcomes and predicted probabilities; investigators remain responsible for inspecting missing predictor values and conducting imputation prior to generating risk predictions (TRIPOD+AI Item 11), as well as comparing baseline patient characteristics and case-mix against the original development study (TRIPOD+AI Items 16, 20b, and 20c).
-Finally, when validation data originate from multiple hospitals or clusters, or when evaluating algorithmic fairness across sociodemographic subgroups (TRIPOD+AI Items 14 and 23a), investigators should extend the core workflow with random-effects meta-analysis, clustered calibration curves [@debrayTransparentReportingMultivariable2023b; @barrenadaClusteredFlexibleCalibration2026], or stratified subgroup evaluations. These issues are not addressed in the current workflow, but the open-source repository is designed to facilitate collaborative development of extensions for these advanced use cases.
+Finally, when validation data originate from multiple hospitals or clusters, or when evaluating algorithmic fairness across sociodemographic subgroups (TRIPOD+AI Items 14 and 23a), investigators should extend the core workflow with random-effects meta-analysis, clustered calibration curves [@debrayTransparentReportingMultivariable2023b; @barrenadaClusteredFlexibleCalibration2026], or stratified subgroup evaluations.
+
+Looking ahead, future versions of the workflow will expand its methodological scope in three primary directions. First, we plan to incorporate missing-data handling via multiple imputation, allowing investigators to pool performance measures and flexible calibration curves across multiply imputed datasets using appropriate methods [@siskImputationMissingIndicators2023]. Second, we aim to introduce built-in support for clustered and multi-center validation data, implementing internal-external cross-validation, random-effects meta-analysis, and clustered flexible calibration curves to evaluate between-cluster heterogeneity [@barrenadaClusteredFlexibleCalibration2026; @debrayFrameworkMetaanalysisPrediction2019; @debrayTransparentReportingMultivariable2023b]. Third, we plan to extend the validation suite to other prediction settings beyond binary endpoints, most notably time-to-event (survival) outcomes as well as continuous and ordinal prediction targets. Because this initiative is developed as an open-access, community-driven resource, we actively welcome contributions, methodological extensions, and pull requests from other researchers, epidemiologists, and developers via our public repository (<https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow>).
 
 \newpage
 
@@ -2425,10 +2427,11 @@ For researchers preferring an interactive, zero-code environment, the **CPM Vali
 
 The application guides users through data upload, sample size precision planning, flexible performance evaluation, and bundle export:
 
-1. **Data selection and sample size adequacy planning (@fig-app-shiny-data-upload):**
+1. **Data selection, sample size adequacy planning, and predictor distributions (@fig-app-shiny-data-upload):**
    - Users can upload validation cohorts formatted as CSV, TSV, or RDS files, or click **Load Example Dataset** to evaluate the 2,000-participant GUSTO-I case study.
    - Dropdown selectors confirm observed binary outcomes (`0/1`) and estimated risks (`0 to 1`).
    - The application automatically benchmarks the validation sample against the four precision criteria of @rileyEvaluationClinicalPrediction2024 using `pmvalsampsize`, highlighting sample size adequacy for O/E ratio, calibration slope and AUROC.
+   - Above the interactive dataset explorer, an exportable clinical predictor distribution table (matching @tbl-predictors) summarizes predictor characteristics across outcome groups with one-click CSV and HTML downloads.
 
 2. **Flexible calibration and discrimination evaluation (@fig-app-shiny-cal):**
    - The **Calibration** tab visualizes flexible calibration curves (LOESS and restricted cubic splines) with pointwise 95% confidence intervals, plotted alongside the ideal 45-degree reference line.
@@ -2443,7 +2446,7 @@ The application guides users through data upload, sample size precision planning
    - The **Reproducibility** tab packages all analytical results into a downloadable `.zip` archive (`validation_reproducible.zip`).
    - The bundle contains analysis-ready datasets (`validation_predictions_used.csv`), summary tables (CSV and HTML), high-resolution figures across multiple formats (PNG at 300 DPI, vector PDF, SVG, TIFF), and an R reproduction script.
 
-![Interactive data exploration and sample size adequacy planning in the CPM Validation Suite. The interface displays data source configuration, column validation, and criterion-by-criterion sample size benchmarking via `pmvalsampsize`.](screenshots/app_screenshot_data_exploration.png){#fig-app-shiny-data-upload fig-alt="CPM Validation Suite web application showing the Data Exploration tab with sample size adequacy and column mapping controls." width="95%"}
+![Interactive data exploration and baseline predictor distributions in the CPM Validation Suite. The interface displays the clinical predictor distribution table (matching Table 1 of the manuscript) with CSV and HTML exports, situated above the interactive dataset explorer, following sample size benchmarking via `pmvalsampsize`.](screenshots/app_screenshot_data_exploration.png){#fig-app-shiny-data-upload fig-alt="CPM Validation Suite web application showing the Data Exploration tab with the predictor distribution table and interactive dataset explorer." width="95%"}
 
 \newpage
 

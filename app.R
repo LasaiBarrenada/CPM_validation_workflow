@@ -18,6 +18,7 @@ suppressPackageStartupMessages({
   library(rms)
   library(gridExtra)
   library(pmvalsampsize)
+  library(gtsummary)
 })
 
 # Optional synthpop for synthetic data generation
@@ -622,7 +623,27 @@ ui <- page_navbar(
         )
       ),
       
-      # 4. Interactive Dataset Preview Table
+      # 4. Predictor Distribution Table
+      card(
+        class = "shadow-none border mb-3",
+        card_header(
+          div(
+            class = "d-flex justify-content-between align-items-center flex-wrap gap-2",
+            tags$span(class = "fw-semibold text-truncate", icon("table-list", class = "text-muted me-1"), " Distribution of Clinical Predictors"),
+            div(
+              class = "d-flex align-items-center gap-2",
+              actionButton("btn_code_eda_pred", "Code", icon = icon("code"), class = "btn-sm btn-outline-secondary shadow-none"),
+              downloadButton("dl_pred_csv", "Download CSV", class = "btn-sm btn-outline-secondary"),
+              downloadButton("dl_pred_html", "Download HTML", class = "btn-sm btn-outline-secondary")
+            )
+          )
+        ),
+        card_body(
+          uiOutput("eda_predictors_ui")
+        )
+      ),
+      
+      # 5. Interactive Dataset Preview Table
       card(
         class = "shadow-none border mb-3",
         card_header(
@@ -635,7 +656,7 @@ ui <- page_navbar(
         )
       ),
       
-      # 5. Methodological Reference Accordion
+      # 6. Methodological Reference Accordion
       accordion(
         open = FALSE,
         class = "shadow-none mb-3",
@@ -1609,6 +1630,142 @@ server <- function(input, output, session) {
         table.font.size = px(13)
       )
   })
+  
+  # Predictor distribution table reactive
+  pred_table_obj <- reactive({
+    df <- loaded_data()
+    req(df)
+    
+    y_col <- input$col_outcome
+    p_col <- input$col_prob
+    if (is.null(y_col) || is.null(p_col) || !nzchar(y_col) || !nzchar(p_col) || y_col == p_col) {
+      return(NULL)
+    }
+    
+    pred_cols <- setdiff(names(df), c(y_col, p_col))
+    if (length(pred_cols) == 0) {
+      return(NULL)
+    }
+    
+    sub_df <- df[, c(y_col, pred_cols), drop = FALSE]
+    
+    # Binary outcome formatting
+    is_binary <- all(na.omit(sub_df[[y_col]]) %in% c(0, 1))
+    if (is_binary) {
+      is_gusto <- identical(data_source_name(), "GUSTO-I") || 
+                  all(c("killip", "htn") %in% tolower(names(df)))
+      if (is_gusto) {
+        sub_df[[y_col]] <- factor(sub_df[[y_col]], levels = c(0, 1), labels = c("Survived (30 days)", "Died (30 days)"))
+      } else {
+        sub_df[[y_col]] <- factor(sub_df[[y_col]], levels = c(0, 1), labels = c("Non-event (0)", "Event (1)"))
+      }
+    } else {
+      sub_df[[y_col]] <- as.factor(sub_df[[y_col]])
+    }
+    
+    # Clinical variable label dictionary matching manuscript Table 1
+    clinical_labels <- list(
+      age = "Age (years)",
+      sex = "Sex",
+      htn = "Hypertension",
+      killip = "Killip class",
+      hyp = "Hypotension",
+      hrt = "Tachycardia (heart rate > 100 bpm)",
+      pmi = "Previous myocardial infarction",
+      ste = "Number of leads with ST elevation"
+    )
+    
+    label_list <- list()
+    for (col in pred_cols) {
+      col_lower <- tolower(col)
+      if (col_lower %in% names(clinical_labels)) {
+        label_list[[col]] <- clinical_labels[[col_lower]]
+      }
+    }
+    
+    tbl <- tryCatch({
+      tbl_res <- gtsummary::tbl_summary(
+        sub_df,
+        by = dplyr::all_of(y_col),
+        label = if (length(label_list) > 0) label_list else NULL,
+        statistic = list(
+          gtsummary::all_continuous() ~ "{median} ({p25}, {p75}) [{min}, {max}]",
+          gtsummary::all_categorical() ~ "{n} ({p}%)"
+        ),
+        missing = "no"
+      ) |>
+        gtsummary::add_overall(last = FALSE) |>
+        gtsummary::bold_labels()
+      tbl_res
+    }, error = function(e) {
+      tryCatch({
+        gtsummary::tbl_summary(
+          sub_df[, pred_cols, drop = FALSE],
+          label = if (length(label_list) > 0) label_list else NULL,
+          statistic = list(
+            gtsummary::all_continuous() ~ "{median} ({p25}, {p75}) [{min}, {max}]",
+            gtsummary::all_categorical() ~ "{n} ({p}%)"
+          ),
+          missing = "no"
+        ) |>
+          gtsummary::bold_labels()
+      }, error = function(e2) NULL)
+    })
+    
+    tbl
+  })
+  
+  output$eda_predictors_ui <- renderUI({
+    df <- loaded_data()
+    if (is.null(df)) {
+      return(tags$div(class = "alert alert-warning py-2 px-3 small mb-0", icon("triangle-exclamation"), " Upload data or load the example dataset to display predictor distributions."))
+    }
+    
+    tbl <- pred_table_obj()
+    if (is.null(tbl)) {
+      div(
+        class = "alert alert-light border py-3 px-3 mb-0",
+        div(
+          class = "d-flex align-items-center mb-1",
+          icon("circle-info", class = "text-primary me-2 fs-5"),
+          tags$span(class = "fw-semibold", "No Predictor Columns Detected in Current Dataset")
+        ),
+        p(
+          class = "text-muted small mb-0",
+          "The active dataset contains only the outcome and estimated risk columns. To display and download a predictor distribution table (as in Table 1 of the manuscript), include predictor variables (such as age, sex, laboratory values, or clinical findings) in your uploaded file alongside the outcome and predicted probability."
+        )
+      )
+    } else {
+      gt_output("eda_predictors_gt")
+    }
+  })
+  
+  output$eda_predictors_gt <- render_gt({
+    tbl <- pred_table_obj()
+    req(tbl)
+    gtsummary::as_gt(tbl) |>
+      tab_options(
+        table.font.size = px(13)
+      )
+  })
+  
+  output$dl_pred_csv <- downloadHandler(
+    filename = function() "predictor_summary.csv",
+    content = function(file) {
+      tbl <- pred_table_obj()
+      req(tbl)
+      write.csv(gtsummary::as_tibble(tbl, col_labels = TRUE), file, row.names = FALSE)
+    }
+  )
+  
+  output$dl_pred_html <- downloadHandler(
+    filename = function() "predictor_summary.html",
+    content = function(file) {
+      tbl <- pred_table_obj()
+      req(tbl)
+      gt::gtsave(gtsummary::as_gt(tbl), file)
+    }
+  )
   
   # Core performance calculations reactive
   results <- reactive({
@@ -3099,6 +3256,20 @@ server <- function(input, output, session) {
         write.csv(sampsize_criteria_df, file.path(tables_dir, "sample_size_criteria_breakdown.csv"), row.names = FALSE)
       }
       
+      # Predictor distribution summary table (if predictor columns are present)
+      pred_tbl <- tryCatch(pred_table_obj(), error = function(e) NULL)
+      if (!is.null(pred_tbl)) {
+        write.csv(
+          gtsummary::as_tibble(pred_tbl, col_labels = TRUE),
+          file.path(tables_dir, "predictor_summary.csv"),
+          row.names = FALSE
+        )
+        gt::gtsave(
+          gtsummary::as_gt(pred_tbl),
+          file.path(tables_dir, "predictor_summary.html")
+        )
+      }
+      
       disc_df <- data.frame(
         category = "Discrimination",
         measure = "AUROC (c-statistic)",
@@ -3490,6 +3661,81 @@ ax.spines["top"].set_visible(False)
 ax.spines["right"].set_visible(False)
 plt.tight_layout()
 plt.show()
+'      )
+    } else if (plot_id == "eda_predictors") {
+      title <- "Distribution of Clinical Predictors"
+      r_code <- paste0(
+'library(gtsummary)
+library(dplyr)
+
+# 1. Load data
+# df <- read.csv("your_data.csv")
+y_col <- "', y_col, '"
+p_col <- "', p_col, '"
+pred_cols <- setdiff(names(df), c(y_col, p_col))
+
+# 2. Select outcome and predictor columns
+sub_df <- df[, c(y_col, pred_cols), drop = FALSE]
+
+# Format binary outcome if applicable
+if (all(na.omit(sub_df[[y_col]]) %in% c(0, 1))) {
+  sub_df[[y_col]] <- factor(sub_df[[y_col]], levels = c(0, 1), labels = c("Non-event (0)", "Event (1)"))
+}
+
+# 3. Create gtsummary baseline predictor distribution table
+tbl_pred <- sub_df %>%
+  tbl_summary(
+    by = all_of(y_col),
+    statistic = list(
+      all_continuous() ~ "{median} ({p25}, {p75}) [{min}, {max}]",
+      all_categorical() ~ "{n} ({p}%)"
+    ),
+    missing = "no"
+  ) %>%
+  add_overall(last = FALSE) %>%
+  bold_labels()
+
+# 4. Print table
+tbl_pred
+'      )
+      py_code <- paste0(
+'import pandas as pd
+import numpy as np
+
+# 1. Load data
+# df = pd.read_csv("your_data.csv")
+y_col = "', y_col, '"
+p_col = "', p_col, '"
+predictors = [c for c in df.columns if c not in [y_col, p_col]]
+
+# 2. Compute descriptive statistics for predictors by outcome
+records = []
+for p in predictors:
+    series = df[p].dropna()
+    is_cont = pd.api.types.is_numeric_dtype(df[p]) and series.nunique() >= 10
+    if is_cont:
+        med, q1, q3 = series.median(), series.quantile(0.25), series.quantile(0.75)
+        stat_overall = f"{med:.1f} ({q1:.1f}, {q3:.1f}) [{series.min():.1f}, {series.max():.1f}]"
+        rec = {"Characteristic": p, "Overall": stat_overall}
+        for outcome_val, grp in df.groupby(y_col):
+            s_grp = grp[p].dropna()
+            m_g, q1_g, q3_g = s_grp.median(), s_grp.quantile(0.25), s_grp.quantile(0.75)
+            rec[f"Outcome {outcome_val}"] = f"{m_g:.1f} ({q1_g:.1f}, {q3_g:.1f}) [{s_grp.min():.1f}, {s_grp.max():.1f}]"
+        records.append(rec)
+    else:
+        records.append({"Characteristic": p, "Overall": ""})
+        for lvl in sorted(series.unique()):
+            cnt_all = (series == lvl).sum()
+            pct_all = 100 * cnt_all / len(series)
+            rec = {"Characteristic": f"  {lvl}", "Overall": f"{cnt_all} ({pct_all:.0f}%)"}
+            for outcome_val, grp in df.groupby(y_col):
+                cnt_g = (grp[p] == lvl).sum()
+                pct_g = 100 * cnt_g / len(grp[p].dropna()) if len(grp[p].dropna()) > 0 else 0
+                rec[f"Outcome {outcome_val}"] = f"{cnt_g} ({pct_g:.0f}%)"
+            records.append(rec)
+
+summary_table = pd.DataFrame(records)
+print(summary_table.to_string(index=False))
 '      )
     } else if (plot_id == "risk_hist") {
       title <- "Histograms"
@@ -4036,6 +4282,7 @@ plt.show()
   observeEvent(input$btn_code_eda_sampsize, { show_plot_code_modal("eda_sampsize") })
   observeEvent(input$btn_code_eda_outcome, { show_plot_code_modal("eda_outcome") })
   observeEvent(input$btn_code_eda_risk, { show_plot_code_modal("eda_risk") })
+  observeEvent(input$btn_code_eda_pred, { show_plot_code_modal("eda_predictors") })
   observeEvent(input$btn_code_hist, { show_plot_code_modal("risk_hist") })
   observeEvent(input$btn_code_violin, { show_plot_code_modal("risk_violin") })
   observeEvent(input$btn_code_class, { show_plot_code_modal("classification") })
