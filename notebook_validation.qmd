@@ -5,6 +5,8 @@ author:
     orcid: 0000-0001-8020-0210
   - name: Ewout W. Steyerberg
     orcid: 0000-0002-7787-0122
+  - name: Maarten van Smeden
+    orcid: 0000-0002-5529-1541
   - name: Ben Van Calster
     orcid: 0000-0003-1613-7450
   - name: Laure Wynants
@@ -61,7 +63,7 @@ execute:
 
 *Skip to the [results](#sec-results) if you only want to see the analysis.*
 
-This document is a ready-to-use notebook for externally validating a clinical prediction model with a binary outcome. After you provide observed outcomes and model-predicted probabilities, it checks the input data and summarizes the cohort and sample-size precision; generates predicted-risk distributions by outcome and AUROC with a 95% confidence interval; assesses calibration with a flexible plot and calibration-in-the-large, slope, and observed-to-expected ratio estimates with 95% confidence intervals; and evaluates clinical utility by comparing the model with treat-all and treat-none strategies across the selected decision thresholds. The validation panel, tables, figures, and reproducibility bundle summarize and preserve the results.
+This document is a ready-to-use notebook for externally validating a clinical prediction model with a binary outcome. After you provide observed outcomes and model-predicted probabilities, it checks the input data and summarizes the cohort and sample-size precision; generates predicted-risk distributions by outcome and AUROC with a 95% confidence interval; assesses calibration with a flexible plot and calibration intercept, slope, and observed-to-expected ratio estimates with 95% confidence intervals; and evaluates clinical utility by comparing the model with treat-all and treat-none strategies across the selected decision thresholds. The validation panel, tables, figures, and reproducibility bundle summarize and preserve the results.
 
 ### New to Quarto or RStudio? Read this first
 
@@ -96,7 +98,7 @@ This document is a ready-to-use notebook for externally validating a clinical pr
 ::: {.callout-important title="What this template does vs. what you must do yourself (TRIPOD+AI compliance)"}
 To adhere to the international **TRIPOD+AI** reporting guideline for external validation studies, please note the division of labour between this template and the investigator:
 
-- **Automated by this template:** Data format verification; formal sample size calculation and precision adequacy check via pmvalsampsize (Riley et al., 2021/2024); baseline predictor summary table (when predictor columns are included in the CSV); risk distribution plots by outcome; AUROC discrimination; calibration-in-the-large, calibration slope, O/E ratio, and flexible calibration curves; Decision Curve Analysis; a validation panel figure with summary metrics (@fig-validation-panel); an extended performance measures table across discrimination, calibration, overall performance, clinical utility, and classification with 95% confidence intervals (@tbl-performance-measures-extended in the Appendix); and optional illustrative synthetic data (not a privacy guarantee) (`generate_synthetic_data: true`).
+- **Automated by this template:** Data format verification; formal sample size calculation and precision adequacy check via pmvalsampsize (Riley et al., 2021/2024); baseline predictor summary table (when predictor columns are included in the CSV); risk distribution plots by outcome; AUROC discrimination; calibration intercept, calibration slope, O/E ratio, and flexible calibration curves; Decision Curve Analysis; a validation panel figure with summary metrics (@fig-validation-panel); an extended performance measures table across discrimination, calibration, overall performance, clinical utility, and classification with 95% confidence intervals (@tbl-performance-measures-extended in the Appendix); and optional illustrative synthetic data (not a privacy guarantee) (`generate_synthetic_data: true`).
 - **Must be done by the investigator outside this template:**
   1.  *Missing data (TRIPOD+AI Item 11):* This template expects complete pairs of observed outcomes and predicted probabilities. If your raw clinical cohort has missing predictor values, report the extent of missingness and perform multiple imputation *before* calculating the predicted probabilities.
   2.  *Comparison with the development cohort (TRIPOD+AI Items 16, 20b & 20c):* Compare the eligibility criteria, clinical setting, predictor distributions (@tbl-predictors), and event rate of your validation cohort against those reported in the original model development paper.
@@ -1284,7 +1286,7 @@ plot_risk_violin()
 - **`0.50`** = no discrimination (no better than flipping a coin).
 - **`1.00`** = perfect discrimination.
 
-The 95% confidence interval is calculated using DeLong's method, and numerical results are displayed in @fig-validation-panel and @tbl-performance-measures-extended in the Appendix.
+The 95% confidence interval is calculated on the logit scale (logit-transformed AUROC with a delta-method standard error, back-transformed to the probability scale so the interval stays within 0 to 1), and numerical results are displayed in @fig-validation-panel and @tbl-performance-measures-extended in the Appendix.
 
 ::: {.panel-tabset group="language"}
 ### R
@@ -1299,7 +1301,11 @@ roc_obj <- roc(
   quiet = TRUE
 )
 auroc <- as.numeric(auc(roc_obj))
-auroc_ci <- as.numeric(ci.auc(roc_obj, method = "delong"))
+# Logit-based 95% CI: SE of the AUROC transformed to the logit scale
+# (delta method), then back-transformed to the probability scale
+auroc_se_logit <- sqrt(var(roc_obj)) / (auroc * (1 - auroc))
+auroc_ci_logit <- plogis(qlogis(auroc) + c(-1.96, 1.96) * auroc_se_logit)
+auroc_ci <- c(auroc_ci_logit[1], auroc, auroc_ci_logit[2])
 
 discrimination_results <- data.frame(
   category = "Discrimination",
@@ -1323,8 +1329,8 @@ write.csv(
 #| eval: !expr params$run_python
 #| cache: false
 
-def auroc_delong(outcome, prediction):
-    # AUROC with DeLong 95% CI (as pROC::ci.auc(method = "delong"))
+def auroc_logit_ci(outcome, prediction):
+    # AUROC with logit-based 95% CI (SE as pROC::var(), delta method on logit scale)
     outcome = np.asarray(outcome)
     prediction = np.asarray(prediction)
     events = prediction[outcome == 1]
@@ -1341,10 +1347,12 @@ def auroc_delong(outcome, prediction):
         v_events.var(ddof=1) / n_events
         + v_non_events.var(ddof=1) / n_non_events
     )
-    z = stats.norm.ppf(0.975)
-    return auc, max(auc - z * se, 0), min(auc + z * se, 1)
+    se_logit = se / (auc * (1 - auc))
+    logit_auc = np.log(auc / (1 - auc))
+    lower, upper = 1 / (1 + np.exp(-(logit_auc + np.array([-1.96, 1.96]) * se_logit)))
+    return auc, lower, upper
 
-auroc, auroc_lower, auroc_upper = auroc_delong(
+auroc, auroc_lower, auroc_upper = auroc_logit_ci(
     validation_data["outcome"], validation_data["predicted_prob"]
 )
 discrimination_results = pd.DataFrame(
@@ -1367,16 +1375,16 @@ discrimination_results.to_csv(
 **How to interpret calibration:** Calibration measures whether the model's predicted probabilities match the actual proportion of events observed in the validation cohort. Even a model with a high AUROC can make systematically inaccurate risk predictions. Look at the **flexible calibration curve** (@fig-calibration) alongside summary numbers in @fig-validation-panel and @tbl-performance-measures-extended:
 
 - **Flexible calibration curve:** Compares actual observed event proportions (vertical axis) against predicted probabilities (horizontal axis). Ideally, the smooth curve lies right along the 45-degree dashed diagonal line. Where the curve is **above** the diagonal, the model *underestimates* risk; where it is **below** the diagonal, the model *overestimates* risk.
-- **Calibration-in-the-large (CITL):** Evaluates average overall miscalibration on the log-odds scale (**ideal value = `0.00`**).
-  - **CITL `> 0`:** The model systematically *underestimates* risk on average (more events occurred than predicted, which could lead to undertreatment).
-  - **CITL `< 0`:** The model systematically *overestimates* risk on average (fewer events occurred than predicted, which could lead to overtreatment).
+- **Calibration intercept:** Evaluates average overall miscalibration on the log-odds scale (**ideal value = `0.00`**).
+  - **Intercept `> 0`:** The model systematically *underestimates* risk on average (more events occurred than predicted, which could lead to undertreatment).
+  - **Intercept `< 0`:** The model systematically *overestimates* risk on average (fewer events occurred than predicted, which could lead to overtreatment).
 - **Calibration slope:** Evaluates the spread of predicted risks (**ideal value = `1.00`**).
   - **Slope `< 1.00`:** Predicted risks are *too extreme* (high-risk predictions are too high and low-risk predictions are too low, commonly caused by overfitting when the original model was developed).
   - **Slope `> 1.00`:** Predicted risks are *too narrow/conservative*.
 - **Observed-to-Expected (O/E) ratio:** The total number of observed events divided by the sum of predicted probabilities (**ideal value = `1.00`**). For example, an O/E ratio of `1.15` means 15% more events occurred in the validation cohort than the model predicted in total.
 
 ::: {.callout-note collapse="true" title="Statistical implementation details (R and Python)"}
-Calibration-in-the-large (CITL) is estimated as the intercept of a logistic regression model `glm(outcome ~ 1, offset = logit_prediction, family = binomial())`, and the calibration slope is the slope coefficient in `glm(outcome ~ logit_prediction, family = binomial())`, with Wald 95% confidence intervals (`estimate ± 1.96 * SE`). The O/E ratio uses a closed-form Poisson log-scale 95% CI. The flexible calibration plot uses `CalibrationCurves::valProbggplot()` in R and is shown both with LOESS smoothing (best for smaller cohorts) and restricted cubic splines (recommended for larger datasets, $N > 5,000$). In the Python tab, the same logistic models are fitted with `statsmodels` (`sm.GLM`), and LOESS and 5-knot restricted cubic spline calibration curves are computed directly with pointwise 95% confidence bands.
+The calibration intercept is estimated as the intercept of a logistic regression model `glm(outcome ~ 1, offset = logit_prediction, family = binomial())`, and the calibration slope is the slope coefficient in `glm(outcome ~ logit_prediction, family = binomial())`, with Wald 95% confidence intervals (`estimate ± 1.96 * SE`). The O/E ratio uses a closed-form Poisson log-scale 95% CI. The flexible calibration plot uses `CalibrationCurves::valProbggplot()` in R and is shown both with LOESS smoothing (best for smaller cohorts) and restricted cubic splines (recommended for larger datasets, $N > 5,000$). In the Python tab, the same logistic models are fitted with `statsmodels` (`sm.GLM`), and LOESS and 5-knot restricted cubic spline calibration curves are computed directly with pointwise 95% confidence bands.
 :::
 
 ::: {.panel-tabset group="language"}
@@ -1386,7 +1394,7 @@ Calibration-in-the-large (CITL) is estimated as the intercept of a logistic regr
 #| label: calibration-analysis
 #| code-summary: "Calculate calibration performance measures"
 
-# 1. Calibration-in-the-large (CITL) using offset
+# 1. Calibration intercept using offset
 citl_model <- glm(
   outcome ~ 1,
   offset = logit_prediction,
@@ -1414,7 +1422,7 @@ oe_ci <- exp(log(oe_ratio) + c(-1.96, 1.96) * se_ln_oe)
 
 calibration_results <- data.frame(
   category = "Calibration",
-  measure = c("Calibration-in-the-large", "Calibration slope", "O/E ratio"),
+  measure = c("Calibration intercept", "Calibration slope", "O/E ratio"),
   estimate = c(citl_est, slope_est, oe_ratio),
   lower_95 = c(citl_ci[1], slope_ci[1], oe_ci[1]),
   upper_95 = c(citl_ci[2], slope_ci[2], oe_ci[2])
@@ -1547,7 +1555,7 @@ predicted = validation_data["predicted_prob"].to_numpy()
 logit_predicted = validation_data["logit_prediction"].to_numpy()
 binomial = sm.families.Binomial()
 
-# 1. Calibration-in-the-large (CITL) using offset
+# 1. Calibration intercept using offset
 citl_model = sm.GLM(
     observed,
     np.ones((len(observed), 1)),
@@ -1575,7 +1583,7 @@ calibration_results = pd.DataFrame(
     {
         "category": ["Calibration"] * 3,
         "measure": [
-            "Calibration-in-the-large", "Calibration slope", "O/E ratio"
+            "Calibration intercept", "Calibration slope", "O/E ratio"
         ],
         "estimate": [citl_est, slope_est, oe_ratio],
         "lower_95": [citl_ci[0], slope_ci[0], oe_ci[0]],
@@ -2961,7 +2969,7 @@ tbl_extended_gt <- gt(performance_results_extended, groupname_col = "category") 
   ) |> 
   tab_source_note(
     source_note = gt::md(
-      "**Highlighted in blue (Essential):** Core validation measures recommended for primary reporting in clinical prediction model evaluations (Van Calster et al., 2025). Note: 95% confidence intervals are calculated using analytical methods (DeLong for AUROC, Poisson log for O/E ratio, Wald for calibration intercept and slope) and percentile bootstrap (200 resamples) for moderate calibration, overall performance, clinical utility, and descriptive classification measures. Classification measures (**Sensitivity & Specificity** and **PPV & NPV**) should always be displayed together as pairs."
+      "**Highlighted in blue (Essential):** Core validation measures recommended for primary reporting in clinical prediction model evaluations (Van Calster et al., 2025). Note: 95% confidence intervals are calculated using analytical methods (logit-based for AUROC, Poisson log for O/E ratio, Wald for calibration intercept and slope) and percentile bootstrap (200 resamples) for moderate calibration, overall performance, clinical utility, and descriptive classification measures. Classification measures (**Sensitivity & Specificity** and **PPV & NPV**) should always be displayed together as pairs."
     )
   )
 gt::gtsave(tbl_extended_gt, file.path(tables_dir, "performance_results_extended.html"))

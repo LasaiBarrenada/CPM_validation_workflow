@@ -715,7 +715,7 @@ ui <- page_navbar(
           ),
           tags$p(
             tags$strong("95% Confidence Intervals:"),
-            " Analytical methods (DeLong for AUROC, Poisson log for O/E ratio, Wald for calibration intercept and slope); percentile bootstrap (200 resamples) for moderate calibration, overall performance, clinical utility, and classification."
+            " Analytical methods (logit-based for AUROC, Poisson log for O/E ratio, Wald for calibration intercept and slope); percentile bootstrap (200 resamples) for moderate calibration, overall performance, clinical utility, and classification."
           )
         )
       ),
@@ -914,7 +914,7 @@ ui <- page_navbar(
           tags$span(class = "badge bg-secondary-subtle text-secondary border", icon("file-pdf"), " PDF (Vector)"),
           tags$span(class = "badge bg-secondary-subtle text-secondary border", icon("bezier-curve"), " SVG (Vector)"),
           tags$span(class = "badge bg-secondary-subtle text-secondary border", icon("image"), " TIFF (LZW lossless)"),
-          tags$span(class = "badge bg-secondary-subtle text-secondary border", icon("table"), " CSV & HTML (Table 3)"),
+          tags$span(class = "badge bg-secondary-subtle text-secondary border", icon("table"), " CSV & HTML (Table S1)"),
           tags$span(class = "badge bg-primary-subtle text-primary border", icon("chart-pie"), " Figure 1 Validation Panel"),
           tags$span(class = "badge bg-success-subtle text-success border", icon("shield-halved"), " Synthetic Comparison Plot"),
           tags$span(class = "badge bg-secondary-subtle text-secondary border", icon("code"), " R Script")
@@ -1780,13 +1780,16 @@ server <- function(input, output, session) {
     non_events <- sum(y == 0)
     event_rate <- events / n
     
-    # 1. Discrimination (AUROC + DeLong CI)
+    # 1. Discrimination (AUROC + logit-based CI)
     roc_obj <- pROC::roc(y, p, quiet = TRUE)
     auroc <- as.numeric(pROC::auc(roc_obj))
-    auroc_ci <- as.numeric(pROC::ci.auc(roc_obj, method = "delong"))
+    # Logit-based 95% CI (SE transformed to logit scale via delta method)
+    auroc_se_logit <- sqrt(pROC::var(roc_obj)) / (auroc * (1 - auroc))
+    auroc_ci_logit <- plogis(qlogis(auroc) + c(-1.96, 1.96) * auroc_se_logit)
+    auroc_ci <- c(auroc_ci_logit[1], auroc, auroc_ci_logit[2])
     
     # 2. Calibration
-    # Intercept (CITL)
+    # Calibration intercept
     citl_model <- glm(y ~ 1, offset = lp, family = binomial())
     citl_est <- unname(coef(citl_model)[1])
     citl_ci <- unname(confint.default(citl_model)[1, ])
@@ -1891,7 +1894,7 @@ server <- function(input, output, session) {
     t_eval <- if (length(req_thresholds) > 0) req_thresholds[1] else 0.10
     t_pct_str <- sprintf("%.0f%%", t_eval * 100)
     
-    # 1. Discrimination (AUROC + DeLong CI)
+    # 1. Discrimination (AUROC + logit-based CI)
     auroc <- res$auroc
     auroc_ci <- res$auroc_ci
     
@@ -2114,7 +2117,7 @@ server <- function(input, output, session) {
       ) |>
       tab_source_note(
         source_note = gt::md(
-          "**Highlighted in blue (Essential):** Core validation measures recommended for primary reporting in clinical prediction model evaluations (Van Calster et al., 2025). Note: 95% confidence intervals are calculated using analytical methods (DeLong for AUROC, Poisson log for O/E ratio, Wald for calibration intercept and slope) and percentile bootstrap (200 resamples) for moderate calibration, overall performance, clinical utility, and descriptive classification measures. Classification measures (**Sensitivity & Specificity** and **PPV & NPV**) should always be displayed together as pairs."
+          "**Highlighted in blue (Essential):** Core validation measures recommended for primary reporting in clinical prediction model evaluations (Van Calster et al., 2025). Note: 95% confidence intervals are calculated using analytical methods (logit-based for AUROC, Poisson log for O/E ratio, Wald for calibration intercept and slope) and percentile bootstrap (200 resamples) for moderate calibration, overall performance, clinical utility, and descriptive classification measures. Classification measures (**Sensitivity & Specificity** and **PPV & NPV**) should always be displayed together as pairs."
         )
       )
   })
@@ -2918,7 +2921,10 @@ server <- function(input, output, session) {
     # Table summary below plots
     roc_obj <- pROC::roc(data$outcome, data$predicted_prob, quiet = TRUE)
     auroc <- as.numeric(pROC::auc(roc_obj))
-    auroc_ci <- as.numeric(pROC::ci.auc(roc_obj, method = "delong"))
+    # Logit-based 95% CI (SE transformed to logit scale via delta method)
+    auroc_se_logit <- sqrt(pROC::var(roc_obj)) / (auroc * (1 - auroc))
+    auroc_ci_logit <- plogis(qlogis(auroc) + c(-1.96, 1.96) * auroc_se_logit)
+    auroc_ci <- c(auroc_ci_logit[1], auroc, auroc_ci_logit[2])
     
     dca_val <- dca_full_df()
     nb_10_est <- NA_real_
@@ -3281,7 +3287,7 @@ server <- function(input, output, session) {
       
       cal_df <- data.frame(
         category = "Calibration",
-        measure = c("Calibration-in-the-large", "Calibration slope", "O/E ratio"),
+        measure = c("Calibration intercept", "Calibration slope", "O/E ratio"),
         estimate = c(res_obj$citl_est, res_obj$slope_est, res_obj$oe_ratio),
         lower_95 = c(res_obj$citl_ci[1], res_obj$slope_ci[1], res_obj$oe_ci[1]),
         upper_95 = c(res_obj$citl_ci[2], res_obj$slope_ci[2], res_obj$oe_ci[2])
@@ -3399,16 +3405,19 @@ server <- function(input, output, session) {
         "cat('Cohort sample size:', nrow(df), '\\n')",
         "cat('Observed events:', sum(df$outcome == 1), sprintf('(%.1f%%)\\n', mean(df$outcome) * 100))",
         "",
-        "# 2. Discrimination (AUROC with DeLong 95% CI)",
-        "roc_obj <- pROC::roc(df$outcome, df$predicted_prob, quiet = TRUE, ci = TRUE)",
-        "cat('AUROC [95% CI]:', round(as.numeric(pROC::auc(roc_obj)), 4),",
-        "    sprintf('[%.4f, %.4f]\\n', roc_obj$ci[1], roc_obj$ci[3]))",
+        "# 2. Discrimination (AUROC with logit-based 95% CI)",
+        "roc_obj <- pROC::roc(df$outcome, df$predicted_prob, quiet = TRUE)",
+        "auroc <- as.numeric(pROC::auc(roc_obj))",
+        "se_logit <- sqrt(pROC::var(roc_obj)) / (auroc * (1 - auroc))",
+        "auroc_ci <- plogis(qlogis(auroc) + c(-1.96, 1.96) * se_logit)",
+        "cat('AUROC [95% CI]:', round(auroc, 4),",
+        "    sprintf('[%.4f, %.4f]\\n', auroc_ci[1], auroc_ci[2]))",
         "",
-        "# 3. Numerical Calibration (CITL, Slope, O/E Ratio)",
+        "# 3. Numerical Calibration (Calibration intercept, Slope, O/E Ratio)",
         "lp <- qlogis(pmin(pmax(df$predicted_prob, 1e-4), 1 - 1e-4))",
         "cal_fit <- glm(outcome ~ lp, data = df, family = binomial())",
         "citl_fit <- glm(outcome ~ 1, offset = lp, data = df, family = binomial())",
-        "cat('CITL (Intercept):', round(coef(citl_fit)[1], 4), '\\n')",
+        "cat('Calibration intercept:', round(coef(citl_fit)[1], 4), '\\n')",
         "cat('Calibration Slope:', round(coef(cal_fit)[2], 4), '\\n')",
         "oe_ratio <- mean(df$outcome) / mean(df$predicted_prob)",
         "cat('O/E Ratio:', round(oe_ratio, 4), '\\n')",

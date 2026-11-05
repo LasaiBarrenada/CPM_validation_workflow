@@ -10,7 +10,7 @@
 
 This repository provides an open-source, end-to-end reproducible workflow, validation notebook (R & Python), and interactive web suite for externally validating binary clinical prediction models.
 
-The methodology follows international reporting and evaluation standards from [TRIPOD+AI](https://doi.org/10.1136/bmj-2023-078378), and [Van Calster et al. (*Lancet Digit Health* 2025)](https://doi.org/10.1016/j.landig.2025.100916), structuring assessment around the four core validation pillars: **predicted risk distributions**, **discrimination (AUROC)**, **flexible calibration (restricted cubic splines & CITL/slope)**, and **clinical utility (Decision Curve Analysis)**. To facilitate computational reproducibility when clinical data cannot be shared publicly, the workflow demonstrates illustrative synthetic-data generation using `synthpop`.
+The methodology follows international reporting and evaluation standards from [TRIPOD+AI](https://doi.org/10.1136/bmj-2023-078378), and [Van Calster et al. (*Lancet Digit Health* 2025)](https://doi.org/10.1016/j.landig.2025.100916), structuring assessment around the four core validation pillars: **predicted risk distributions**, **discrimination (AUROC)**, **flexible calibration (restricted cubic splines & calibration intercept/slope)**, and **clinical utility (Decision Curve Analysis)**. To facilitate computational reproducibility when clinical data cannot be shared publicly, the workflow demonstrates illustrative synthetic-data generation using `synthpop`.
 
 ---
 
@@ -126,7 +126,7 @@ All analytical decisions are configured in the Quarto `params:` block at the top
 
 ### Synchronized R and Python Tabs
 
-The notebook features **linked R and Python tabs** (`group="language"`) across each validation step. Choosing R or Python in one tab switches the entire document. Both languages implement the same estimators and export matching outputs to `validation_reproducible/` and `validation_reproducible_python/`. Deterministic metrics (AUROC with 95% CI, CITL, slope, O/E, net benefit) are checked for agreement by `tests/parity_check.R`; bootstrap intervals, calibration-curve smoothers and the required sample size differ by design, and synthetic data are R-only. The bootstrap seed (`20261029`) is stored in `analysis_seeds`.
+The notebook features **linked R and Python tabs** (`group="language"`) across each validation step. Choosing R or Python in one tab switches the entire document. Both languages implement the same estimators and export matching outputs to `validation_reproducible/` and `validation_reproducible_python/`. Deterministic metrics (AUROC with logit-based 95% CI, calibration intercept, slope, O/E, net benefit) are checked for agreement by `tests/parity_check.R`; bootstrap intervals, calibration-curve smoothers and the required sample size differ by design, and synthetic data are R-only. The bootstrap seed (`20261029`) is stored in `analysis_seeds`.
 
 ### Execution Commands
 
@@ -259,7 +259,7 @@ The workflow operationalizes the four core evaluation pillars recommended by [Va
 | :--- | :--- | :--- |
 | **1. Overall Performance (Risk Distribution)** | Separation and spread of predicted risks across observed outcomes (`0` vs. `1`) | • Mirrored proportion histograms by outcome status<br>• Side-by-side violin plots across `[0, 1]` (`risk_distribution.png`, `risk_distribution_violin.png`) |
 | **2. Discrimination** | Ability of the model to assign higher risks to patients who experience the event than to those who do not | • **AUROC (c-statistic)** with 95% confidence interval (`discrimination_results.csv`) |
-| **3. Calibration** | Agreement between estimated risks and observed event proportions across the risk spectrum | • **Flexible calibration curves** (LOESS & restricted cubic splines with 95% CI; `calibration_loess.png`, `calibration_rcs.png`)<br>• **Calibration-in-the-large (CITL)**, **Calibration Slope**, and **Observed-to-Expected (O/E) ratio** (`calibration_results.csv`) |
+| **3. Calibration** | Agreement between estimated risks and observed event proportions across the risk spectrum | • **Flexible calibration curves** (LOESS & restricted cubic splines with 95% CI; `calibration_loess.png`, `calibration_rcs.png`)<br>• **Calibration intercept**, **Calibration Slope**, and **Observed-to-Expected (O/E) ratio** (`calibration_results.csv`) |
 | **4. Clinical Utility** | Net clinical benefit of using the model to guide patient interventions across plausible decision thresholds ($p_t$) | • **Decision Curve Analysis (DCA)** comparing the model against *Treat All* and *Treat None* strategies (`decision_curve.png`, `decision_curve_results.csv`) |
 
 ### Composite Publication Figures
@@ -322,7 +322,7 @@ The repository separates generated outputs by workflow so custom validation runs
   - `sample_size_criteria_breakdown.csv`: Criterion-by-criterion required sample sizes and event counts across O/E ratio, calibration slope, and c-statistic.
   - `predictor_summary.csv` & `.html`: Baseline clinical predictor distributions and missing-value proportions (generated when predictor columns are present).
   - `discrimination_results.csv`: AUROC / c-statistic with 95% confidence intervals.
-  - `calibration_results.csv`: CITL (offset model), calibration slope, and O/E ratio with Poisson log CIs.
+  - `calibration_results.csv`: calibration intercept (offset model), calibration slope, and O/E ratio with Poisson log CIs.
   - `performance_results.csv` & `.html`: Primary validation measures across discrimination, calibration, and net benefit.
   - `validation_summary_table.csv`: Compact 2-metric summary table (AUROC + Net Benefit @ 10%) embedded in Figure 1.
   - `performance_results_extended.csv` & `.html`: Extended 23-measure performance table adhering to Van Calster et al. (2025) spanning discrimination, calibration (ICI, Emax, E90, ECI, ECE), overall performance (Brier score, scaled Brier / IPA, log loss, pseudo $R^2$), clinical utility, and descriptive classification metrics (Sensitivity, Specificity, PPV, and NPV displayed together as pairs) with analytical and bootstrap 95% CIs.
