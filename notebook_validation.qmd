@@ -63,7 +63,7 @@ execute:
 
 *Skip to the [results](#sec-results) if you only want to see the analysis.*
 
-This document is a ready-to-use notebook for externally validating a clinical prediction model with a binary outcome. After you provide observed outcomes and model-predicted probabilities, it checks the input data and summarizes the cohort and sample-size precision; generates predicted-risk distributions by outcome and AUROC with a 95% confidence interval; assesses calibration with a flexible plot and calibration intercept, slope, and observed-to-expected ratio estimates with 95% confidence intervals; and evaluates clinical utility by comparing the model with treat-all and treat-none strategies across the selected decision thresholds. The validation panel, tables, figures, and reproducibility bundle summarize and preserve the results.
+This document is a ready-to-use notebook for externally validating a clinical prediction model with a binary outcome. After you provide observed outcomes and model-estimated probabilities, it checks the input data and summarizes the cohort and sample-size precision; generates estimated-risk distributions by outcome and AUROC with a 95% confidence interval; assesses calibration with a flexible plot and calibration intercept, slope, and observed-to-expected ratio estimates with 95% confidence intervals; and evaluates clinical utility by comparing the model with treat-all and treat-none strategies across the selected decision thresholds. The validation panel, tables, figures, and reproducibility bundle summarize and preserve the results.
 
 ### New to Quarto or RStudio? Read this first
 
@@ -85,7 +85,7 @@ This document is a ready-to-use notebook for externally validating a clinical pr
 
 1.  **Prepare your spreadsheet as a CSV, TSV or RDS file:** Create a comma-separated values (`.csv`), tab-separated (`.tsv` or `.txt`) or R data (`.rds`, a data frame) file (for example, using Excel *"Save As -\> CSV UTF-8"* or exporting from R/SPSS/Stata) with **one row per patient** and at least **two columns**:
     - **Observed binary outcome** coded strictly as `0` (no event) or `1` (event). Name this column `outcome` (the template also automatically recognizes `y`, `event`, `target`, `observed`, or `status`).
-    - **Estimated risk (predicted probability)** between `0` and `1` (for example, `0.12` for a 12% predicted risk). Name this column `predicted_prob` (it also recognizes `p`, `risk`, `prediction`, `predicted_risk`, `probability`, or `predicted_probability`). Values of exactly `0` or `1` are automatically nudged inside `[0.0001, 0.9999]` so log-odds can be calculated safely.
+    - **Estimated risk (estimated probability)** between `0` and `1` (for example, `0.12` for a 12% estimated risk). Name this column `predicted_prob` (it also recognizes `p`, `risk`, `prediction`, `predicted_risk`, `probability`, or `predicted_probability`). Values of exactly `0` or `1` are automatically nudged inside `[0.0001, 0.9999]` so log-odds can be calculated safely.
     - *(Optional)* If you also include columns for the model's clinical predictors (such as age, sex, or lab values) in the same CSV file, the template will automatically create a descriptive baseline table (@tbl-predictors).
 2.  **Select your CSV file (choose either Option A or Option B):**
     - **Option A — Pop-up file browser (easiest for interactive use):** At the top of this file (under `params:`), change `use_file_chooser: false` to `use_file_chooser: true`. When you run the first code block in RStudio, a standard file browser window will pop up so you can click on your CSV file wherever it is saved on your computer.
@@ -100,7 +100,7 @@ To adhere to the international **TRIPOD+AI** reporting guideline for external va
 
 - **Automated by this template:** Data format verification; formal sample size calculation and precision adequacy check via pmvalsampsize (Riley et al., 2021/2024); baseline predictor summary table (when predictor columns are included in the CSV); risk distribution plots by outcome; AUROC discrimination; calibration intercept, calibration slope, O/E ratio, and flexible calibration curves; Decision Curve Analysis; a validation panel figure with summary metrics (@fig-validation-panel); an extended performance measures table across discrimination, calibration, overall performance, clinical utility, and classification with 95% confidence intervals (@tbl-performance-measures-extended in the Appendix); and optional illustrative synthetic data (not a privacy guarantee) (`generate_synthetic_data: true`).
 - **Must be done by the investigator outside this template:**
-  1.  *Missing data (TRIPOD+AI Item 11):* This template expects complete pairs of observed outcomes and predicted probabilities. If your raw clinical cohort has missing predictor values, report the extent of missingness and perform multiple imputation *before* calculating the predicted probabilities.
+  1.  *Missing data (TRIPOD+AI Item 11):* This template expects complete pairs of observed outcomes and estimated probabilities. If your raw clinical cohort has missing predictor values, report the extent of missingness and perform multiple imputation *before* calculating the estimated probabilities.
   2.  *Comparison with the development cohort (TRIPOD+AI Items 16, 20b & 20c):* Compare the eligibility criteria, clinical setting, predictor distributions (@tbl-predictors), and event rate of your validation cohort against those reported in the original model development paper.
   3.  *Clustered / multicenter data (TRIPOD-Cluster; Items 12d & 23b):* This template assumes independent patients. If patients are clustered across multiple hospitals or centers, use random-effects meta-analysis or clustered calibration curves.
   4.  *Subgroup and fairness analyses (TRIPOD+AI Items 14 & 23a):* To check model performance across key subgroups (e.g., age groups, sex, race/ethnicity, or care centers), run this template separately on each subgroup CSV or extend the code.
@@ -174,7 +174,7 @@ When validating a dataset for the first time, we recommend running the code bloc
 *Everything below is the executable analysis. Go back to the [instructions](#sec-instructions) if you need help running it on your own data.*
 
 ## Setup and data import
-This first step loads the required software packages and imports your validation data file. It automatically looks for an outcome column (`outcome`, `y`, `event`, `target`, `observed`, or `status`) and a predicted probability column (`predicted_prob`, `p`, `risk`, `prediction`, `predicted_risk`, `probability`, or `predicted_probability`), removes any rows with missing outcome or probability values (with a warning), and checks that outcomes are coded as `0` and `1`.
+This first step loads the required software packages and imports your validation data file. It automatically looks for an outcome column (`outcome`, `y`, `event`, `target`, `observed`, or `status`) and an estimated probability column (`predicted_prob`, `p`, `risk`, `prediction`, `predicted_risk`, `probability`, or `predicted_probability`), removes any rows with missing outcome or probability values (with a warning), and checks that outcomes are coded as `0` and `1`.
 
 ::: {.panel-tabset group="language"}
 ### R
@@ -364,10 +364,10 @@ probability_column <- find_column(
     "predictedprob", "p", "risk", "prediction",
     "predictedrisk", "probability", "predictedprobability"
   ),
-  "predicted probability"
+  "estimated probability"
 )
 if (outcome_column == probability_column) {
-  stop("The outcome and predicted probability must be different columns.")
+  stop("The outcome and estimated probability must be different columns.")
 }
 
 n_initial <- nrow(raw_data)
@@ -389,9 +389,9 @@ if (n_excluded > 0) {
     "Missing data detected: ", n_excluded, " of ", n_initial,
     " participants (", round(pct_excluded, 1),
     "%) had missing outcome (", n_missing_outcome, "; ", round(pct_missing_outcome, 1),
-    "%) and/or predicted probability (", n_missing_prob, "; ", round(pct_missing_prob, 1),
+    "%) and/or estimated probability (", n_missing_prob, "; ", round(pct_missing_prob, 1),
     "%) and were excluded. ",
-    "Consider multiple or simple imputation to avoid complete case analysis: impute the missing data, calculate the predicted probabilities, and run the workflow again."
+    "Consider multiple or simple imputation to avoid complete case analysis: impute the missing data, calculate the estimated probabilities, and run the workflow again."
   )
 }
 
@@ -399,15 +399,15 @@ if (!all(validation_data$outcome %in% c(0, 1))) {
   stop("outcome must contain only 0 and 1.")
 }
 
-# Bound extreme predicted probabilities to avoid numerical errors in
+# Bound extreme estimated probabilities to avoid numerical errors in
 # logit transformation (e.g. tree-based models)
 eps_prob <- 1e-4
 if (any(validation_data$predicted_prob < 0 | validation_data$predicted_prob > 1)) {
-  stop("Predicted probabilities must lie between 0 and 1.")
+  stop("Estimated probabilities must lie between 0 and 1.")
 }
 if (any(validation_data$predicted_prob <= 0 | validation_data$predicted_prob >= 1)) {
   warning(
-    "Some predicted probabilities were exactly 0 or 1. Bounding values to [",
+    "Some estimated probabilities were exactly 0 or 1. Bounding values to [",
     eps_prob, ", ", 1 - eps_prob, "] to enable logit transformation."
   )
   validation_data$predicted_prob <- pmin(
@@ -581,11 +581,11 @@ probability_column = find_column(
         "predictedprob", "p", "risk", "prediction",
         "predictedrisk", "probability", "predictedprobability",
     ],
-    "predicted probability",
+    "estimated probability",
 )
 if outcome_column == probability_column:
     raise ValueError(
-        "The outcome and predicted probability must be different columns."
+        "The outcome and estimated probability must be different columns."
     )
 
 n_initial = len(raw_data)
@@ -610,10 +610,10 @@ if n_excluded > 0:
     warnings.warn(
         f"Missing data detected: {n_excluded} of {n_initial} participants "
         f"({pct_excluded:.1f}%) had missing outcome ({n_missing_outcome}; "
-        f"{pct_missing_outcome:.1f}%) and/or predicted probability "
+        f"{pct_missing_outcome:.1f}%) and/or estimated probability "
         f"({n_missing_prob}; {pct_missing_prob:.1f}%) and were excluded. "
         "Consider multiple or simple imputation to avoid complete case "
-        "analysis: impute the missing data, calculate the predicted "
+        "analysis: impute the missing data, calculate the estimated "
         "probabilities, and run the workflow again."
     )
 
@@ -624,15 +624,15 @@ validation_data["predicted_prob"] = validation_data["predicted_prob"].astype(
     float
 )
 
-# Bound extreme predicted probabilities to avoid numerical errors in
+# Bound extreme estimated probabilities to avoid numerical errors in
 # logit transformation (e.g. tree-based models)
 eps_prob = 1e-4
 predicted = validation_data["predicted_prob"]
 if (predicted < 0).any() or (predicted > 1).any():
-    raise ValueError("Predicted probabilities must lie between 0 and 1.")
+    raise ValueError("Estimated probabilities must lie between 0 and 1.")
 if ((predicted <= 0) | (predicted >= 1)).any():
     warnings.warn(
-        "Some predicted probabilities were exactly 0 or 1. Bounding values "
+        "Some estimated probabilities were exactly 0 or 1. Bounding values "
         f"to [{eps_prob}, {1 - eps_prob}] to enable logit transformation."
     )
     validation_data["predicted_prob"] = predicted.clip(eps_prob, 1 - eps_prob)
@@ -934,7 +934,7 @@ format_results_table(
 
 ## Distribution of predictors
 
-Check the distribution of the predictors in the validation dataset and compare it with the model development dataset. Any columns other than the outcome and predicted probability are treated as predictors; if there are none, this section is skipped. Missing predictor values are reported as `Missing` with both count and percentage of total observations.
+Check the distribution of the predictors in the validation dataset and compare it with the model development dataset. Any columns other than the outcome and estimated probability are treated as predictors; if there are none, this section is skipped. Missing predictor values are reported as `Missing` with both count and percentage of total observations.
 
 ::: {.panel-tabset group="language"}
 ### R
@@ -1025,11 +1025,11 @@ else:
 :::
 
 ::: {.callout-warning appearance="simple"}
-**Missing Data Disclaimer (Outcome & Predicted Probability):** Out of **`r format(n_initial, big.mark = ",")`** total observations in the input dataset:
+**Missing Data Disclaimer (Outcome & Estimated Probability):** Out of **`r format(n_initial, big.mark = ",")`** total observations in the input dataset:
 
 - **Missing in outcome (`r names(raw_data)[outcome_column]`):** `r format(n_missing_outcome, big.mark = ",")` (`r sprintf("%.1f%%", pct_missing_outcome)` of total)
-- **Missing in predicted probability (`r names(raw_data)[probability_column]`):** `r format(n_missing_prob, big.mark = ",")` (`r sprintf("%.1f%%", pct_missing_prob)` of total)
-- **Excluded from validation analysis (missing outcome and/or probability):** `r format(n_excluded, big.mark = ",")` (`r sprintf("%.1f%%", pct_excluded)` of total) — **Observations included in the validation analysis:** `r format(sample_size, big.mark = ",")` (`r sprintf("%.1f%%", 100 - pct_excluded)` of total).`r if (n_excluded > 0) " **Consider multiple or simple imputation to avoid complete case analysis: impute the missing data, calculate the predicted probabilities, and run the workflow again.**"`
+- **Missing in estimated probability (`r names(raw_data)[probability_column]`):** `r format(n_missing_prob, big.mark = ",")` (`r sprintf("%.1f%%", pct_missing_prob)` of total)
+- **Excluded from validation analysis (missing outcome and/or probability):** `r format(n_excluded, big.mark = ",")` (`r sprintf("%.1f%%", pct_excluded)` of total) — **Observations included in the validation analysis:** `r format(sample_size, big.mark = ",")` (`r sprintf("%.1f%%", 100 - pct_excluded)` of total).`r if (n_excluded > 0) " **Consider multiple or simple imputation to avoid complete case analysis: impute the missing data, calculate the estimated probabilities, and run the workflow again.**"`
 :::
 
 ## Distribution of Estimated Risks
@@ -1372,16 +1372,16 @@ discrimination_results.to_csv(
 
 ## Calibration
 
-**How to interpret calibration:** Calibration measures whether the model's predicted probabilities match the actual proportion of events observed in the validation cohort. Even a model with a high AUROC can make systematically inaccurate risk predictions. Look at the **flexible calibration curve** (@fig-calibration) alongside summary numbers in @fig-validation-panel and @tbl-performance-measures-extended:
+**How to interpret calibration:** Calibration measures whether the model's estimated probabilities match the actual proportion of events observed in the validation cohort. Even a model with a high AUROC can make systematically inaccurate risk predictions. Look at the **flexible calibration curve** (@fig-calibration) alongside summary numbers in @fig-validation-panel and @tbl-performance-measures-extended:
 
-- **Flexible calibration curve:** Compares actual observed event proportions (vertical axis) against predicted probabilities (horizontal axis). Ideally, the smooth curve lies right along the 45-degree dashed diagonal line. Where the curve is **above** the diagonal, the model *underestimates* risk; where it is **below** the diagonal, the model *overestimates* risk.
+- **Flexible calibration curve:** Compares actual observed event proportions (vertical axis) against estimated probabilities (horizontal axis). Ideally, the smooth curve lies right along the 45-degree dashed diagonal line. Where the curve is **above** the diagonal, the model *underestimates* risk; where it is **below** the diagonal, the model *overestimates* risk.
 - **Calibration intercept:** Evaluates average overall miscalibration on the log-odds scale (**ideal value = `0.00`**).
   - **Intercept `> 0`:** The model systematically *underestimates* risk on average (more events occurred than predicted, which could lead to undertreatment).
   - **Intercept `< 0`:** The model systematically *overestimates* risk on average (fewer events occurred than predicted, which could lead to overtreatment).
 - **Calibration slope:** Evaluates the spread of predicted risks (**ideal value = `1.00`**).
   - **Slope `< 1.00`:** Predicted risks are *too extreme* (high-risk predictions are too high and low-risk predictions are too low, commonly caused by overfitting when the original model was developed).
   - **Slope `> 1.00`:** Predicted risks are *too narrow/conservative*.
-- **Observed-to-Expected (O/E) ratio:** The total number of observed events divided by the sum of predicted probabilities (**ideal value = `1.00`**). For example, an O/E ratio of `1.15` means 15% more events occurred in the validation cohort than the model predicted in total.
+- **Observed-to-Expected (O/E) ratio:** The total number of observed events divided by the sum of estimated probabilities (**ideal value = `1.00`**). For example, an O/E ratio of `1.15` means 15% more events occurred in the validation cohort than the model predicted in total.
 
 ::: {.callout-note collapse="true" title="Statistical implementation details (R and Python)"}
 The calibration intercept is estimated as the intercept of a logistic regression model `glm(outcome ~ 1, offset = logit_prediction, family = binomial())`, and the calibration slope is the slope coefficient in `glm(outcome ~ logit_prediction, family = binomial())`, with Wald 95% confidence intervals (`estimate ± 1.96 * SE`). The O/E ratio uses a closed-form Poisson log-scale 95% CI. The flexible calibration plot uses `CalibrationCurves::valProbggplot()` in R and is shown both with LOESS smoothing (best for smaller cohorts) and restricted cubic splines (recommended for larger datasets, $N > 5,000$). In the Python tab, the same logistic models are fitted with `statsmodels` (`sm.GLM`), and LOESS and 5-knot restricted cubic spline calibration curves are computed directly with pointwise 95% confidence bands.
@@ -2612,7 +2612,7 @@ format_results_table(
 
 ```{r}
 #| label: fig-synthetic-distribution
-#| fig-cap: "Observed and synthetic predicted-probability distributions, stratified by outcome."
+#| fig-cap: "Observed and synthetic estimated-probability distributions, stratified by outcome."
 #| fig-alt: "Predicted-probability density curves compare observed and synthetic data separately for participants without and with the outcome."
 #| code-summary: "Show observed-versus-synthetic plot code"
 #| eval: !expr params$generate_synthetic_data

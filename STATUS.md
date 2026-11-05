@@ -19,6 +19,13 @@ The extended performance measures table in the manuscript appendix (`manuscript/
 - Fixed LaTeX page layout in `manuscript/reproducible_workflow.qmd` by configuring `gt` with `latex.use_longtable = TRUE`, compact padding, and proportional typography so Table S1 begins immediately beneath the Section 8.1 title on Page 24 rather than being separated across a page boundary.
 - Authored Appendix B (`#sec-app-repo-guide`) and Appendix C (`#sec-app-shiny-guide`) in `manuscript/reproducible_workflow.qmd` with detailed explanations, image paths (`screenshots/...`), and figure cross-references.
 - Verified parity check (`tests/parity_check.R`).
+- **Added Maarten van Smeden (ORCID: 0000-0002-5529-1541) as 3rd author** to manuscript and notebook, with affiliation at University Medical Center Utrecht. Updated author order: Lasai Barreñada → Ewout W. Steyerberg → Maarten van Smeden → Ben Van Calster → Laure Wynants.
+- **Standardized terminology: 'Predicted probabilities' → 'Estimated probabilities'** across all deliverables (manuscript, notebook, app, README), maintaining technical column name aliases (`predicted_prob`, `predicted_risk`, `predicted_probability`) in code.
+- **Rewrote Target Population & Setting section** (lines 180–191 in `manuscript/reproducible_workflow.qmd`) to emphasize that validation cohorts need not match development populations; added explicit mention of deployment context and link to targeted/generalizability validation concepts.
+- **Rewrote Missing Data Strategy section** (lines 200–214) to reflect deployment-dependent decision-making: imputation when deployment handles missing data this way, complete-case analysis when model assumes complete data at deployment, with explicit trade-offs and requirements for transparency.
+- **Simplified design goal statement** (line 2018) from prescriptive "accommodate diverse backgrounds" to active "serve researchers with diverse technical expertise, including epidemiologists, clinicians, and biostatisticians, regardless of programming experience."
+- **Improved participant characteristics description** (lines 255–257) with clearer logic, simplified phrasing, and explicit note that workflow skips characteristics table when only outcome and probability columns are provided.
+- **Comprehensive audit completed**: verified all terminology updates, author consistency, section rewrites, and synchronization across manuscript, notebook, app, and README.
 
 ## Open items
 

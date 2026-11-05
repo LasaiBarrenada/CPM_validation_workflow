@@ -670,13 +670,13 @@ ui <- page_navbar(
             tags$p("The application requires two essential columns per participant in an external validation cohort:"),
             tags$ul(
               tags$li(tags$strong("Observed Outcome (0 / 1): "), "A binary indicator where 1 = clinical event occurred and 0 = non-event (control)."),
-              tags$li(tags$strong("Estimated Risk (0 to 1): "), "The model-predicted probability strictly between 0.0 and 1.0.")
+              tags$li(tags$strong("Estimated Risk (0 to 1): "), "The model-estimated probability strictly between 0.0 and 1.0.")
             ),
             tags$h6(class = "fw-bold text-dark mt-3 mb-1", "Evaluation Framework (Van Calster et al., 2025)"),
             tags$p("A comprehensive evaluation of a binary clinical prediction model assesses:"),
             tags$ol(
               tags$li(tags$strong("Discrimination: "), "Ability to differentiate events from non-events, quantified by the concordance index (AUROC) and classification curves across decision thresholds."),
-              tags$li(tags$strong("Calibration: "), "Agreement between predicted probabilities and observed proportions, assessed via Calibration intercept (CAL INT), Calibration slope, O/E ratio, and flexible calibration curves (restricted cubic splines or LOESS) scaled to the 99th percentile."),
+              tags$li(tags$strong("Calibration: "), "Agreement between estimated probabilities and observed proportions, assessed via Calibration intercept (CAL INT), Calibration slope, O/E ratio, and flexible calibration curves (restricted cubic splines or LOESS) scaled to the 99th percentile."),
               tags$li(tags$strong("Clinical Utility: "), "Decision Curve Analysis (DCA) comparing the net benefit of model-guided interventions against default treat-all and treat-none strategies across clinical thresholds.")
             )
           )
@@ -1208,7 +1208,7 @@ server <- function(input, output, session) {
           div(
             class = "text-muted",
             style = "font-size: 0.78rem; margin-top: 2px;",
-            sprintf("Observations included in the validation analysis: %s. Consider multiple or simple imputation to avoid complete case analysis: impute the missing data, calculate the predicted probabilities, and run the workflow again.", format(n_used, big.mark = ","))
+            sprintf("Observations included in the validation analysis: %s. Consider multiple or simple imputation to avoid complete case analysis: impute the missing data, calculate the estimated probabilities, and run the workflow again.", format(n_used, big.mark = ","))
           )
         )
       },
@@ -1280,7 +1280,7 @@ server <- function(input, output, session) {
           tags$div(
             style = "font-size: 0.92rem; line-height: 1.45;",
             sprintf(
-              "Missing values were detected in the outcome or estimated risk column. These %s rows were excluded; the validation analysis includes %s observations (%s events, %.1f%%). Consider multiple or simple imputation to avoid complete case analysis: impute the missing data, calculate the predicted probabilities, and run the workflow again (TRIPOD+AI Item 11).",
+              "Missing values were detected in the outcome or estimated risk column. These %s rows were excluded; the validation analysis includes %s observations (%s events, %.1f%%). Consider multiple or simple imputation to avoid complete case analysis: impute the missing data, calculate the estimated probabilities, and run the workflow again (TRIPOD+AI Item 11).",
               format(n_excl, big.mark = ","), format(n_used, big.mark = ","), format(ev_n, big.mark = ","), ev_rt * 100
             )
           )
@@ -1732,7 +1732,7 @@ server <- function(input, output, session) {
         ),
         p(
           class = "text-muted small mb-0",
-          "The active dataset contains only the outcome and estimated risk columns. To display and download a predictor distribution table (as in Table 1 of the manuscript), include predictor variables (such as age, sex, laboratory values, or clinical findings) in your uploaded file alongside the outcome and predicted probability."
+          "The active dataset contains only the outcome and estimated risk columns. To display and download a predictor distribution table (as in Table 1 of the manuscript), include predictor variables (such as age, sex, laboratory values, or clinical findings) in your uploaded file alongside the outcome and estimated probability."
         )
       )
     } else {

@@ -68,7 +68,7 @@ For clinicians, epidemiologists, and researchers seeking an immediate, code-free
 - **Local Launch**: Run `shiny::runApp("app.R")` in RStudio.
 - **Key Features**:
   - **Zero Installation**: Upload CSV, TSV, or RDS files directly through the browser.
-  - **Automatic Column Detection**: Recognizes common synonyms for outcome and predicted probability columns.
+  - **Automatic Column Detection**: Recognizes common synonyms for outcome and estimated probability columns.
   - **Instant Exploration**: Pre-loaded with an illustrative demo cohort (`process_data/validation_sample_2000.csv`).
   - **Interactive Controls**: Toggle between LOESS and Restricted Cubic Splines (RCS), customize decision-curve threshold bounds, and apply dynamic coordinate zooming bounded by the 99th percentile of predicted risks.
   - **One-Click Export Suite**: Download 300 DPI publication plots, HTML/CSV summary tables, or a complete `validation_reproducible.zip` bundle containing all raw assets and an executable reproduction script.
