@@ -692,7 +692,7 @@ plt.rcParams.update({
 
 ## Validation Cohort Summary
 
-Reliable external validation requires an adequate sample size to estimate calibration curves, the calibration slope, and discrimination with acceptable precision. Rather than relying on historical rules-of-thumb (e.g., 100 events and 100 non-events), we implement a formal sample size calculation using the `pmvalsampsize` package (Riley et al., 2021, 2024; Archer et al., 2020). This formally calculates the required sample size and event counts across three key performance criteria: (1) O/E ratio (target 95% CI width <= 0.20), (2) calibration slope (target 95% CI width <= 0.20), and (3) c-statistic (target 95% CI width <= 0.10). The table below benchmarks the validation sample against these requirements.
+Reliable external validation requires an adequate sample size to estimate calibration curves, the calibration slope, and discrimination with acceptable precision. Rather than relying on historical rules-of-thumb (e.g., 100 events and 100 non-events), we implement a formal sample size calculation using the `pmvalsampsize` package (Riley et al., 2021, 2024; Archer et al., 2020). This formally calculates the required sample size and event counts across three key performance criteria: (1) O/E ratio (target 95% CI width <= 0.20), (2) calibration slope (target 95% CI width <= 0.20), and (3) c-statistic (target 95% CI width <= 0.10). When executed with default settings on the validation cohort itself (using the observed outcome prevalence, c-statistic, and linear predictor distribution), this calculation serves as a post-hoc precision check of the confidence-interval widths achievable with the data in hand rather than prospective study powering; for prospective planning prior to data collection, set `sample_size_prevalence` and `sample_size_cstatistic` in the YAML header using anticipated values from the development study or literature. The table below benchmarks the validation sample against these requirements.
 
 ::: {.panel-tabset group="language"}
 ### R
@@ -2805,7 +2805,7 @@ rcs_basis_mat <- cbind(1, rms::rcs(validation_data$logit_prediction, 5))
 y_vec <- validation_data$outcome
 p_vec <- validation_data$predicted_prob
 lp_vec <- validation_data$logit_prediction
-B_reps <- 200
+B_reps <- 1000
 set.seed(analysis_seeds[["bootstrap"]])
 
 boot_mat <- matrix(NA, nrow = B_reps, ncol = 19)
@@ -2834,10 +2834,8 @@ for (b in seq_len(B_reps)) {
   e90_b <- as.numeric(quantile(diff_b, 0.90))
   eci_b <- mean((pb - pb_cal)^2) / mean((pb - prev_b)^2)
   
-  bins_b <- cut(pb, breaks = quantile(pb, probs = seq(0, 1, 0.1)), include.lowest = TRUE)
-  ece_b <- sum(tapply(seq_len(n_val), bins_b, function(i) {
-    length(i) / n_val * abs(mean(pb[i]) - mean(yb[i]))
-  }))
+  bins_b <- as.integer(cut(pb, breaks = quantile(pb, probs = seq(0, 1, 0.1)), include.lowest = TRUE))
+  ece_b <- sum(abs(rowsum(pb - yb, bins_b, reorder = FALSE))) / n_val
   
   # Overall performance
   ll_b <- sum(yb * log(pb) + (1 - yb) * log(1 - pb))
@@ -2969,7 +2967,7 @@ tbl_extended_gt <- gt(performance_results_extended, groupname_col = "category") 
   ) |> 
   tab_source_note(
     source_note = gt::md(
-      "**Highlighted in blue (Essential):** Core validation measures recommended for primary reporting in clinical prediction model evaluations (Van Calster et al., 2025). Note: 95% confidence intervals are calculated using analytical methods (logit-based for AUROC, Poisson log for O/E ratio, Wald for calibration intercept and slope) and percentile bootstrap (200 resamples) for moderate calibration, overall performance, clinical utility, and descriptive classification measures. Classification measures (**Sensitivity & Specificity** and **PPV & NPV**) should always be displayed together as pairs."
+      "**Highlighted in blue (Essential):** Core validation measures recommended for primary reporting in clinical prediction model evaluations (Van Calster et al., 2025). Note: All estimates and 95% confidence intervals are descriptive summaries of validation performance (not confirmatory hypothesis tests). Confidence intervals are calculated using analytical methods (logit-based for AUROC, Poisson log for O/E ratio, Wald for calibration intercept and slope) and percentile bootstrap (1,000 resamples) for moderate calibration, overall performance, clinical utility, and descriptive classification measures. Classification measures (**Sensitivity & Specificity** and **PPV & NPV**) should always be displayed together as pairs."
     )
   )
 gt::gtsave(tbl_extended_gt, file.path(tables_dir, "performance_results_extended.html"))
@@ -3041,8 +3039,8 @@ spec_10 = tn_10 / (tn_10 + fp_10) if (tn_10 + fp_10) > 0 else np.nan
 ppv_10 = tp_10 / (tp_10 + fp_10) if (tp_10 + fp_10) > 0 else np.nan
 npv_10 = tn_10 / (tn_10 + fn_10) if (tn_10 + fn_10) > 0 else np.nan
 
-# 4. Bootstrap 95% Confidence Intervals (200 replicates; seed = analysis_seeds["bootstrap"] in the R tab)
-B_reps = 200
+# 4. Bootstrap 95% Confidence Intervals (1,000 replicates; seed = analysis_seeds["bootstrap"] in the R tab)
+B_reps = 1000
 BOOTSTRAP_SEED = 20261029
 rng = np.random.default_rng(BOOTSTRAP_SEED)
 boot_results = []
@@ -3069,11 +3067,9 @@ for b in range(B_reps):
         ici_b, emax_b, e90_b, eci_b = np.nan, np.nan, np.nan, np.nan
         
     try:
-        dec_b = pd.qcut(pb, q=10, duplicates="drop")
-        ece_b = sum(
-            len(idx) / n_val * abs(pb[idx].mean() - yb[idx].mean())
-            for idx in pd.Series(index=range(n_val), data=range(n_val)).groupby(dec_b, observed=False).groups.values()
-        )
+        q_edges = np.unique(np.quantile(pb, np.linspace(0.1, 0.9, 9)))
+        bins_b = np.searchsorted(q_edges, pb, side="right")
+        ece_b = float(np.sum(np.abs(np.bincount(bins_b, weights=pb - yb))) / n_val)
     except Exception:
         ece_b = np.nan
         

@@ -37,3 +37,8 @@ binary_prediction_model_evaluation_R_only LW.pdf
 # AI instructions and agent guidelines (local only, not part of repository)
 /.github/
 reproducible.bib
+manuscript/review.md
+manuscript/response_to_reviewers*
+manuscript/reproducible_workflow_highlighted*
+manuscript/highlight_rev.lua
+/.luarc.json
