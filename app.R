@@ -216,7 +216,9 @@ ui <- page_navbar(
       ),
       tags$p(
         icon("gitlab"),
-        tags$a(" GitLab Repository", href = "https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow", target = "_blank", class = "text-decoration-none text-muted")
+        tags$a(" GitLab Repository", href = "https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow", target = "_blank", class = "text-decoration-none text-muted"),
+        " · ",
+        tags$a("Zenodo DOI", href = "https://doi.org/10.5281/zenodo.24193026", target = "_blank", class = "text-decoration-none text-muted")
       ),
       tags$p(
         icon("robot"),
@@ -952,6 +954,14 @@ ui <- page_navbar(
     tags$a(
       icon("gitlab"), " GitLab",
       href = "https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow",
+      target = "_blank",
+      class = "nav-link text-white fw-semibold"
+    )
+  ),
+  nav_item(
+    tags$a(
+      icon("bookmark"), " Zenodo DOI",
+      href = "https://doi.org/10.5281/zenodo.24193026",
       target = "_blank",
       class = "nav-link text-white fw-semibold"
     )

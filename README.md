@@ -6,6 +6,7 @@
 [![Notebook](https://img.shields.io/badge/Quarto-Notebook-F0AB00.svg?logo=quarto&logoColor=white&labelColor=1F2937)](./notebook_validation.qmd)
 [![GitLab Repository](https://img.shields.io/badge/GitLab-Repository-FC6D26.svg?logo=gitlab&logoColor=white&labelColor=1F2937)](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow)
 [![Download ZIP](https://img.shields.io/badge/Download-ZIP%20Archive-2A6EBB.svg?logo=gitlab&logoColor=white&labelColor=1F2937)](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/archive/main/CPM_validation_workflow-main.zip)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24193026.svg)](https://doi.org/10.5281/zenodo.24193026)
 ![Article DOI forthcoming](https://img.shields.io/badge/Article%20DOI-forthcoming-64748B.svg?labelColor=1F2937)
 
 This repository provides an open-source, end-to-end reproducible workflow, validation notebook (R & Python), and interactive web suite for externally validating binary clinical prediction models.
@@ -359,6 +360,6 @@ The repository includes a GitLab CI pipeline ([`.gitlab-ci.yml`](./.gitlab-ci.ym
 
 This manuscript is prepared for submission to the **Journal of Reproducible Statistics** ([https://jrepstat.fairpressjournals.com/](https://jrepstat.fairpressjournals.com/)).
 
-- **Repository**: [https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow)
+- **Repository**: [https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow) (archived on Zenodo at [https://doi.org/10.5281/zenodo.24193026](https://doi.org/10.5281/zenodo.24193026))
 - **Funding**: Lasai Barreñada is supported by the Research Foundation Flanders (FWO) grant 12A8F27N.
 - **License**: Source code and workflows are distributed under the [GNU General Public License v3.0 (GPL-3.0)](./LICENSE).
