@@ -1,12 +1,12 @@
 name: cpm_validation
-title: CPM_validation
+title: CPM Validation Suite
 username: lasaibarrenada
 account: lasaibarrenada
 server: connect.posit.cloud
 hostUrl: https://api.connect.posit.cloud/v1
-appId: 01a182f3-96f3-b7a8-126a-9a50c212c76a
+appId: 01a182fe-6635-c467-46c2-299f5e4d3230
 bundleId: 
-url: 
+url: https://connect.posit.cloud/lasaibarrenada/content/01a182fe-6635-c467-46c2-299f5e4d3230
 version: 1
 asMultiple: FALSE
 asStatic: FALSE
