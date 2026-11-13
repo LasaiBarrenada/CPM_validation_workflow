@@ -20,6 +20,7 @@ params:
   threshold_min: 0.01
   threshold_max: 0.99
   threshold_step: 0.01
+  target_threshold: 0.10
   generate_synthetic_data: false
   synthetic_replicates: 10
   synthetic_seed: 20261016
@@ -70,7 +71,7 @@ This document is a ready-to-use notebook for externally validating a clinical pr
 - **What is a Quarto (`.qmd`) notebook?** A Quarto notebook combines plain explanations and runnable statistical code in a single file. When you open `notebook_validation.qmd` in **RStudio**, you can either:
   1.  Click the **Render** button (the blue arrow at the top of the RStudio editor) to run the entire analysis from top to bottom and produce an HTML web report (`notebook_validation.html`), or
   2.  Run the analysis step-by-step by clicking the green **"Play" triangle** at the top-right corner of each grey code block.
-- **What is the YAML header?** The block of settings at the very top of this file (lines 1–42, enclosed between two `---` lines) is called the **YAML header**. Think of it as the control panel for the template: you can change the file path to your dataset, the number of decimal places (`digits: 2`), the base font size for figures (`font_size: 11`), or your clinical decision thresholds (`threshold_min`, `threshold_max`) right there without editing any R or Python code.
+- **What is the YAML header?** The block of settings at the very top of this file (lines 1–43, enclosed between two `---` lines) is called the **YAML header**. Think of it as the control panel for the template: you can change the file path to your dataset, the number of decimal places (`digits: 2`), the base font size for figures (`font_size: 11`), or your clinical decision thresholds (`threshold_min`, `threshold_max`, and `target_threshold`, which accepts a single value like `0.10` or multiple values like `[0.10, 0.20]`) right there without editing any R or Python code.
 - **Does it work right away?** **Yes.** An example dataset from the GUSTO-I acute myocardial infarction trial (`process_data/validation_sample_2000.csv`) is already included in the `process_data/` folder and pre-selected in the YAML header. On your very first run on a new computer, `.Rprofile` automatically installs all required R packages (including `knitr` and `rmarkdown`), which takes approximately **5–15 minutes** on the first run only; every subsequent render starts immediately. Alternatively, you can run `renv::restore()` or the command below once in the RStudio Console before clicking **Render**:
 
   ``` r
@@ -508,6 +509,7 @@ except NameError:
         "threshold_min": 0.01,
         "threshold_max": 0.99,
         "threshold_step": 0.01,
+        "target_threshold": 0.10,
         "generate_synthetic_data": False,
         "synthetic_replicates": 10,
         "synthetic_seed": 20261016,
@@ -1723,7 +1725,7 @@ plot_calibration(
 
 **How to interpret the decision curve:** Decision Curve Analysis (DCA) evaluates whether using the model to guide clinical decisions would do more good than harm across a range of **threshold probabilities** ($p_t$):
 
-- **Threshold probability (**$p_t$): The minimum predicted risk at which a clinician or patient would opt for a clinical intervention (for example, `0.10` means intervening if predicted risk is $\ge 10\%$). Set `threshold_min`, `threshold_max`, and `threshold_step` in the YAML header at the top of this file to match the clinically plausible threshold range for your clinical decision (the default 1% to 99% is an illustrative placeholder).
+- **Threshold probability (**$p_t$): The minimum predicted risk at which a clinician or patient would opt for a clinical intervention (for example, `0.10` means intervening if predicted risk is $\ge 10\%$). Set `threshold_min`, `threshold_max`, `threshold_step`, and `target_threshold` (the target decision threshold displayed in the validation panel summary table; default `0.10` = 10%) in the YAML header at the top of this file to match the clinically plausible threshold range for your clinical decision (the default 1% to 99% is an illustrative placeholder).
 - **Net Benefit:** Measures the net proportion of true-positive patients identified after subtracting false-positive interventions weighted by the clinical trade-off $\frac{p_t}{1 - p_t}$.
 - **Comparing strategies:** In @fig-decision-curve, compare the **Model** curve against the two default strategies: **Treat All** (intervening on everyone) and **Treat None** (intervening on no one, horizontal line at `0`). If the Model curve lies **above both** `Treat All` and `Treat None` across your clinically relevant threshold range, using the model to guide patient care improves clinical decisions.
 
@@ -2130,8 +2132,19 @@ plots_row <- gridExtra::arrangeGrob(
   widths = c(1.02, 1.0)
 )
 
-# Table summary
-idx_summary <- which.min(abs(model_dca$threshold - 0.10))
+# Table summary (supports single or multiple target_threshold values)
+raw_thresh <- if (!is.null(params$target_threshold)) unlist(params$target_threshold) else 0.10
+if (is.character(raw_thresh)) {
+  cleaned_thresh <- gsub("[\\[\\]()]|^c\\(|\\s+", "", paste(raw_thresh, collapse = ","))
+  raw_thresh <- suppressWarnings(as.numeric(unlist(strsplit(cleaned_thresh, ","))))
+} else {
+  raw_thresh <- suppressWarnings(as.numeric(raw_thresh))
+}
+raw_thresh <- raw_thresh[!is.na(raw_thresh)]
+if (length(raw_thresh) == 0) raw_thresh <- 0.10
+target_thresh_vals <- ifelse(raw_thresh > 1, raw_thresh / 100, raw_thresh)
+
+idx_summary <- unique(vapply(target_thresh_vals, function(t) which.min(abs(model_dca$threshold - t)), integer(1)))
 nb_summary_thresh <- model_dca$threshold[idx_summary]
 nb_summary_est <- model_dca$net_benefit[idx_summary]
 nb_summary_label <- paste0("Net Benefit (at ", fmt_thresh_pct(nb_summary_thresh), " threshold)")
@@ -2139,7 +2152,7 @@ nb_summary_label <- paste0("Net Benefit (at ", fmt_thresh_pct(nb_summary_thresh)
 tbl_validation_summary <- data.frame(
   `Validation Metric` = c("AUROC (c-statistic)", nb_summary_label),
   Estimate = c(sprintf("%.2f", auroc), sprintf("%.3f", nb_summary_est)),
-  `95% CI` = c(sprintf("[%.2f, %.2f]", auroc_ci[1], auroc_ci[3]), "—"),
+  `95% CI` = c(sprintf("[%.2f, %.2f]", auroc_ci[1], auroc_ci[3]), rep("—", length(nb_summary_est))),
   check.names = FALSE
 )
 
@@ -2181,26 +2194,30 @@ table_centered <- gridExtra::arrangeGrob(
   widths = c(0.18, 0.64, 0.18)
 )
 
+n_extra_rows <- max(0L, nrow(tbl_validation_summary) - 2L)
+tbl_panel_height <- 0.95 + 0.28 * n_extra_rows
+total_panel_height <- 4.8 + tbl_panel_height
+
 # Assemble composite validation panel: plots on top, summary table below
 validation_panel <- gridExtra::arrangeGrob(
   plots_row,
   table_centered,
   ncol = 1,
-  heights = c(4.8, 0.95)
+  heights = c(4.8, tbl_panel_height)
 )
 
 ggsave(
   file.path(figures_dir, "validation_panel.png"),
   plot = validation_panel,
   width = 9.8,
-  height = 5.75,
+  height = total_panel_height,
   dpi = 300
 )
 ggsave(
   file.path(figures_dir, "validation_panel.pdf"),
   plot = validation_panel,
   width = 9.8,
-  height = 5.75
+  height = total_panel_height
 )
 
 grid::grid.draw(validation_panel)
@@ -2261,20 +2278,42 @@ performance_results.to_csv(
     tables_dir / "performance_results.csv", index=False
 )
 
-# Export validation summary table to CSV (matches R validation_summary_table.csv)
-idx_summary = int((np.abs(thresholds - 0.10)).argmin())
-t_summary = float(thresholds[idx_summary])
-nb_summary_val = float(decision_curve.loc[idx_summary, "model"])
-nb_summary_label = f"Net Benefit (at {fmt_pct(t_summary)} threshold)"
+# Export validation summary table to CSV (matches R validation_summary_table.csv; supports single or multiple target_threshold values)
+raw_thresh = params.get("target_threshold", 0.10)
+if raw_thresh is None:
+    raw_thresh_list = [0.10]
+elif isinstance(raw_thresh, str):
+    cleaned = raw_thresh.replace("[", "").replace("]", "").replace("c(", "").replace(")", "")
+    raw_thresh_list = [float(x.strip()) for x in cleaned.split(",") if x.strip()]
+elif isinstance(raw_thresh, (list, tuple, np.ndarray, pd.Series)):
+    raw_thresh_list = [float(x) for x in raw_thresh]
+else:
+    raw_thresh_list = [float(raw_thresh)]
+if not raw_thresh_list:
+    raw_thresh_list = [0.10]
+target_thresh_vals = [v / 100.0 if v > 1.0 else v for v in raw_thresh_list]
+
+summary_indices = []
+for tv in target_thresh_vals:
+    idx_s = int((np.abs(thresholds - tv)).argmin())
+    if idx_s not in summary_indices:
+        summary_indices.append(idx_s)
+
+summary_metrics = ["AUROC (c-statistic)"]
+summary_estimates = [f"{auroc:.2f}"]
+summary_cis = [f"[{auroc_lower:.2f}, {auroc_upper:.2f}]"]
+for idx_s in summary_indices:
+    t_s = float(thresholds[idx_s])
+    nb_s = float(decision_curve.loc[idx_s, "model"])
+    summary_metrics.append(f"Net Benefit (at {fmt_pct(t_s)} threshold)")
+    summary_estimates.append(f"{nb_s:.3f}")
+    summary_cis.append("—")
 
 tbl_validation_summary = pd.DataFrame(
     {
-        "Validation Metric": [
-            "AUROC (c-statistic)",
-            nb_summary_label,
-        ],
-        "Estimate": [f"{auroc:.2f}", f"{nb_summary_val:.3f}"],
-        "95% CI": [f"[{auroc_lower:.2f}, {auroc_upper:.2f}]", "—"],
+        "Validation Metric": summary_metrics,
+        "Estimate": summary_estimates,
+        "95% CI": summary_cis,
     }
 )
 tbl_validation_summary.to_csv(
@@ -2307,8 +2346,12 @@ format_results_table(
 def plot_validation_panel():
     from matplotlib.gridspec import GridSpec, GridSpecFromSubplotSpec
 
-    fig = plt.figure(figsize=(9.8, 5.75))
-    gs_outer = GridSpec(2, 1, figure=fig, height_ratios=[4.8, 0.95], hspace=0.22)
+    n_extra_rows = max(0, len(tbl_validation_summary) - 2)
+    tbl_panel_height = 0.95 + 0.28 * n_extra_rows
+    total_panel_height = 4.8 + tbl_panel_height
+
+    fig = plt.figure(figsize=(9.8, total_panel_height))
+    gs_outer = GridSpec(2, 1, figure=fig, height_ratios=[4.8, tbl_panel_height], hspace=0.22)
     gs_top = GridSpecFromSubplotSpec(
         1, 2, subplot_spec=gs_outer[0], width_ratios=[1.02, 1.0], wspace=0.22
     )

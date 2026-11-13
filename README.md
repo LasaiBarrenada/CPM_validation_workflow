@@ -117,6 +117,7 @@ All analytical decisions are configured in the Quarto `params:` block at the top
 | `threshold_min` | `0.01` | Minimum threshold probability for Decision Curve Analysis |
 | `threshold_max` | `0.99` | Maximum threshold probability for Decision Curve Analysis |
 | `threshold_step` | `0.01` | Step size across threshold probabilities |
+| `target_threshold` | `0.10` | Target decision threshold probability or list of probabilities (default `0.10` = 10%; accepts single values or multiple values such as `[0.10, 0.20]`) for Net Benefit in the validation panel summary table |
 | `generate_synthetic_data`| `false` | When `true`, generates an illustrative synthetic companion copy using `synthpop` (not a privacy guarantee; the manuscript sets it to `true`) |
 | `synthetic_replicates` | `10` | Number of synthetic candidate cohorts generated to match observed metrics (same as the manuscript) |
 | `synthetic_seed` | `20261016` | Random seed for synthetic data generation |
