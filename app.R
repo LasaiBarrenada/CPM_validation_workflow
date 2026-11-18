@@ -176,9 +176,9 @@ ui <- page_navbar(
         textInput(
           "tbl_thresholds",
           "Summary Table Thresholds (%):",
-          value = "10, 20, 30"
+          value = "10"
         ),
-        helpText("Decision thresholds for the summary table."),
+        helpText("Decision threshold(s) for the summary table (e.g. 10 or 10, 20, 30)."),
         
         sliderInput(
           "dca_range",
@@ -1604,10 +1604,12 @@ server <- function(input, output, session) {
     req(cd)
     pri <- if (!is.null(input$col_primary)) input$col_primary else DEFAULT_PRIMARY
     fs <- current_font_size()
+    scale_99 <- if (!is.null(input$cal_scale_99)) isTRUE(input$cal_scale_99) else TRUE
     
     p_vec <- cd$predicted_prob
     p_q99 <- as.numeric(stats::quantile(p_vec, 0.99, na.rm = TRUE))
     p_mean <- mean(p_vec, na.rm = TRUE)
+    max_x_eda <- if (scale_99) min(1, max(0.05, ceiling(p_q99 * 100) / 100)) else 1
     
     ggplot(data.frame(prob = p_vec), aes(x = prob)) +
       geom_histogram(bins = 35, fill = pri, alpha = 0.65, colour = "white") +
@@ -1616,7 +1618,8 @@ server <- function(input, output, session) {
       annotate("text", x = p_mean, y = Inf, label = paste0(" Mean: ", round(p_mean, 3)),
                vjust = 2.2, hjust = -0.05, color = "#1E293B", fontface = "bold", size = round(fs * 0.26, 1)) +
       annotate("text", x = p_q99, y = Inf, label = paste0(" 99th pct: ", round(p_q99, 3)),
-               vjust = 3.8, hjust = -0.05, color = "#DC2626", fontface = "bold", size = round(fs * 0.26, 1)) +
+               vjust = 3.8, hjust = if (scale_99) 1.05 else -0.05, color = "#DC2626", fontface = "bold", size = round(fs * 0.26, 1)) +
+      coord_cartesian(xlim = c(0, max_x_eda)) +
       scale_x_continuous(labels = scales::label_percent()) +
       scale_y_continuous(labels = scales::label_comma(), expand = expansion(mult = c(0, 0.15))) +
       labs(x = "Estimated risk", y = "Count") +
@@ -2182,6 +2185,9 @@ server <- function(input, output, session) {
     pri <- if (!is.null(input$col_primary)) input$col_primary else DEFAULT_PRIMARY
     sec <- if (!is.null(input$col_secondary)) input$col_secondary else DEFAULT_SECONDARY
     fs <- current_font_size()
+    scale_99 <- if (!is.null(input$cal_scale_99)) isTRUE(input$cal_scale_99) else TRUE
+    q99_hist <- as.numeric(stats::quantile(data$predicted_prob, 0.99, na.rm = TRUE))
+    max_val_hist <- if (scale_99) min(1, max(0.05, ceiling(q99_hist * 100) / 100)) else 1
     
     binwidth_risk <- 0.05
     breaks_risk <- seq(0, 1 + binwidth_risk, by = binwidth_risk)
@@ -2203,7 +2209,8 @@ server <- function(input, output, session) {
         prop = count / sum(count),
         plot_prop = if_else(outcome_group == "Event", -prop, prop)
       ) |>
-      ungroup()
+      ungroup() |>
+      filter(bin_midpoint <= max_val_hist)
     
     max_prop_risk <- max(hist_data$prop, na.rm = TRUE)
     y_lim_risk <- ceiling(max_prop_risk * 10) / 10
@@ -2230,7 +2237,7 @@ server <- function(input, output, session) {
       geom_hline(yintercept = 0, linetype = "dashed", colour = "grey55", linewidth = 0.4) +
       annotate(
         "text",
-        x = 0.50,
+        x = max_val_hist * 0.52,
         y = y_lim_risk * 0.68,
         label = "NO EVENT",
         color = pri,
@@ -2239,19 +2246,21 @@ server <- function(input, output, session) {
       ) +
       annotate(
         "text",
-        x = 0.50,
+        x = max_val_hist * 0.52,
         y = -y_lim_risk * 0.68,
         label = "EVENT",
         color = "#996500",
         size = fs / 3.6,
         fontface = "bold"
       ) +
-      scale_x_continuous(limits = c(0, 1), labels = scales::label_percent()) +
+      coord_cartesian(xlim = c(0, max_val_hist), ylim = c(-y_lim_risk, y_lim_risk), expand = FALSE) +
+      scale_x_continuous(
+        breaks = seq(0, 1, by = if (max_val_hist <= 0.4) 0.1 else 0.2),
+        labels = scales::label_percent()
+      ) +
       scale_y_continuous(
-        limits = c(-y_lim_risk, y_lim_risk),
         breaks = y_breaks_risk,
-        labels = function(x) sprintf("%.2f", abs(x)),
-        expand = expansion(mult = 0.02)
+        labels = function(x) sprintf("%.2f", abs(x))
       ) +
       labs(
         x = "Estimated risk",
@@ -2721,10 +2730,11 @@ server <- function(input, output, session) {
     sec <- if (!is.null(input$col_secondary)) input$col_secondary else DEFAULT_SECONDARY
     fs <- current_font_size()
     smoother <- if (!is.null(input$cal_smoother)) input$cal_smoother else "rcs"
+    scale_99 <- if (!is.null(input$cal_scale_99)) isTRUE(input$cal_scale_99) else TRUE
     
-    # Scale coordinates to 99th percentile
+    # Scale coordinates to 99th percentile (or full 0-1 range when unchecked)
     q99_panel <- as.numeric(stats::quantile(data$predicted_prob, 0.99, na.rm = TRUE))
-    max_val_panel <- min(1, max(0.05, ceiling(q99_panel * 100) / 100))
+    max_val_panel <- if (scale_99) min(1, max(0.05, ceiling(q99_panel * 100) / 100)) else 1
     
     cal_panel_obj <- CalibrationCurves::valProbggplot(
       p = data$predicted_prob,
@@ -2937,16 +2947,40 @@ server <- function(input, output, session) {
     auroc_ci <- c(auroc_ci_logit[1], auroc, auroc_ci_logit[2])
     
     dca_val <- dca_full_df()
-    nb_10_est <- NA_real_
-    if (!is.null(dca_val)) {
-      nb_row <- dca_val |> filter(round(threshold, 2) == 0.10)
-      if (nrow(nb_row) > 0) nb_10_est <- nb_row$model[1]
+    req_thresholds_panel <- suppressWarnings({
+      tbl_thresh_input <- if (!is.null(input$tbl_thresholds)) input$tbl_thresholds else "10"
+      raw <- unlist(strsplit(tbl_thresh_input, "[,;\\s]+"))
+      raw <- raw[nzchar(raw)]
+      vals <- as.numeric(raw)
+      vals <- ifelse(vals > 1, vals / 100, vals)
+      vals[!is.na(vals) & vals > 0 & vals < 1]
+    })
+    if (length(req_thresholds_panel) == 0) req_thresholds_panel <- 0.10
+    
+    fmt_pct_panel <- function(p) {
+      pct <- p * 100
+      ifelse(abs(pct - round(pct)) < 1e-6, sprintf("%.0f%%", pct), sprintf("%.1f%%", pct))
+    }
+    
+    nb_labels_panel <- character(0)
+    nb_ests_panel <- character(0)
+    if (!is.null(dca_val) && nrow(dca_val) > 0) {
+      matched_idx <- unique(vapply(req_thresholds_panel, function(t) which.min(abs(dca_val$threshold - t)), integer(1)))
+      for (idx in matched_idx) {
+        th_val <- dca_val$threshold[idx]
+        nb_val <- dca_val$model[idx]
+        nb_labels_panel <- c(nb_labels_panel, paste0("Net Benefit (at ", fmt_pct_panel(th_val), " threshold)"))
+        nb_ests_panel <- c(nb_ests_panel, if (!is.na(nb_val)) sprintf("%.3f", nb_val) else "—")
+      }
+    } else {
+      nb_labels_panel <- "Net Benefit (at 10% threshold)"
+      nb_ests_panel <- "—"
     }
     
     tbl_val_summary <- data.frame(
-      `Validation Metric` = c("AUROC (c-statistic)", "Net Benefit (at 10% threshold)"),
-      Estimate = c(sprintf("%.2f", auroc), if (!is.na(nb_10_est)) sprintf("%.3f", nb_10_est) else "—"),
-      `95% CI` = c(sprintf("[%.2f, %.2f]", auroc_ci[1], auroc_ci[3]), "—"),
+      `Validation Metric` = c("AUROC (c-statistic)", nb_labels_panel),
+      Estimate = c(sprintf("%.2f", auroc), nb_ests_panel),
+      `95% CI` = c(sprintf("[%.2f, %.2f]", auroc_ci[1], auroc_ci[3]), rep("—", length(nb_labels_panel))),
       check.names = FALSE
     )
     
@@ -2973,11 +3007,12 @@ server <- function(input, output, session) {
       widths = c(0.18, 0.64, 0.18)
     )
     
+    tbl_h_ratio <- 0.95 + max(0, nrow(tbl_val_summary) - 2) * 0.28
     gridExtra::arrangeGrob(
       plots_row,
       table_centered,
       ncol = 1,
-      heights = c(4.8, 0.95)
+      heights = c(4.8, tbl_h_ratio)
     )
   })
   
@@ -3035,6 +3070,9 @@ server <- function(input, output, session) {
     pri <- if (!is.null(input$col_primary)) input$col_primary else DEFAULT_PRIMARY
     sec <- if (!is.null(input$col_secondary)) input$col_secondary else DEFAULT_SECONDARY
     fs <- current_font_size()
+    scale_99 <- if (!is.null(input$cal_scale_99)) isTRUE(input$cal_scale_99) else TRUE
+    q99_syn <- as.numeric(stats::quantile(data$predicted_prob, 0.99, na.rm = TRUE))
+    max_val_syn <- if (scale_99) min(1, max(0.05, ceiling(q99_syn * 100) / 100)) else 1
     
     plot_df <- bind_rows(
       data |>
@@ -3053,7 +3091,8 @@ server <- function(input, output, session) {
     
     ggplot(plot_df, aes(predicted_prob, colour = dataset, fill = dataset)) +
       geom_density(alpha = 0.15) +
-      facet_wrap(vars(outcome_group), ncol = 1) +
+      facet_wrap(vars(outcome_group), ncol = 1, scales = "free_y") +
+      coord_cartesian(xlim = c(0, max_val_syn)) +
       labs(
         title = "Comparison of Observed vs. Synthetic Risk Distributions",
         x = "Estimated risk",
@@ -3313,7 +3352,15 @@ server <- function(input, output, session) {
         ifelse(abs(pct - round(pct)) < 1e-6, sprintf("%.0f%%", pct), sprintf("%.1f%%", pct))
       }
       
-      candidate_thresholds <- c(0.05, 0.10, 0.20)
+      req_thresholds_bundle <- suppressWarnings({
+        tbl_thresh_input <- if (!is.null(input$tbl_thresholds)) input$tbl_thresholds else "10"
+        raw <- unlist(strsplit(tbl_thresh_input, "[,;\\s]+"))
+        raw <- raw[nzchar(raw)]
+        vals <- as.numeric(raw)
+        vals <- ifelse(vals > 1, vals / 100, vals)
+        vals[!is.na(vals) & vals > 0 & vals < 1]
+      })
+      candidate_thresholds <- if (length(req_thresholds_bundle) > 0) req_thresholds_bundle else c(0.05, 0.10, 0.20)
       target_ts <- candidate_thresholds[
         candidate_thresholds >= min(dca_val$threshold) &
         candidate_thresholds <= max(dca_val$threshold)
@@ -3349,18 +3396,16 @@ server <- function(input, output, session) {
       write.csv(perf_tab, file.path(tables_dir, "performance_results_extended.csv"), row.names = FALSE)
       gt::gtsave(build_gt_table(), file.path(tables_dir, "performance_results_extended.html"))
       
-      # Validation summary table (AUROC + Net Benefit)
+      # Validation summary table (AUROC + Net Benefit at selected threshold(s))
       auroc <- res_obj$auroc
       auroc_ci <- res_obj$auroc_ci
-      idx_summary <- which.min(abs(dca_val$threshold - 0.10))
-      nb_summary_thresh <- dca_val$threshold[idx_summary]
-      nb_10_est <- dca_val$model[idx_summary]
-      nb_label <- paste0("Net Benefit (at ", fmt_pct_app(nb_summary_thresh), " threshold)")
+      nb_labels_bundle <- paste0("Net Benefit (at ", fmt_pct_app(dca_summary_sub$threshold), " threshold)")
+      nb_ests_bundle <- vapply(dca_summary_sub$model, function(v) if (!is.na(v)) sprintf("%.3f", v) else "—", character(1))
       
       tbl_val_summary <- data.frame(
-        `Validation Metric` = c("AUROC (c-statistic)", nb_label),
-        Estimate = c(sprintf("%.2f", auroc), if (!is.na(nb_10_est)) sprintf("%.3f", nb_10_est) else "—"),
-        `95% CI` = c(sprintf("[%.2f, %.2f]", auroc_ci[1], auroc_ci[3]), "—"),
+        `Validation Metric` = c("AUROC (c-statistic)", nb_labels_bundle),
+        Estimate = c(sprintf("%.2f", auroc), nb_ests_bundle),
+        `95% CI` = c(sprintf("[%.2f, %.2f]", auroc_ci[1], auroc_ci[3]), rep("—", length(nb_labels_bundle))),
         check.names = FALSE
       )
       write.csv(tbl_val_summary, file.path(tables_dir, "validation_summary_table.csv"), row.names = FALSE)

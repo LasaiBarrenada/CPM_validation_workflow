@@ -194,7 +194,7 @@ If necessary, harmonize variable definitions to align with the original model's 
 
 Adequate sample size is critical to achieve acceptable precision for key validation performance measures (such as the c-statistic, calibration slope, and calibration intercept).
 Historical rules of thumb include minimums like 100 events and 100 non-events. Such rules are insufficient for rigorous validation [@rileyMinimumSampleSize2021a; @rileyEvaluationClinicalPrediction2024a].
-Instead, modern methodological standards require sample size to be formally calculated to ensure acceptable precision, assurance or expected value for decision making [@rileyMinimumSampleSize2021a; @sadatsafaviBayesianSampleSize2026a; @steyerbergRecentCriteriaSimple2026]. This workflow uses Riley's method as implemented in the `pmvalsampsize` R package to ensure target 95% confidence interval width across three core criteria: (1) precise estimation of the Observed/Expected (O/E) ratio, (2) precise estimation of the calibration slope, and (3) precise estimation of the concordance index / AUROC [@rileyMinimumSampleSize2021a].
+Instead, modern methodological standards require sample size to be formally calculated to ensure acceptable precision, assurance or expected value for decision making [@rileyMinimumSampleSize2021a; @sadatsafaviBayesianSampleSize2026a]. This workflow uses Riley's method as implemented in the `pmvalsampsize` R package to ensure target 95% confidence interval width across three core criteria: (1) precise estimation of the Observed/Expected (O/E) ratio, (2) precise estimation of the calibration slope, and (3) precise estimation of the concordance index / AUROC [@rileyMinimumSampleSize2021a].
 Based on the validation dataset's observed outcome prevalence and estimated c-statistic (or user-prespecified anticipated values via document parameters or application controls), along with the linear predictor distribution, the workflow automatically calculates the required minimum sample size and event count across all three criteria, and flags potential sample size shortfalls.
 When evaluated using the cohort's own observed prevalence and c-statistic by default, this serves as a post-hoc check of whether achieved precision meets the target interval widths rather than a prospective sample size calculation.
 If the sample size is inadequate, investigators should consider multicenter data pooling, or delaying validation until sufficient events accrue.
@@ -363,7 +363,7 @@ write.csv(
 The researcher imports the validation dataset, and the workflow automatically checks, before any analysis, whether the outcome and estimated probability columns are present and whether there are missing or invalid values.
 Rows with such values are excluded, and the user is warned that imputation should be considered.
 Estimated probabilities of exactly 0 or 1 are bounded away from these values so that their logit can be computed for the calibration analysis.
-Sample size adequacy is formally evaluated across O/E, calibration slope, and c-statistic precision criteria using the `pmvalsampsize` R package [@rileyMinimumSampleSize2021a; @steyerbergRecentCriteriaSimple2026].
+Sample size adequacy is formally evaluated across O/E, calibration slope, and c-statistic precision criteria using the `pmvalsampsize` R package [@rileyMinimumSampleSize2021a].
 
 
 ```{r setup}
@@ -1167,7 +1167,7 @@ The closer the curve is to the diagonal line, the better the calibration.
 If the curve is above the diagonal, the model underestimates risk; if it is below, the model overestimates risk.
 In the validation panel (@fig-validation-panel, Panel A), the flexible calibration curve is slightly above the diagonal for risks between 0 and 20% but below it afterwards.
 This means that the model is slightly underestimating risk for low-risk participants and overestimating risk for high-risk participants.
-We limit the x and y-axis to the 99th percentile of estimated risk to ensure that the presented curve correctly reflects the observed data [@vancalsterCalibrationAchillesHeel2019]. 
+We suggest limiting the x and y-axis to the 99th percentile of estimated risk to ensure that the presented curve correctly reflects the observed data. 
 
 In our example, the calibration slope is `r round(calibration_slope, digits)` (95% CI `r round(slope_ci[1], digits)` to `r round(slope_ci[2], digits)`), which being below 1.0 indicates that risks are too extreme (spread is too high).
 The calibration intercept (offset model with slope fixed at 1) is `r round(citl_est, digits)` (95% CI `r round(citl_ci[1], digits)` to `r round(citl_ci[2], digits)`) and the observed-to-expected ratio is `r round(oe_ratio, digits)` (95% CI `r round(oe_ci[1], digits)` to `r round(oe_ci[2], digits)`), reflecting excellent overall agreement between average predicted risk and observed mortality in the validation population. These summary measures can be included in the calibration plot if desired for an immediate impression of key performance aspects. Note that the Wald intervals for the calibration intercept and slope are approximate and may be optimistic when event counts are near the minimum `pmvalsampsize` floor.
@@ -1175,7 +1175,7 @@ The calibration intercept (offset model with slope fixed at 1) is `r round(citl_
 ::: callout-note
 ## Choice of smoother
 
-The recommendation for flexible calibration plots is to use the LOESS smoother. For large datasets ($N > 5,000$) such as the GUSTO-I validation cohort ($N = 38,642$), restricted cubic splines are standardly implemented by `CalibrationCurves` [@steyerbergClinicalPredictionModels2019; @harrellRegressionModelingStrategies2015].
+The recommendation for flexible calibration plots is to use the LOESS smoother [@steyerbergClinicalPredictionModels2019]. For large datasets ($N > 5,000$) such as the GUSTO-I validation cohort ($N = 38,642$), restricted cubic splines [@steyerbergClinicalPredictionModels2019] are standardly implemented by `CalibrationCurves` [@decockcampoReliablePredictiveAnalytics2023].
 
 :::
 
@@ -2026,7 +2026,7 @@ Furthermore, by integrating rank-preserving synthetic cohort generation (`synthp
 
 The automated workflow comes with some limitations.
 First, automated calculation of performance metrics cannot compensate for deficiencies in study design, inadequate sample size, or unrepresentative validation cohorts [@rileyEvaluationClinicalPrediction2024].
-Rather than relying on historical rules of thumb (e.g., 100 events / 100 non-events), the workflow incorporates formal sample size calculations via the `pmvalsampsize` package [@rileyMinimumSampleSize2021a] to ensure target precision across calibration and discrimination metrics; nonetheless, formal sample size planning should ideally be performed prior to study launch [@rileyEvaluationClinicalPrediction2024a; @steyerbergRecentCriteriaSimple2026; @sadatsafaviBayesianSampleSize2026a].
+Rather than relying on historical rules of thumb (e.g., 100 events / 100 non-events), the workflow incorporates formal sample size calculations via the `pmvalsampsize` package [@rileyMinimumSampleSize2021a] to ensure target precision across calibration and discrimination metrics; nonetheless, formal sample size planning should ideally be performed prior to study launch [@rileyEvaluationClinicalPrediction2024a; @sadatsafaviBayesianSampleSize2026a].
 Second, the workflow operates on complete pairs of observed outcomes and precomputed estimated probabilities (and therefore cannot detect upstream errors in how those predictions were calculated from the original model); investigators remain responsible for inspecting missing predictor values and conducting imputation prior to generating risk predictions (TRIPOD+AI Item 11), as well as comparing baseline patient characteristics and case-mix against the original development study (TRIPOD+AI Items 16, 20b, and 20c).
 Finally, when validation data originate from multiple hospitals or clusters, or when evaluating algorithmic fairness across sociodemographic subgroups (TRIPOD+AI Items 14 and 23a), investigators should extend the core workflow with random-effects meta-analysis, clustered calibration curves [@debrayTransparentReportingMultivariable2023b; @barrenadaClusteredFlexibleCalibration2026], or stratified subgroup evaluations.
 
@@ -2454,7 +2454,7 @@ The application guides users through data upload, sample size precision planning
 1. **Data selection, sample size adequacy planning, and predictor distributions (@fig-app-shiny-data-upload):**
    - Users can upload validation cohorts formatted as CSV, TSV, or RDS files, or click **Load Example Dataset** to evaluate the 2,000-participant GUSTO-I case study.
    - Dropdown selectors confirm observed binary outcomes (`0/1`) and estimated risks (`0 to 1`).
-   - The application automatically benchmarks the validation sample against the three precision criteria of @rileyEvaluationClinicalPrediction2024 using `pmvalsampsize`, highlighting sample size adequacy for O/E ratio, calibration slope and AUROC.
+   - The application automatically benchmarks the validation sample against the three precision criteria of @rileyEvaluationClinicalPrediction2024a using `pmvalsampsize`, highlighting sample size adequacy for O/E ratio, calibration slope and AUROC.
    - Above the interactive dataset explorer, an exportable clinical predictor distribution table (matching @tbl-predictors) summarizes predictor characteristics across outcome groups with one-click CSV and HTML downloads.
 
 2. **Flexible calibration and discrimination evaluation (@fig-app-shiny-cal):**
