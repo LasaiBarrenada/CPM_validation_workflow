@@ -49,7 +49,7 @@ execute:
 [![Launch Shiny app](https://img.shields.io/badge/Shiny-Launch%20app-2A6EBB.svg?labelColor=1F2937)](https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud)
 [![GitLab Repository](https://img.shields.io/badge/GitLab-Repository-FC6D26.svg?logo=gitlab&logoColor=white&labelColor=1F2937)](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24193026.svg)](https://doi.org/10.5281/zenodo.24193026)
-![Article DOI forthcoming](https://img.shields.io/badge/Article%20DOI-forthcoming-64748B.svg?labelColor=1F2937)
+[![Article DOI](https://img.shields.io/badge/Article%20DOI-10.68365%2Fjrephealth.2026.1-2A6EBB.svg?labelColor=1F2937)](https://doi.org/10.68365/jrephealth.2026.1)
 
 ::: {.callout-note appearance="simple"}
 **Code Origin & Community Contributions:** This code was generated in R and translated using generative AI under supervision to Python. We welcome improvements into the Python and R code (contributions and feedback are welcome via our [GitLab repository](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow); archived on Zenodo at <https://doi.org/10.5281/zenodo.24193026>).
@@ -2657,7 +2657,7 @@ format_results_table(
 ```{r}
 #| label: fig-synthetic-distribution
 #| fig-cap: "Observed and synthetic estimated-probability distributions, stratified by outcome."
-#| fig-alt: "Predicted-probability density curves compare observed and synthetic data separately for participants without and with the outcome."
+#| fig-alt: "Estimated-probability density curves compare observed and synthetic data separately for participants without and with the outcome."
 #| code-summary: "Show observed-versus-synthetic plot code"
 #| eval: !expr params$generate_synthetic_data
 
@@ -2680,7 +2680,7 @@ synthetic_distribution_plot <- ggplot(
 ) +
   geom_density(alpha = 0.15) +
   facet_wrap(vars(outcome_group), ncol = 1) +
-  labs(x = "Predicted probability", y = "Density", colour = NULL, fill = NULL) +
+  labs(x = "Estimated probability", y = "Density", colour = NULL, fill = NULL) +
   theme_classic(base_size = font_size) +
   scale_color_manual(values = c(primary_color, secondary_color)) +
   scale_fill_manual(values = c(primary_color, secondary_color))

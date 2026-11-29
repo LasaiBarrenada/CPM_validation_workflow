@@ -5,7 +5,12 @@ if (!file.exists("manuscript/reproducible_workflow.qmd") && file.exists("reprodu
   setwd("..")
 }
 
-if (file.exists("renv.lock") && (!requireNamespace("knitr", quietly = TRUE) || !requireNamespace("rmarkdown", quietly = TRUE))) {
+core_pkgs <- c(
+  "knitr", "rmarkdown", "pROC", "dplyr", "tidyr", "ggplot2",
+  "gt", "gtsummary", "dcurves", "CalibrationCurves",
+  "pmvalsampsize", "rms", "gridExtra", "synthpop"
+)
+if (file.exists("renv.lock") && any(!vapply(core_pkgs, requireNamespace, logical(1), quietly = TRUE))) {
   renv::restore(prompt = FALSE)
 }
 

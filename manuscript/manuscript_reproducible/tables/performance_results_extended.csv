@@ -18,7 +18,7 @@
 "Clinical utility","Net benefit (threshold = 10%)","0.025","[0.023, 0.027]","0.070"
 "Clinical utility","Standardized net benefit (threshold = 10%)","0.357","[0.334, 0.377]","1.000"
 "Clinical utility","Expected cost (threshold = 10%, cost 9:1)","0.041","[0.039, 0.042]","0.000"
-"Classification","Sensitivity (threshold = 10%)","0.567","[0.547, 0.584]","1.000"
+"Classification (descriptive pairs: Sensitivity & Specificity and PPV & NPV should be displayed together)","Sensitivity (threshold = 10%)","0.567","[0.547, 0.584]","1.000"
 "Classification (descriptive pairs: Sensitivity & Specificity and PPV & NPV should be displayed together)","Specificity (threshold = 10%)","0.857","[0.853, 0.861]","1.000"
 "Classification (descriptive pairs: Sensitivity & Specificity and PPV & NPV should be displayed together)","PPV (threshold = 10%)","0.231","[0.220, 0.241]","1.000"
 "Classification (descriptive pairs: Sensitivity & Specificity and PPV & NPV should be displayed together)","NPV (threshold = 10%)","0.963","[0.961, 0.965]","1.000"

@@ -1,7 +1,7 @@
 ---
 title: "Reproducible workflow for validating a clinical prediction model in accordance with TRIPOD+AI"
 bibliography: reproducible.bib
-csl: https://www.zotero.org/styles/bmj
+csl: apa.csl
 author:
   - name: Lasai Barreñada
     email: lasai.barrenadataleb@kuleuven.be
@@ -64,6 +64,7 @@ params:
   sample_size_prevalence: null
   sample_size_cstatistic: null
 lightbox: auto
+keep-md: true
 abstract: |
   Before a prediction model can be safely used in clinical practice, it requires external validation. However, external validation is often neglected, and when performed, key performance measures are frequently missing. To facilitate rigorous and accessible evaluation, we present a reproducible workflow and methodological guide for validating binary clinical prediction models. The workflow can be used in three ways depending on the user's preference: (1) as an interactive Shiny web application, (2) as an executable Quarto notebook (R and Python), and (3) as a version-controlled repository that allows contributions and extensions. The workflow accepts a dataset containing observed binary outcomes and model-predicted risks, performs automated input and sample size checks, and executes the four core validation pillars recommended in a recent overview: (1) visualization of estimated-risk distributions by outcome, (2) discrimination (AUROC), (3) flexible calibration plot, and (4) clinical utility (decision-curve analysis). The workflow exports summary tables and publication-ready figures. For settings where raw patient data cannot be shared due to privacy regulations, the workflow can also generate an illustrative synthetic dataset with the synthpop R package to replicate key validation statistics. The workflow is illustrated using the GUSTO-I trial and is designed in accordance with the TRIPOD+AI reporting guideline for external validation of clinical prediction models.
 keywords:
@@ -174,7 +175,7 @@ Several guidelines emphasize methodological rigor to avoid biased or misleading 
 
 ### Pre-specify the Statistical Analysis Plan (SAP)
 
-Prepare a Statistical Analysis Plan (SAP) outlining the validation objectives, methods, and performance measures @lakensBenefitsPreregistrationRegistered2024.
+Prepare a Statistical Analysis Plan (SAP) outlining the validation objectives, methods, and performance measures [@lakensBenefitsPreregistrationRegistered2024].
 The SAP should be finalised prior to data collection or, for retrospective validations, before data extraction (and in any case before the results are known), so that analytical choices cannot be influenced by the findings.
 To guarantee rigorous methodology, register the SAP in a public repository (e.g. the Open Science Framework or Zenodo).
 
@@ -234,7 +235,7 @@ This section is not part of the validation itself but serves as an illustrative 
 
 ### GUSTO-I trial
 
-We will use the clinical prediction model and validation setup described by Riley et al. [@rileyEvaluationClinicalPrediction2024].
+We will use the clinical prediction model and validation setup described by @rileyEvaluationClinicalPrediction2024.
 The case study is based on the well-known GUSTO-I (Global Utilization of Streptokinase and Tissue Plasminogen Activator for Occluded Coronary Arteries) trial, which evaluated thrombolytic treatment strategies in 40,830 patients with acute myocardial infarction [@steyerbergClinicalPredictionModels2019; @rileyEvaluationClinicalPrediction2024; @steyerbergPrognosticModelingLogistic2001a; @steyerbergValidationUpdatingPredictive2004a].
 
 The clinical outcome is all-cause mortality at 30 days (`day30`).
@@ -252,7 +253,7 @@ The model specifies eight baseline clinical predictors across 10 parameter estim
 
 External validation is conducted in the remaining $N = 38,642$ patients from all other trial regions (2,716 deaths, observed event rate 7.0%).
 In accordance with TRIPOD+AI Item 20b, participant baseline characteristics for the external validation cohort are reported in @tbl-predictors, stratified by 30-day mortality status. The workflow automatically generates a similar table for any predictor columns in the validation dataset, allowing users to compare the case-mix with the development cohort. If only outcome and probability columns are provided, the workflow skips the characteristics table but still performs the full validation analysis and generates all figures and performance metrics.
-This validation mimics that presented in [@rileyEvaluationClinicalPrediction2024].
+This validation mimics that presented in @rileyEvaluationClinicalPrediction2024.
 
 ```{r synthetic-example}
 #| code-summary: "Load GUSTO-I trial data, fit derivation model on US West cohort, and export external validation cohort"
@@ -765,7 +766,7 @@ All tables and figures used in this manuscript are automatically generated when 
 
 The four key performance measures used in this workflow follow the recommendations of @vancalsterEvaluationPerformanceMeasures2025a, who reviewed commonly used performance measures and recommended a small set of measures and plots as key results:
 
-1.  **Distribution of predicted risks**: The overall performance of the model can be visualized with risk distribution plots by outcome category. According to @vancalsterEvaluationPerformanceMeasures2025a, the distribution of estimated risks by outcome reflects both discrimination and calibration, so a separate summary metric for overall performance (e.g., the Brier score, reported in Appendix @tbl-performance-measures-extended) is not considered essential.
+1.  **Distribution of estimated risks**: The overall performance of the model can be visualized with risk distribution plots by outcome category. According to @vancalsterEvaluationPerformanceMeasures2025a, the distribution of estimated risks by outcome reflects both discrimination and calibration, so a separate summary metric for overall performance (e.g., the Brier score, reported in Appendix @tbl-performance-measures-extended) is not considered essential.
 2.  **Discrimination**: The ability of the model to distinguish between participants with and without the outcome. This is quantified using the area under the receiver operating characteristic curve (AUROC).
 3.  **Calibration**: The agreement between the estimated probabilities and the actual outcomes. This is best assessed through flexible calibration plots.
 4.  **Clinical Utility**: The practical value of the model in clinical decision-making. This can be examined using decision-curve analysis across clinically relevant probability thresholds.
@@ -945,13 +946,13 @@ discrimination_results <- data.frame(
 
 The AUROC here is interpreted as the probability that a randomly selected participant with the outcome has a higher estimated risk than a randomly selected participant without the outcome.
 An AUROC of 0.5 indicates no discrimination (equivalent to random guessing), while an AUROC of 1 indicates perfect discrimination.
-This example has an AUROC of `r round(auroc, digits)` (95% CI `r round(auroc_ci[1], digits)` to `r round(auroc_ci[3], digits)`).
+This example has an AUROC of `r formatC(auroc, format = "f", digits = digits)` (95% CI `r formatC(auroc_ci[1], format = "f", digits = digits)` to `r formatC(auroc_ci[3], format = "f", digits = digits)`).
 The value of the AUROC should be interpreted in the context of the clinical application and rules of thumb for interpreting AUROC values are not universally agreed upon [@hondInterpretingAreaReceiver2022].
 
 ::: {.callout-note title = "ROC curve is not recommended to include as a figure for model evaluation"}
 The receiver operating characteristic (ROC) curve is a graphical representation of the model's performance across all possible classification thresholds.
 It plots the true positive rate (sensitivity) against the false positive rate (1 - specificity).
-Van Calster et al. [@vancalsterEvaluationPerformanceMeasures2025a] recommend reporting the AUROC and its confidence interval, but not the ROC curve itself, as it is not informative for model evaluation and can be misleading [@verbakelROCCurvesClinical2020a].
+@vancalsterEvaluationPerformanceMeasures2025a recommend reporting the AUROC and its confidence interval, but not the ROC curve itself, as it is not informative for model evaluation and can be misleading [@verbakelROCCurvesClinical2020a].
 If a graphical display of classification performance is desired, a classification plot showing sensitivity and specificity across risk thresholds is a more informative alternative [@verbakelROCCurvesClinical2020a].
 :::
 
@@ -1169,8 +1170,8 @@ In the validation panel (@fig-validation-panel, Panel A), the flexible calibrati
 This means that the model is slightly underestimating risk for low-risk participants and overestimating risk for high-risk participants.
 We suggest limiting the x and y-axis to the 99th percentile of estimated risk to ensure that the presented curve correctly reflects the observed data. 
 
-In our example, the calibration slope is `r round(calibration_slope, digits)` (95% CI `r round(slope_ci[1], digits)` to `r round(slope_ci[2], digits)`), which being below 1.0 indicates that risks are too extreme (spread is too high).
-The calibration intercept (offset model with slope fixed at 1) is `r round(citl_est, digits)` (95% CI `r round(citl_ci[1], digits)` to `r round(citl_ci[2], digits)`) and the observed-to-expected ratio is `r round(oe_ratio, digits)` (95% CI `r round(oe_ci[1], digits)` to `r round(oe_ci[2], digits)`), reflecting excellent overall agreement between average predicted risk and observed mortality in the validation population. These summary measures can be included in the calibration plot if desired for an immediate impression of key performance aspects. Note that the Wald intervals for the calibration intercept and slope are approximate and may be optimistic when event counts are near the minimum `pmvalsampsize` floor.
+In our example, the calibration slope is `r formatC(calibration_slope, format = "f", digits = digits)` (95% CI `r formatC(slope_ci[1], format = "f", digits = digits)` to `r formatC(slope_ci[2], format = "f", digits = digits)`), which being below 1.0 indicates that risks are too extreme (spread is too high).
+The calibration intercept (offset model with slope fixed at 1) is `r formatC(citl_est, format = "f", digits = digits)` (95% CI `r formatC(citl_ci[1], format = "f", digits = digits)` to `r formatC(citl_ci[2], format = "f", digits = digits)`) and the observed-to-expected ratio is `r formatC(oe_ratio, format = "f", digits = digits)` (95% CI `r formatC(oe_ci[1], format = "f", digits = digits)` to `r formatC(oe_ci[2], format = "f", digits = digits)`), reflecting excellent overall agreement between average predicted risk and observed mortality in the validation population. These summary measures can be included in the calibration plot if desired for an immediate impression of key performance aspects. Note that the Wald intervals for the calibration intercept and slope are approximate and may be optimistic when event counts are near the minimum `pmvalsampsize` floor.
 
 ::: callout-note
 ## Choice of smoother
@@ -2030,13 +2031,13 @@ Rather than relying on historical rules of thumb (e.g., 100 events / 100 non-eve
 Second, the workflow operates on complete pairs of observed outcomes and precomputed estimated probabilities (and therefore cannot detect upstream errors in how those predictions were calculated from the original model); investigators remain responsible for inspecting missing predictor values and conducting imputation prior to generating risk predictions (TRIPOD+AI Item 11), as well as comparing baseline patient characteristics and case-mix against the original development study (TRIPOD+AI Items 16, 20b, and 20c).
 Finally, when validation data originate from multiple hospitals or clusters, or when evaluating algorithmic fairness across sociodemographic subgroups (TRIPOD+AI Items 14 and 23a), investigators should extend the core workflow with random-effects meta-analysis, clustered calibration curves [@debrayTransparentReportingMultivariable2023b; @barrenadaClusteredFlexibleCalibration2026], or stratified subgroup evaluations.
 
-Looking ahead, future versions of the workflow will expand its methodological scope in three primary directions. First, we plan to incorporate missing-data handling via various missing data handling techniques, allowing investigators to pool performance measures and flexible calibration curves across multiply imputed datasets using appropriate methods [@siskImputationMissingIndicators2023]. Second, we aim to introduce built-in support for clustered and multi-center validation data, implementing internal-external cross-validation, random-effects meta-analysis, and clustered flexible calibration curves to evaluate between-cluster heterogeneity [@barrenadaClusteredFlexibleCalibration2026; @debrayFrameworkMetaanalysisPrediction2019; @debrayTransparentReportingMultivariable2023b]. Third, we plan to extend the validation suite to other prediction settings beyond binary endpoints, most notably time-to-event (survival) outcomes as well as continuous and ordinal prediction targets. Because this initiative is developed as an open-access, community-driven resource, we actively welcome contributions, methodological extensions, and pull requests from other researchers, epidemiologists, and developers via our public repository (<https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow>).
+Looking ahead, future versions of the workflow will expand its methodological scope in three primary directions. First, we plan to incorporate missing-data handling via various imputation techniques, allowing investigators to pool performance measures and flexible calibration curves across multiply imputed datasets using appropriate methods [@siskImputationMissingIndicators2023]. Second, we aim to introduce built-in support for clustered and multi-center validation data, implementing internal-external cross-validation, random-effects meta-analysis, and clustered flexible calibration curves to evaluate between-cluster heterogeneity [@barrenadaClusteredFlexibleCalibration2026; @debrayFrameworkMetaanalysisPrediction2019; @debrayTransparentReportingMultivariable2023b]. Third, we plan to extend the validation suite to other prediction settings beyond binary endpoints, most notably time-to-event (survival) outcomes as well as continuous and ordinal prediction targets. Because this initiative is developed as an open-access, community-driven resource, we actively welcome contributions, methodological extensions, and pull requests from other researchers, epidemiologists, and developers via our public repository (<https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow>).
 
 \newpage
 
 ## Reproducibility {#reproducibility .unnumbered}
 
-In accordance with the *Journal of Reproducible Statistics* reproducibility-package requirements, all computational results, figures, tables, and the compiled manuscript are deterministically regenerated from a single executable source repository:
+In accordance with the *Journal of Reproducible Health Sciences* reproducibility-package requirements, all computational results, figures, tables, and the compiled manuscript are deterministically regenerated from a single executable source repository:
 
 - **Article type:** Tutorial / Software
 - **Repository & bundle location:** <https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow> (publicly accessible without login; frozen release archived at <https://doi.org/10.5281/zenodo.24193026>; output bundle built at `manuscript/manuscript_reproducible/`)
@@ -2048,7 +2049,7 @@ Recognizing that clinical investigators and healthcare researchers possess varie
 
 1.  **Interactive Web Application (Zero-Code):** For non-technical users seeking immediate, code-free external validation, the [CPM Validation Suite](https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud) provides an interactive browser interface to upload CSV, TSV, or RDS datasets, verify column mappings, customize decision thresholds, and export publication-ready 300 DPI figures and tables without software installation. The [application source code](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/app.R) is available on GitLab (see Appendix @sec-app-shiny-guide for step-by-step visual documentation).
 2.  **Direct Notebook Download:** Investigators working in RStudio can download the executable Quarto document (`notebook_validation.qmd`) directly from this article with a single click, or access the [notebook source on GitLab](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/notebook_validation.qmd), configure their local file path in the YAML header, and render the entire validation workflow locally.
-3.  **Open-source Gitlab Repository:** For computational researchers, biostatisticians, and pipeline integration, the complete version-controlled [GitLab repository](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow) is hosted publicly for cloning, adaptation, and collaborative development (see Appendix @sec-app-repo-guide for repository navigation and ZIP archive download).
+3.  **Open-source GitLab Repository:** For computational researchers, biostatisticians, and pipeline integration, the complete version-controlled [GitLab repository](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow) is hosted publicly for cloning, adaptation, and collaborative development (see Appendix @sec-app-repo-guide for repository navigation and ZIP archive download).
 
 The code creates a folder (`manuscript/manuscript_reproducible/`) that collects everything needed for manuscript transparency and reproducibility (observed estimated risks with outcomes, the synthetic companion dataset, and the figures and tables of the main validation); it is rebuilt on every run, and its structure is shown below.
 Instructions for running the workflow, including environment restoration, are given in the downloadable notebook.
@@ -2234,7 +2235,7 @@ performance_results_extended <- dplyr::tribble(
   "Clinical utility", "Expected cost (threshold = 10%, cost 9:1)", fmt_val(ec_10), fmt_ci_val(boot_ci_all["2.5%", "ec10"], boot_ci_all["97.5%", "ec10"]), "0.000", "Weighted expected misclassification cost per patient under 9:1 FN/FP cost weights.",
   
   # Classification (descriptive pairs, single threshold t = 10%)
-  "Classification", "Sensitivity (threshold = 10%)", fmt_val(sens_10), fmt_ci_val(boot_ci_all["2.5%", "sens10"], boot_ci_all["97.5%", "sens10"]), "1.000", "Proportion of events detected at the 10% risk threshold.",
+  "Classification (descriptive pairs: Sensitivity & Specificity and PPV & NPV should be displayed together)", "Sensitivity (threshold = 10%)", fmt_val(sens_10), fmt_ci_val(boot_ci_all["2.5%", "sens10"], boot_ci_all["97.5%", "sens10"]), "1.000", "Proportion of events detected at the 10% risk threshold.",
   "Classification (descriptive pairs: Sensitivity & Specificity and PPV & NPV should be displayed together)", "Specificity (threshold = 10%)", fmt_val(spec_10), fmt_ci_val(boot_ci_all["2.5%", "spec10"], boot_ci_all["97.5%", "spec10"]), "1.000", "Proportion of non-events spared at the 10% risk threshold.",
   "Classification (descriptive pairs: Sensitivity & Specificity and PPV & NPV should be displayed together)", "PPV (threshold = 10%)", fmt_val(ppv_10), fmt_ci_val(boot_ci_all["2.5%", "ppv10"], boot_ci_all["97.5%", "ppv10"]), "1.000", "Event risk among test-positives at the 10% risk threshold.",
   "Classification (descriptive pairs: Sensitivity & Specificity and PPV & NPV should be displayed together)", "NPV (threshold = 10%)", fmt_val(npv_10), fmt_ci_val(boot_ci_all["2.5%", "npv10"], boot_ci_all["97.5%", "npv10"]), "1.000", "Non-event proportion among test-negatives at the 10% risk threshold."
@@ -2286,7 +2287,7 @@ tbl_extended_gt <- gt(performance_results_extended, groupname_col = "category") 
   ) |>
   tab_source_note(
     source_note = gt::md(
-      "**Highlighted in blue (Essential):** Core validation measures recommended for primary reporting in clinical prediction model evaluations (Van Calster et al., 2025). Note: All estimates and 95% confidence intervals are descriptive summaries of validation performance (not confirmatory hypothesis tests), reported to three decimal places (one decimal place for log-likelihood) to preserve interval width in large cohorts. Confidence intervals are calculated using analytical methods (logit-based for AUROC, Poisson log for O/E ratio, Wald for calibration intercept and slope) and percentile bootstrap (1,000 resamples) for moderate calibration, overall performance, clinical utility, and descriptive classification measures. Classification measures (**Sensitivity & Specificity** and **PPV & NPV**) should always be displayed together as pairs."
+      "**Highlighted in bold (Essential):** Core validation measures recommended for primary reporting in clinical prediction model evaluations (Van Calster et al., 2025). Note: All estimates and 95% confidence intervals are descriptive summaries of validation performance (not confirmatory hypothesis tests), reported to three decimal places (one decimal place for log-likelihood) to preserve interval width in large cohorts. Confidence intervals are calculated using analytical methods (logit-based for AUROC, Poisson log for O/E ratio, Wald for calibration intercept and slope) and percentile bootstrap (1,000 resamples) for moderate calibration, overall performance, clinical utility, and descriptive classification measures. Classification measures (**Sensitivity & Specificity** and **PPV & NPV**) should always be displayed together as pairs."
     )
   )
 gt::gtsave(tbl_extended_gt, file.path(tables_dir, "performance_results_extended.html"))
@@ -2370,12 +2371,15 @@ cat(
 
 ## Disclosures {.unnumbered}
 
-- **Data availability:** The clinical case study uses publicly accessible de-identified trial data from the GUSTO-I trial [@steyerbergClinicalPredictionModels2019], available from the [Vanderbilt Biostatistics repository](https://hbiostat.org/data/repo/gusto.rda) and in the GitLab reproducibility bundle ([validation predictions](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/manuscript/manuscript_reproducible/data/validation_predictions_used.csv)), evaluated as described by @rileyEvaluationClinicalPrediction2024. In addition, an illustrative synthetic companion dataset generated with `synthpop` (verified to contain no record identical to an observed one; not a privacy guarantee) ([synthetic validation data](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/manuscript/manuscript_reproducible/data/synthetic_validation_data.csv)) is shipped directly in the bundle to demonstrate sharing of surrogate data when raw clinical records cannot be made public (TRIPOD+AI Item 18e; "data available on request" is not used).
-- **Code availability:** The executable [Quarto source](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/manuscript/reproducible_workflow.qmd), single entry-point script ([`manuscript/run_manuscript.R`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/manuscript/run_manuscript.R)), pinned environment lockfiles ([`renv.lock`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/renv.lock) and [`requirements.txt`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/requirements.txt)), and the dual-language validation notebook ([`notebook_validation.qmd`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/notebook_validation.qmd)) are publicly available without login under the GNU General Public License v3.0 (GPL-3.0) in the [GitLab repository](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow) (archived at <https://doi.org/10.5281/zenodo.24193026>). The [CPM Validation Suite web application](https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud) is also available online; its [application source](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/app.R) is in the repository.
 - **AI use:** AI tools were used to assist with code generation, refactoring, and documentation formatting. All analytical logic, statistical methods, and manuscript text were reviewed, verified, and edited by the authors, who take full responsibility for the accuracy and integrity of the work.
 - **Funding:** LB is supported by the Research Foundation Flanders (FWO) grant 12A8F27N. The funder had no role in study design, data collection and analysis, decision to publish, or preparation of the manuscript.
 - **Competing interests:** ES receives royalties from Springer for the textbook *Clinical Prediction Models*. ES, MvS, BVC, and LW co-authored the TRIPOD+AI [@collinsTRIPOD+AIStatementUpdated2024] and performance evaluation [@vancalsterEvaluationPerformanceMeasures2025a] guidance, and BVC and LB co-developed the `CalibrationCurves` and `evaluatr` R packages.
 - **Ethics approval:** Not applicable (secondary methodological analysis of publicly available, de-identified clinical trial data from the GUSTO-I trial).
+
+## Data and Code Availability {.unnumbered}
+
+- **Data availability:** The clinical case study uses publicly accessible de-identified trial data from the GUSTO-I trial [@steyerbergClinicalPredictionModels2019], available from the [Vanderbilt Biostatistics repository](https://hbiostat.org/data/repo/gusto.rda) and in the GitLab reproducibility bundle ([validation predictions](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/manuscript/manuscript_reproducible/data/validation_predictions_used.csv)), evaluated as described by @rileyEvaluationClinicalPrediction2024. In addition, an illustrative synthetic companion dataset generated with `synthpop` (verified to contain no record identical to an observed one; not a privacy guarantee) ([synthetic validation data](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/manuscript/manuscript_reproducible/data/synthetic_validation_data.csv)) is shipped directly in the bundle to demonstrate sharing of surrogate data when raw clinical records cannot be made public (TRIPOD+AI Item 18e; "data available on request" is not used).
+- **Code availability:** The executable [Quarto source](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/manuscript/reproducible_workflow.qmd), single entry-point script ([`manuscript/run_manuscript.R`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/manuscript/run_manuscript.R)), pinned environment lockfiles ([`renv.lock`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/renv.lock) and [`requirements.txt`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/requirements.txt)), and the dual-language validation notebook ([`notebook_validation.qmd`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/notebook_validation.qmd)) are publicly available without login under the GNU General Public License v3.0 (GPL-3.0) in the [GitLab repository](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow) (archived at <https://doi.org/10.5281/zenodo.24193026>). The [CPM Validation Suite web application](https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud) is also available online; its [application source](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/app.R) is in the repository.
 
 \newpage
 
@@ -2470,7 +2474,7 @@ The application guides users through data upload, sample size precision planning
    - The **Reproducibility** tab packages all analytical results into a downloadable `.zip` archive (`validation_reproducible.zip`).
    - The bundle contains analysis-ready datasets (`validation_predictions_used.csv`), summary tables (CSV and HTML), high-resolution figures across multiple formats (PNG at 300 DPI, vector PDF, SVG, TIFF), and an R reproduction script.
 
-![Interactive data exploration and baseline predictor distributions in the CPM Validation Suite. The interface displays the clinical predictor distribution table (matching Table 2 of the manuscript, @tbl-predictors) with CSV and HTML exports, situated above the interactive dataset explorer, following sample size benchmarking via `pmvalsampsize`.](screenshots/app_screenshot_data_exploration.png){#fig-app-shiny-data-upload fig-alt="CPM Validation Suite web application showing the Data Exploration tab with the predictor distribution table and interactive dataset explorer." width="95%"}
+![Interactive data exploration and baseline predictor distributions in the CPM Validation Suite. The interface displays the clinical predictor distribution table (matching @tbl-predictors of the manuscript) with CSV and HTML exports, situated above the interactive dataset explorer, following sample size benchmarking via `pmvalsampsize`.](screenshots/app_screenshot_data_exploration.png){#fig-app-shiny-data-upload fig-alt="CPM Validation Suite web application showing the Data Exploration tab with the predictor distribution table and interactive dataset explorer." width="95%"}
 
 \newpage
 
