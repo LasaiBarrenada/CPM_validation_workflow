@@ -2,7 +2,7 @@
 
 ## Current state
 
-The extended performance measures table in the manuscript appendix (`manuscript/reproducible_workflow.qmd`) is formatted as **Table S1** (`#suppltbl-performance-measures-extended`), cleanly separating supplementary appendix tables from main-text tables. Discrimination confidence intervals for AUROC have been transitioned across all deliverables (manuscript, dual-language Quarto notebook, Shiny app, and README) from DeLong Wald intervals to logit-based confidence intervals (via delta method on the logit scale and inverse logit back-transformation, ensuring strict confinement within 0–1 and appropriate asymmetry). Calibration-in-the-large terminology has been unified to "Calibration intercept" across text, figures, and exported table schemas.
+The repository now includes a cross-provider conversational Agent Skill (`.agents/skills/validate-prediction-model/SKILL.md`) with root startup pointers (`AGENTS.md`, `CLAUDE.md`) and top-of-README guidance so users can share the repository link with any AI assistant—or open it locally—and immediately be guided through specifying `notebook_validation.qmd` parameters and executing the validation workflow via Quarto CLI overrides. All core manuscript, notebook, and Shiny deliverables remain synchronized, with the accepted manuscript (`manuscript/reproducible_workflow.qmd`) intentionally left untouched for this repository tooling addition.
 
 ## Completed
 
@@ -26,7 +26,11 @@ The extended performance measures table in the manuscript appendix (`manuscript/
 - **Simplified design goal statement** (line 2018) from prescriptive "accommodate diverse backgrounds" to active "serve researchers with diverse technical expertise, including epidemiologists, clinicians, and biostatisticians, regardless of programming experience."
 - **Improved participant characteristics description** (lines 255–257) with clearer logic, simplified phrasing, and explicit note that workflow skips characteristics table when only outcome and probability columns are provided.
 - **Comprehensive audit completed**: verified all terminology updates, author consistency, section rewrites, and synchronization across manuscript, notebook, app, and README.
+- **Added cross-provider conversational validation skill**: Created `.agents/skills/validate-prediction-model/SKILL.md` following the open Agent Skills specification (`agentskills.io`) to guide users through all 14 `notebook_validation.qmd` YAML parameters, validate dataset headers/schema and runtime environment, execute `quarto render notebook_validation.qmd --to html --cache-refresh -P ...` (without modifying the notebook by default, with an option to save parameters to YAML on request), verify generated R/Python output bundles, and summarize key metrics.
+- **Added root AI discovery pointers**: Added `AGENTS.md` and `CLAUDE.md` (importing `@AGENTS.md`) instructing AI assistants to read `.agents/skills/validate-prediction-model/SKILL.md` first when users open or link the repository.
+- **Updated `README.md`**: Added a top-level AI assistant callout with both relative and raw GitLab URLs to `SKILL.md`, added the conversational AI pathway to **Choose Your Workflow**, documented usage, an explicit LLM reliability disclaimer (reminding users to always double-check commands and outputs), and clinical data privacy guidance under **AI-Assisted Validation (Conversational Skill)**, and updated the repository overview and directory tree.
+- **Updated `changelog.md`**: Brought `changelog.md` up to `2026-11-30` by logging the `2026-11-05` final submitted version updates (`cb09325`, `4c70c47`), `2026-11-13` Posit Connect Cloud deployment fix (`703cb93`), `2026-11-18` Review V3 / Shiny app alignment (`4b30fed`, `575c173`, `153d329`, `9bb5e79`), `2026-11-29` accepted *JRepHealth* version corrections (`9bf57ff`), and `2026-11-30` conversational AI skill, root pointers, and LLM disclaimer.
 
 ## Open items
 
-- No follow-up items identified for this documentation change.
+- Stage, commit, and push the new skill, pointer files, and documentation updates manually when ready (`git commit`/`git push` left to the user).
