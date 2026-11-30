@@ -15,6 +15,8 @@ description: >-
 
 This skill guides researchers through configuring and executing `notebook_validation.qmd` to externally validate a binary clinical prediction model following **TRIPOD+AI** and **Van Calster et al. (*Lancet Digit Health* 2025)**.
 
+> **Interactive workflow rule:** Follow Steps 1 -> 5 in order. In **Step 2**, ask the user the essential parameter questions concisely and **wait for their reply** before executing any render command (unless the user already provided all needed parameters). After rendering (**Step 4**), always complete **Step 5** (verify files, read the exported CSVs, summarize the results, and remind the user to double-check everything).
+
 > **Data privacy reminder:** Never ask the user to paste patient-level clinical rows into a cloud AI conversation if their institutional policy restricts sharing clinical data. Work with local file paths and inspect only column headers, data types, and aggregate summary counts locally.
 
 ---

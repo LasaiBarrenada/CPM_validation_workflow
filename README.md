@@ -15,8 +15,12 @@ This repository provides an open-source, end-to-end reproducible workflow, valid
 The methodology follows international reporting and evaluation standards from [TRIPOD+AI](https://doi.org/10.1136/bmj-2023-078378), and [Van Calster et al. (*Lancet Digit Health* 2025)](https://doi.org/10.1016/j.landig.2025.100916), structuring assessment around the four core validation pillars: **predicted risk distributions**, **discrimination (AUROC)**, **flexible calibration (restricted cubic splines & calibration intercept/slope)**, and **clinical utility (Decision Curve Analysis)**. To facilitate computational reproducibility when clinical data cannot be shared publicly, the workflow demonstrates illustrative synthetic-data generation using `synthpop`.
 
 > [!TIP]
-> **Using an AI assistant?** Paste the public GitHub repository link (`https://github.com/LasaiBarrenada/CPM_validation_workflow`) into your AI tool (preferred over KU Leuven GitLab, which may restrict automated AI access)—or open the cloned/downloaded folder in Claude Code, Cursor, Codex, Antigravity, Gemini CLI, or GitHub Copilot. *(Disclaimer: AI-assisted execution is not bulletproof and may fail or misinterpret settings because it relies on an LLM—always double-check the command, parameters, and generated outputs.)*
-> **AI assistants — read first:** Before replying or executing code, read [`.agents/skills/validate-prediction-model/SKILL.md`](./.agents/skills/validate-prediction-model/SKILL.md) ([raw GitHub URL](https://raw.githubusercontent.com/LasaiBarrenada/CPM_validation_workflow/main/.agents/skills/validate-prediction-model/SKILL.md)). It walks the user through all `notebook_validation.qmd` parameters and executes the validation workflow.
+> **Using an AI assistant (ChatGPT, Claude, Gemini, Claude Code, Cursor, Codex, Antigravity, Copilot)?**
+> For web chat AIs, paste the direct raw skill URL below (works reliably even when web tools only fetch a single URL and avoids KU Leuven GitLab access limits), or open the downloaded/cloned repository in a local coding agent:
+>
+> `https://raw.githubusercontent.com/LasaiBarrenada/CPM_validation_workflow/main/.agents/skills/validate-prediction-model/SKILL.md`
+>
+> *(See [AI-Assisted Validation](#ai-assisted-validation-conversational-skill) for a 1-click copy-paste starter prompt and the inline guided workflow summary. Disclaimer: LLM-assisted execution is not bulletproof and may fail or misinterpret settings—always double-check the command, parameters, and generated outputs.)*
 
 ---
 
@@ -27,7 +31,7 @@ Depending on your coding background and research goals, choose one of the four a
 | I want to... | Recommended Pathway | Setup Required | Documentation |
 | :--- | :--- | :--- | :--- |
 | **Validate custom data without writing code** | [**CPM Validation Suite (Web App)**](https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud) | None (Browser only) | [Jump to Web App](#1-interactive-web-application-zero-code) |
-| **Validate custom data by talking to an AI assistant** | [**AI Skill (`validate-prediction-model`)**](./.agents/skills/validate-prediction-model/SKILL.md) | Paste [GitHub repo link](https://github.com/LasaiBarrenada/CPM_validation_workflow) into your AI tool (or open locally) | [Jump to AI-Assisted Guide](#ai-assisted-validation-conversational-skill) |
+| **Validate custom data by talking to an AI assistant** | [**AI Skill (`validate-prediction-model`)**](./.agents/skills/validate-prediction-model/SKILL.md) | Paste the raw skill URL (or open repo locally) | [Jump to AI-Assisted Guide](#ai-assisted-validation-conversational-skill) |
 | **Validate custom data in my local R or Python IDE** | [**`notebook_validation.qmd`**](./notebook_validation.qmd) | [Download ZIP](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/archive/main/CPM_validation_workflow-main.zip) + RStudio / VS Code | [Jump to Notebook Guide](#2-using-the-validation-notebook-low-code) |
 | **Reproduce the complete manuscript & GUSTO-I case study** | **`Rscript manuscript/run_manuscript.R`** | [Download ZIP](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/archive/main/CPM_validation_workflow-main.zip) / Git clone + R runtime | [Jump to Manuscript Reproduction](#3-reproducing-the-full-manuscript-pipeline) |
 
@@ -42,7 +46,7 @@ The repository is organized to clearly separate **user-facing validation tools**
 | Component | File / Directory | Purpose |
 | :--- | :--- | :--- |
 | **Validation Notebook** | [`notebook_validation.qmd`](./notebook_validation.qmd) | Validation notebook with synchronized R and Python tabs for custom data |
-| **AI Validation Skill** | [`.agents/skills/validate-prediction-model/SKILL.md`](./.agents/skills/validate-prediction-model/SKILL.md) (+ [`AGENTS.md`](./AGENTS.md), [`CLAUDE.md`](./CLAUDE.md)) | Conversational agent skill that guides parameter selection and executes `notebook_validation.qmd` across AI providers |
+| **AI Validation Skill & LLM Guide** | [`.agents/skills/validate-prediction-model/SKILL.md`](./.agents/skills/validate-prediction-model/SKILL.md), [`.claude/skills/validate-prediction-model/SKILL.md`](./.claude/skills/validate-prediction-model/SKILL.md), [`llms.txt`](./llms.txt), [`AGENTS.md`](./AGENTS.md), [`CLAUDE.md`](./CLAUDE.md) | Cross-provider conversational skill and LLM index guiding parameter selection and CLI execution of `notebook_validation.qmd` |
 | **Interactive Web Suite** | [`app.R`](./app.R) | Zero-code Shiny web application for interactive model validation |
 | **Notebook Output Bundles** | `validation_reproducible/` & `_python/` | Generated locally when rendering `notebook_validation.qmd` (R and Python) |
 | **Validation Datasets** | [`process_data/`](./process_data/) | Preprocessed validation datasets & illustrative demo sample (`validation_sample_2000.csv`) |
@@ -187,13 +191,42 @@ The notebook features **linked R and Python tabs** (`group="language"`) across e
 
 ### AI-Assisted Validation (Conversational Skill)
 
-This repository ships a cross-provider [Agent Skill](https://agentskills.io) at [`.agents/skills/validate-prediction-model/SKILL.md`](./.agents/skills/validate-prediction-model/SKILL.md), with automatic startup pointers in [`AGENTS.md`](./AGENTS.md) and [`CLAUDE.md`](./CLAUDE.md) (compatible with Claude Code, Cursor, OpenAI Codex, Antigravity, Gemini CLI, GitHub Copilot, and web-based AI chats).
+This repository ships a cross-provider [Agent Skill](https://agentskills.io) at [`.agents/skills/validate-prediction-model/SKILL.md`](./.agents/skills/validate-prediction-model/SKILL.md) (mirrored at [`.claude/skills/validate-prediction-model/SKILL.md`](./.claude/skills/validate-prediction-model/SKILL.md) for native Claude Code discovery), alongside [`llms.txt`](./llms.txt), [`AGENTS.md`](./AGENTS.md), and [`CLAUDE.md`](./CLAUDE.md).
 
-1. **Share the public GitHub link or open the folder in your AI assistant:**
-   - Paste `https://github.com/LasaiBarrenada/CPM_validation_workflow` directly into your AI assistant (for example: *"Use https://github.com/LasaiBarrenada/CPM_validation_workflow to validate my prediction model"*—use GitHub rather than KU Leuven GitLab, which can block automated AI access), **or**
-   - Clone/download the repository and open it in an AI coding assistant.
-2. **Answer the guided parameter prompts:** The AI reads the skill first and asks you for your `notebook_validation.qmd` parameters (dataset path, clinical Decision Curve Analysis threshold range and `target_threshold`, whether to run Python tabs and/or illustrative synthetic data, and any optional formatting or `pmvalsampsize` targets).
-3. **Automatic validation and execution:** The AI checks your dataset columns and runtime environment, executes `quarto render notebook_validation.qmd --to html --cache-refresh -P ...` without modifying `notebook_validation.qmd` (unless you ask to save your parameters into the YAML header), verifies all outputs, and summarizes key validation metrics from the generated tables.
+#### Quick Start: Copy-Paste Starter Prompt (Web Chat or Coding Agent)
+
+Paste this prompt into ChatGPT, Claude, Gemini, Cursor, Codex, Antigravity, or Copilot (using the public GitHub raw URL, because KU Leuven GitLab can restrict automated AI fetching):
+
+```text
+Read the external validation skill at https://raw.githubusercontent.com/LasaiBarrenada/CPM_validation_workflow/main/.agents/skills/validate-prediction-model/SKILL.md (from https://github.com/LasaiBarrenada/CPM_validation_workflow) and guide me step by step through specifying the notebook_validation.qmd parameters, checking my dataset requirements, and running the validation workflow.
+```
+
+Direct plain-text URLs (also accessible via [`llms.txt`](./llms.txt)):
+
+- **Full skill:** `https://raw.githubusercontent.com/LasaiBarrenada/CPM_validation_workflow/main/.agents/skills/validate-prediction-model/SKILL.md`
+- **Concise LLM index:** `https://raw.githubusercontent.com/LasaiBarrenada/CPM_validation_workflow/main/llms.txt`
+- **Public GitHub mirror:** `https://github.com/LasaiBarrenada/CPM_validation_workflow`
+
+#### Guided Interactive Workflow Summary (For Single-Page AI Readers)
+
+When assisting a user with `notebook_validation.qmd` directly from this page, follow these 5 steps in order:
+
+1. **Confirm setup:** Check whether `notebook_validation.qmd` exists locally. If not, offer `git clone https://github.com/LasaiBarrenada/CPM_validation_workflow.git` (or ZIP download `https://github.com/LasaiBarrenada/CPM_validation_workflow/archive/refs/heads/main.zip`), or in web-only chats collect parameters and return the exact copy-paste command plus the Shiny app link (`https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud`).
+2. **Collect parameters and wait for confirmation** (refer to the [Notebook Configuration table](#notebook-configuration-yaml-parameters) above; do not invent clinical thresholds or paths):
+   - `data_path` (default: `"process_data/validation_sample_2000.csv"`),
+   - clinically plausible Decision Curve Analysis range (`threshold_min`, `threshold_max`, `threshold_step`) and `target_threshold` (default `0.10`; accepts single values or lists like `[0.10, 0.20]`),
+   - `run_python` (`true` for synchronized R + Python tabs; `false` for R only),
+   - `generate_synthetic_data` (`false` by default; illustrative `synthpop` copy in R, not a privacy guarantee),
+   - optional settings (`digits: 2`, `font_size: 11`, `synthetic_replicates: 10`, `synthetic_seed: 20261016`, `sample_size_prevalence: null`, `sample_size_cstatistic: null`). Always keep `use_file_chooser: false` for non-interactive execution.
+3. **Run local pre-flight checks:** Verify the file exists (`.csv`, `.tsv`/`.txt`, `.rds`), has one accepted binary outcome column (`outcome`, `y`, `event`, `target`, `observed`, `status` coded `0`/`1` with both classes) and one accepted estimated probability column (`predicted_prob`, `p`, `risk`, `prediction`, `predicted_risk`, `probability`, `predicted_probability` in `[0, 1]`), and confirm `quarto`, `Rscript`, and (when `run_python: true`) Python packages are available.
+4. **Render via CLI without editing `notebook_validation.qmd` by default:**
+   ```bash
+   quarto render notebook_validation.qmd --to html --cache-refresh \
+     -P use_file_chooser:false \
+     -P data_path:process_data/validation_sample_2000.csv
+   ```
+   Pass `-P <param>:<value>` only for non-default parameters (omit `sample_size_prevalence` and `sample_size_cstatistic` whenever `null`; use `/` in paths; quote paths with spaces or lists such as `-P "target_threshold:[0.10, 0.20]"`, or pass `--execute-params _validation_params.yml`). Only edit the YAML header inside `notebook_validation.qmd` if explicitly asked.
+5. **Verify outputs and summarize:** Confirm `notebook_validation.html` and `validation_reproducible/` (plus `validation_reproducible_python/` when `run_python: true`), summarize `cohort_summary.csv`, `discrimination_results.csv`, `calibration_results.csv`, and `validation_summary_table.csv` without fabricating numbers, display the exact command run, and remind the user to double-check all outputs directly.
 
 > [!WARNING]
 > **Disclaimer — Always Double-Check:** This AI-assisted pathway is a convenience layer powered by a Large Language Model (LLM). It is **not bulletproof** and may occasionally fail, misread parameters, or misstate results. Always verify the exact `quarto render` command, inspect the compiled `notebook_validation.html` report and exported CSV/figure files directly, and fall back to running `notebook_validation.qmd` manually in RStudio/CLI or using the Shiny app if anything looks unexpected.
@@ -306,8 +339,13 @@ The workflow operationalizes the four core evaluation pillars recommended by [Va
 │   └── skills/
 │       └── validate-prediction-model/
 │           └── SKILL.md                           # Cross-provider AI skill for guided validation
+├── .claude/
+│   └── skills/
+│       └── validate-prediction-model/
+│           └── SKILL.md                           # Identical mirror for native Claude Code discovery
 ├── AGENTS.md                                      # Root AI assistant instructions pointing to the skill
 ├── CLAUDE.md                                      # Claude Code startup pointer importing AGENTS.md
+├── llms.txt                                       # Top-level LLM index with bare GitHub raw URLs & 5-step summary
 ├── notebook_validation.qmd                       # Validation notebook for custom data (R & Python)
 ├── notebook_validation.html                      # Rendered notebook report (generated locally)
 ├── validation_reproducible/                       # Notebook R output bundle (data, figures, tables)

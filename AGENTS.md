@@ -4,7 +4,7 @@
 
 Whenever a user opens this repository, shares the repository link (`https://github.com/LasaiBarrenada/CPM_validation_workflow` or `https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow`), or asks to validate a binary clinical prediction model or dataset, **read and follow [`.agents/skills/validate-prediction-model/SKILL.md`](./.agents/skills/validate-prediction-model/SKILL.md) first** before replying or running any commands.
 
-- **Local path:** `.agents/skills/validate-prediction-model/SKILL.md`
+- **Local paths:** `.agents/skills/validate-prediction-model/SKILL.md` (and identical Claude Code mirror at `.claude/skills/validate-prediction-model/SKILL.md`; concise LLM index at `llms.txt`)
 - **Raw URL (for web/remote AI assistants — public GitHub mirror):** `https://raw.githubusercontent.com/LasaiBarrenada/CPM_validation_workflow/main/.agents/skills/validate-prediction-model/SKILL.md`
 - **Public GitHub mirror (preferred for remote AI fetching/cloning, as KU Leuven GitLab may restrict automated access):** `https://github.com/LasaiBarrenada/CPM_validation_workflow`
 
