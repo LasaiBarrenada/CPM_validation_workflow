@@ -5,6 +5,7 @@
 [![Launch Shiny app](https://img.shields.io/badge/Shiny-Launch%20app-2A6EBB.svg?labelColor=1F2937)](https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud)
 [![Notebook](https://img.shields.io/badge/Quarto-Notebook-F0AB00.svg?logo=quarto&logoColor=white&labelColor=1F2937)](./notebook_validation.qmd)
 [![GitLab Repository](https://img.shields.io/badge/GitLab-Repository-FC6D26.svg?logo=gitlab&logoColor=white&labelColor=1F2937)](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow)
+[![GitHub Mirror](https://img.shields.io/badge/GitHub-Mirror-181717.svg?logo=github&logoColor=white&labelColor=1F2937)](https://github.com/LasaiBarrenada/CPM_validation_workflow)
 [![Download ZIP](https://img.shields.io/badge/Download-ZIP%20Archive-2A6EBB.svg?logo=gitlab&logoColor=white&labelColor=1F2937)](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/archive/main/CPM_validation_workflow-main.zip)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24193026.svg)](https://doi.org/10.5281/zenodo.24193026)
 [![Article DOI](https://img.shields.io/badge/Article%20DOI-10.68365%2Fjrephealth.2026.1-2A6EBB.svg?labelColor=1F2937)](https://doi.org/10.68365/jrephealth.2026.1)
@@ -14,8 +15,8 @@ This repository provides an open-source, end-to-end reproducible workflow, valid
 The methodology follows international reporting and evaluation standards from [TRIPOD+AI](https://doi.org/10.1136/bmj-2023-078378), and [Van Calster et al. (*Lancet Digit Health* 2025)](https://doi.org/10.1016/j.landig.2025.100916), structuring assessment around the four core validation pillars: **predicted risk distributions**, **discrimination (AUROC)**, **flexible calibration (restricted cubic splines & calibration intercept/slope)**, and **clinical utility (Decision Curve Analysis)**. To facilitate computational reproducibility when clinical data cannot be shared publicly, the workflow demonstrates illustrative synthetic-data generation using `synthpop`.
 
 > [!TIP]
-> **Using an AI assistant?** Paste this repository link (`https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow`) into your AI tool—or open the cloned/downloaded folder in Claude Code, Cursor, Codex, Antigravity, Gemini CLI, or GitHub Copilot. *(Disclaimer: AI-assisted execution is not bulletproof and may fail or misinterpret settings because it relies on an LLM—always double-check the command, parameters, and generated outputs.)*
-> **AI assistants — read first:** Before replying or executing code, read [`.agents/skills/validate-prediction-model/SKILL.md`](./.agents/skills/validate-prediction-model/SKILL.md) ([raw URL](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/raw/main/.agents/skills/validate-prediction-model/SKILL.md)). It walks the user through all `notebook_validation.qmd` parameters and executes the validation workflow.
+> **Using an AI assistant?** Paste the public GitHub repository link (`https://github.com/LasaiBarrenada/CPM_validation_workflow`) into your AI tool (preferred over KU Leuven GitLab, which may restrict automated AI access)—or open the cloned/downloaded folder in Claude Code, Cursor, Codex, Antigravity, Gemini CLI, or GitHub Copilot. *(Disclaimer: AI-assisted execution is not bulletproof and may fail or misinterpret settings because it relies on an LLM—always double-check the command, parameters, and generated outputs.)*
+> **AI assistants — read first:** Before replying or executing code, read [`.agents/skills/validate-prediction-model/SKILL.md`](./.agents/skills/validate-prediction-model/SKILL.md) ([raw GitHub URL](https://raw.githubusercontent.com/LasaiBarrenada/CPM_validation_workflow/main/.agents/skills/validate-prediction-model/SKILL.md)). It walks the user through all `notebook_validation.qmd` parameters and executes the validation workflow.
 
 ---
 
@@ -26,7 +27,7 @@ Depending on your coding background and research goals, choose one of the four a
 | I want to... | Recommended Pathway | Setup Required | Documentation |
 | :--- | :--- | :--- | :--- |
 | **Validate custom data without writing code** | [**CPM Validation Suite (Web App)**](https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud) | None (Browser only) | [Jump to Web App](#1-interactive-web-application-zero-code) |
-| **Validate custom data by talking to an AI assistant** | [**AI Skill (`validate-prediction-model`)**](./.agents/skills/validate-prediction-model/SKILL.md) | Paste repo link into your AI tool (or open locally) | [Jump to AI-Assisted Guide](#ai-assisted-validation-conversational-skill) |
+| **Validate custom data by talking to an AI assistant** | [**AI Skill (`validate-prediction-model`)**](./.agents/skills/validate-prediction-model/SKILL.md) | Paste [GitHub repo link](https://github.com/LasaiBarrenada/CPM_validation_workflow) into your AI tool (or open locally) | [Jump to AI-Assisted Guide](#ai-assisted-validation-conversational-skill) |
 | **Validate custom data in my local R or Python IDE** | [**`notebook_validation.qmd`**](./notebook_validation.qmd) | [Download ZIP](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/archive/main/CPM_validation_workflow-main.zip) + RStudio / VS Code | [Jump to Notebook Guide](#2-using-the-validation-notebook-low-code) |
 | **Reproduce the complete manuscript & GUSTO-I case study** | **`Rscript manuscript/run_manuscript.R`** | [Download ZIP](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/archive/main/CPM_validation_workflow-main.zip) / Git clone + R runtime | [Jump to Manuscript Reproduction](#3-reproducing-the-full-manuscript-pipeline) |
 
@@ -188,8 +189,8 @@ The notebook features **linked R and Python tabs** (`group="language"`) across e
 
 This repository ships a cross-provider [Agent Skill](https://agentskills.io) at [`.agents/skills/validate-prediction-model/SKILL.md`](./.agents/skills/validate-prediction-model/SKILL.md), with automatic startup pointers in [`AGENTS.md`](./AGENTS.md) and [`CLAUDE.md`](./CLAUDE.md) (compatible with Claude Code, Cursor, OpenAI Codex, Antigravity, Gemini CLI, GitHub Copilot, and web-based AI chats).
 
-1. **Share the repository link or open the folder in your AI assistant:**
-   - Paste `https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow` directly into your AI assistant (for example: *"Use https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow to validate my prediction model"*), **or**
+1. **Share the public GitHub link or open the folder in your AI assistant:**
+   - Paste `https://github.com/LasaiBarrenada/CPM_validation_workflow` directly into your AI assistant (for example: *"Use https://github.com/LasaiBarrenada/CPM_validation_workflow to validate my prediction model"*—use GitHub rather than KU Leuven GitLab, which can block automated AI access), **or**
    - Clone/download the repository and open it in an AI coding assistant.
 2. **Answer the guided parameter prompts:** The AI reads the skill first and asks you for your `notebook_validation.qmd` parameters (dataset path, clinical Decision Curve Analysis threshold range and `target_threshold`, whether to run Python tabs and/or illustrative synthetic data, and any optional formatting or `pmvalsampsize` targets).
 3. **Automatic validation and execution:** The AI checks your dataset columns and runtime environment, executes `quarto render notebook_validation.qmd --to html --cache-refresh -P ...` without modifying `notebook_validation.qmd` (unless you ask to save your parameters into the YAML header), verifies all outputs, and summarizes key validation metrics from the generated tables.

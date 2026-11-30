@@ -24,8 +24,9 @@ This skill guides researchers through configuring and executing `notebook_valida
 1. Briefly tell the user that you have loaded the **CPM External Validation** workflow (`notebook_validation.qmd`) and will guide them through choosing the notebook parameters and running the analysis.
 2. Check whether `notebook_validation.qmd` exists in the current working directory:
    - **If `notebook_validation.qmd` is present locally:** Proceed to Step 2.
-   - **If `notebook_validation.qmd` is NOT present locally** (e.g., the user pasted the repository link `https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow`):
-     - If you have shell/terminal access, ask whether the user would like you to clone the repository (`git clone https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow.git`) or download and extract the ZIP archive (`https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/archive/main/CPM_validation_workflow-main.zip`), then work inside that directory.
+   - **If `notebook_validation.qmd` is NOT present locally** (e.g., the user pasted the GitHub link `https://github.com/LasaiBarrenada/CPM_validation_workflow` or the KU Leuven GitLab link `https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow`):
+     - Always fetch/clone from the public **GitHub mirror** (`https://github.com/LasaiBarrenada/CPM_validation_workflow`), because KU Leuven GitLab (`gitlab.kuleuven.be`) may restrict unauthenticated or automated AI access.
+     - If you have shell/terminal access, ask whether the user would like you to clone the repository (`git clone https://github.com/LasaiBarrenada/CPM_validation_workflow.git`) or download and extract the ZIP archive (`https://github.com/LasaiBarrenada/CPM_validation_workflow/archive/refs/heads/main.zip`), then work inside that directory.
      - If you do **not** have local shell/Quarto execution (for example, in a web chat without local tools), still walk through Step 2 to collect their parameters, produce the exact copy-paste `quarto render` command (plus R/Python equivalents), and mention the zero-code Shiny web app (`https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud`, 50 MB upload limit) as a browser-only alternative.
 
 ---

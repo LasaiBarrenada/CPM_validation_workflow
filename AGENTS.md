@@ -2,10 +2,11 @@
 
 ## FIRST STEP: Read the Validation Skill Immediately
 
-Whenever a user opens this repository, shares the repository link (`https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow`), or asks to validate a binary clinical prediction model or dataset, **read and follow [`.agents/skills/validate-prediction-model/SKILL.md`](./.agents/skills/validate-prediction-model/SKILL.md) first** before replying or running any commands.
+Whenever a user opens this repository, shares the repository link (`https://github.com/LasaiBarrenada/CPM_validation_workflow` or `https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow`), or asks to validate a binary clinical prediction model or dataset, **read and follow [`.agents/skills/validate-prediction-model/SKILL.md`](./.agents/skills/validate-prediction-model/SKILL.md) first** before replying or running any commands.
 
 - **Local path:** `.agents/skills/validate-prediction-model/SKILL.md`
-- **Raw URL (for web/remote AI assistants):** `https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/raw/main/.agents/skills/validate-prediction-model/SKILL.md`
+- **Raw URL (for web/remote AI assistants — public GitHub mirror):** `https://raw.githubusercontent.com/LasaiBarrenada/CPM_validation_workflow/main/.agents/skills/validate-prediction-model/SKILL.md`
+- **Public GitHub mirror (preferred for remote AI fetching/cloning, as KU Leuven GitLab may restrict automated access):** `https://github.com/LasaiBarrenada/CPM_validation_workflow`
 
 *(If the user explicitly asks for repository development, bug fixes, or reproducing the GUSTO-I manuscript via `Rscript manuscript/run_manuscript.R`, follow their explicit request instead of starting the custom-data validation wizard.)*
 
