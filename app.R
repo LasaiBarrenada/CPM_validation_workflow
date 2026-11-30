@@ -2809,7 +2809,7 @@ server <- function(input, output, session) {
         legend.margin = margin(t = 2, r = 3, b = 2, l = 3),
         legend.background = element_rect(fill = alpha("white", 0.85), color = NA),
         legend.spacing.y = unit(0.04, "cm"),
-        plot.margin = margin(t = 3, r = 6, b = 1, l = 4)
+        plot.margin = margin(t = 3, r = 6, b = 7, l = 4)
       )
     
     # Bottom tier: Risk distribution histogram
@@ -2898,7 +2898,7 @@ server <- function(input, output, session) {
         axis.text = element_text(size = round(fs * 0.75)),
         panel.border = element_rect(color = "black", fill = NA, linewidth = 0.45),
         axis.line = element_blank(),
-        plot.margin = margin(t = 1, r = 6, b = 4, l = 4)
+        plot.margin = margin(t = 3, r = 6, b = 4, l = 4)
       )
     
     g_top <- ggplotGrob(panel_a_top)

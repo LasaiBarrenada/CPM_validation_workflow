@@ -2020,7 +2020,7 @@ panel_a_top <- ggplot(curve_data_panel, aes(x = x)) +
     legend.margin = margin(t = 2, r = 3, b = 2, l = 3),
     legend.background = element_rect(fill = alpha("white", 0.85), color = NA),
     legend.spacing.y = unit(0.04, "cm"),
-    plot.margin = margin(t = 3, r = 6, b = 1, l = 4)
+    plot.margin = margin(t = 3, r = 6, b = 7, l = 4)
   )
 
 # Panel A (Bottom tier): Estimated-risk distribution histogram
@@ -2087,7 +2087,7 @@ panel_a_bottom <- ggplot() +
     axis.text = element_text(size = font_size * 0.73),
     panel.border = element_rect(color = "black", fill = NA, linewidth = 0.45),
     axis.line = element_blank(),
-    plot.margin = margin(t = 1, r = 6, b = 4, l = 4)
+    plot.margin = margin(t = 3, r = 6, b = 4, l = 4)
   )
 
 # Align widths of top and bottom grobs for perfect x-axis correspondence
