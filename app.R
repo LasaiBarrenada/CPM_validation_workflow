@@ -218,7 +218,7 @@ ui <- page_navbar(
         icon("gitlab"),
         tags$a(" GitLab Repository", href = "https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow", target = "_blank", class = "text-decoration-none text-muted"),
         " · ",
-        tags$a("Zenodo DOI", href = "https://doi.org/10.5281/zenodo.24193026", target = "_blank", class = "text-decoration-none text-muted")
+        tags$a("Zenodo DOI", href = "https://doi.org/10.5281/zenodo.24687918", target = "_blank", class = "text-decoration-none text-muted")
       ),
       tags$p(
         icon("robot"),
@@ -961,7 +961,7 @@ ui <- page_navbar(
   nav_item(
     tags$a(
       icon("bookmark"), " Zenodo DOI",
-      href = "https://doi.org/10.5281/zenodo.24193026",
+      href = "https://doi.org/10.5281/zenodo.24687918",
       target = "_blank",
       class = "nav-link text-white fw-semibold"
     )

@@ -48,11 +48,11 @@ execute:
 [![R](https://img.shields.io/badge/R-%E2%89%A5%204.5-276DC3.svg?logo=r&logoColor=white)](https://www.r-project.org/)
 [![Launch Shiny app](https://img.shields.io/badge/Shiny-Launch%20app-2A6EBB.svg?labelColor=1F2937)](https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud)
 [![GitLab Repository](https://img.shields.io/badge/GitLab-Repository-FC6D26.svg?logo=gitlab&logoColor=white&labelColor=1F2937)](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24193026.svg)](https://doi.org/10.5281/zenodo.24193026)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24687918.svg)](https://doi.org/10.5281/zenodo.24687918)
 [![Article DOI](https://img.shields.io/badge/Article%20DOI-10.68365%2Fjrephealth.2026.1-2A6EBB.svg?labelColor=1F2937)](https://doi.org/10.68365/jrephealth.2026.1)
 
 ::: {.callout-note appearance="simple"}
-**Code Origin & Community Contributions:** This code was generated in R and translated using generative AI under supervision to Python. We welcome improvements into the Python and R code (contributions and feedback are welcome via our [GitLab repository](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow); archived on Zenodo at <https://doi.org/10.5281/zenodo.24193026>).
+**Code Origin & Community Contributions:** This code was generated in R and translated using generative AI under supervision to Python. We welcome improvements into the Python and R code (contributions and feedback are welcome via our [GitLab repository](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow); archived on Zenodo at <https://doi.org/10.5281/zenodo.24687918>).
 :::
 
 

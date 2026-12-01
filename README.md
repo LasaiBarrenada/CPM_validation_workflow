@@ -7,7 +7,7 @@
 [![GitLab Repository](https://img.shields.io/badge/GitLab-Repository-FC6D26.svg?logo=gitlab&logoColor=white&labelColor=1F2937)](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow)
 [![GitHub Mirror](https://img.shields.io/badge/GitHub-Mirror-181717.svg?logo=github&logoColor=white&labelColor=1F2937)](https://github.com/LasaiBarrenada/CPM_validation_workflow)
 [![Download ZIP](https://img.shields.io/badge/Download-ZIP%20Archive-2A6EBB.svg?logo=gitlab&logoColor=white&labelColor=1F2937)](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/archive/main/CPM_validation_workflow-main.zip)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24193026.svg)](https://doi.org/10.5281/zenodo.24193026)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24687918.svg)](https://doi.org/10.5281/zenodo.24687918)
 [![Article DOI](https://img.shields.io/badge/Article%20DOI-10.68365%2Fjrephealth.2026.1-2A6EBB.svg?labelColor=1F2937)](https://doi.org/10.68365/jrephealth.2026.1)
 
 This repository provides an open-source, end-to-end reproducible workflow, validation notebook (R & Python), and interactive web suite for externally validating binary clinical prediction models.
@@ -428,6 +428,6 @@ The repository includes a GitLab CI pipeline ([`.gitlab-ci.yml`](./.gitlab-ci.ym
 
 This article is accepted for publication in the **Journal of Reproducible Health Sciences (JRepHealth)**, Volume 1 (2026), Article 1 ([https://doi.org/10.68365/jrephealth.2026.1](https://doi.org/10.68365/jrephealth.2026.1)).
 
-- **Repository**: [https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow) (archived on Zenodo at [https://doi.org/10.5281/zenodo.24193026](https://doi.org/10.5281/zenodo.24193026))
+- **Repository**: [https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow) (archived on Zenodo at [https://doi.org/10.5281/zenodo.24687918](https://doi.org/10.5281/zenodo.24687918))
 - **Funding**: Lasai Barreñada is supported by the Research Foundation Flanders (FWO) grant 12A8F27N.
 - **License**: Source code and workflows are distributed under the [GNU General Public License v3.0 (GPL-3.0)](./LICENSE).
