@@ -66,7 +66,7 @@ params:
 lightbox: auto
 keep-md: true
 abstract: |
-  Before a prediction model can be safely used in clinical practice, it requires external validation. However, external validation is often neglected, and when performed, key performance measures are frequently missing. To facilitate rigorous and accessible evaluation, we present a reproducible workflow and methodological guide for validating binary clinical prediction models. The workflow can be used in three ways depending on the user's preference: (1) as an interactive Shiny web application, (2) as an executable Quarto notebook (R and Python), and (3) as a version-controlled repository that allows contributions and extensions. The workflow accepts a dataset containing observed binary outcomes and model-predicted risks, performs automated input and sample size checks, and executes the four core validation pillars recommended in a recent overview: (1) visualization of estimated-risk distributions by outcome, (2) discrimination (AUROC), (3) flexible calibration plot, and (4) clinical utility (decision-curve analysis). The workflow exports summary tables and publication-ready figures. For settings where raw patient data cannot be shared due to privacy regulations, the workflow can also generate an illustrative synthetic dataset with the synthpop R package to replicate key validation statistics. The workflow is illustrated using the GUSTO-I trial and is designed in accordance with the TRIPOD+AI reporting guideline for external validation of clinical prediction models.
+  Before a prediction model can be safely used in clinical practice, it requires external validation. However, external validation is often neglected, and when performed, key performance measures are frequently missing. To facilitate rigorous and accessible evaluation, we present a reproducible workflow and methodological guide for validating binary clinical prediction models. The workflow can be used in three ways depending on the user's preference: (1) as an interactive Shiny web application, (2) as an executable Quarto notebook (R and Python), and (3) as a version-controlled repository that allows contributions and extensions. The workflow accepts a dataset containing observed binary outcomes and model-predicted risks, performs automated input and sample size checks, and executes the four core validation pillars recommended in a recent overview: (1) visualization of estimated-risk distributions by outcome, (2) discrimination (AUROC), (3) calibration (flexible calibration plot), and (4) clinical utility (decision-curve analysis). The workflow exports summary tables and publication-ready figures. For settings where raw patient data cannot be shared due to privacy regulations, the workflow can also generate an illustrative synthetic dataset with the synthpop R package to replicate key validation statistics. The workflow is illustrated using the GUSTO-I trial and is designed in accordance with the TRIPOD+AI reporting guideline for external validation of clinical prediction models.
 keywords:
   - clinical prediction models
   - external validation
@@ -122,7 +122,7 @@ These guidelines emphasize the importance of methodological rigor, transparency,
 However, despite these recommendations, external validation is often neglected or inadequately reported in published studies.
 Recent studies suggest that only 13% of published prediction models undergo external validation within five years of publication [@arshiExternalValidationImpact2025a], risking the adoption of models that underperform in real-world clinical care.
 Moreover, comprehensive reviews demonstrate that numerous prediction models approved for clinical use lack any external validation evidence, and when validations are performed, reporting of essential performance measures remains incomplete [@mondalAvailabilityPerformanceEvidence2026; @mehtaEvaluatingTransparencyAI2025; @vanleeuwenArtificialIntelligenceRadiology2021].
-Code sharing is equally scarce: according to a recent review only 12% of studies developing or validating prediction models aligned with the TRIPOD+AI guidelines make reproducible code publicly available [@sounackAIassistedScopingReview2026].
+Code sharing is equally scarce: according to a recent review, only 12% of studies developing or validating prediction models aligned with the TRIPOD+AI guidelines make reproducible code publicly available [@sounackAIassistedScopingReview2026].
 This highlights the need for standardized, reproducible validation workflows that can be easily implemented across diverse clinical research teams.
 
 The statistical evaluation of external validation results is uniform across binary prediction models, regardless of whether predicted risks originate from multivariable logistic regression, penalized regression (e.g., Lasso, Ridge), gradient-boosted decision trees (e.g., XGBoost), Random Forests, or any other analytical technique.
@@ -132,7 +132,7 @@ To support applied researchers and clinicians, we present an automated, reproduc
 
 ### TRIPOD+AI alignment and scope of the workflow
 
-This workflow has been designed to be in accordance with the TRIPOD+AI reporting guideline for external validations [@collinsTRIPOD+AIStatementUpdated2024]. It specifically covers the reporting of sample size considerations (items 10 and 21), analytical methods (item 12),  open science (item 18, partially) and model performance (item 23). @tbl-tripod-scope presents TRIPOD+AI items covered by the workflow, with additional instructions for investigators to help with complete reporting. The table also includes items closely related to the workflow that are not automated and require investigator's action. We want to highlight the importance of adequate reporting and recommend investigators to follow the TRIPOD+AI checklist fully and in detail.  
+This workflow has been designed to be in accordance with the TRIPOD+AI reporting guideline for external validations [@collinsTRIPOD+AIStatementUpdated2024]. It specifically covers the reporting of sample size considerations (items 10 and 21), analytical methods (item 12),  open science (item 18, partially) and model performance (item 23). @tbl-tripod-scope presents TRIPOD+AI items covered by the workflow, with additional instructions for investigators to help with complete reporting. The table also includes items closely related to the workflow that are not automated and require investigator action. We want to highlight the importance of adequate reporting and recommend that investigators follow the TRIPOD+AI checklist fully and in detail.  
 
 ::: {style="font-size: 80%;"}
 ```{=latex}
@@ -142,7 +142,7 @@ This workflow has been designed to be in accordance with the TRIPOD+AI reporting
 | TRIPOD+AI Item | Validation Requirement | Covered by Workflow? | Investigator Action Required |
 |:-----------------|:-----------------|:-----------------|:-----------------|
 | **Items 10 & 21** | Sample size, required event counts & number of participants/events analysed | **Yes (Automated)** | Automated formal sample size calculation via `pmvalsampsize` [@rileyMinimumSampleSize2021a]; verifies whether dataset meets target precision for O/E ratio, calibration slope, and c-statistic. By default it uses the observed prevalence and c-statistic. |
-| **Item 11** | Missing data handling | **No** | Report missingness per predictor and consider imputation *before* computing model predictions. In case multiple imputation is used performance should be calculated per imputation and combined using Rubin's rules. |
+| **Item 11** | Missing data handling | **No** | Report missingness per predictor and consider imputation *before* computing model predictions. When multiple imputation is used, performance should be calculated per imputation and combined using Rubin's rules. |
 | **Items 12e & 23a (Metrics)** | Discrimination & calibration metrics with 95% CIs | **Yes (Automated)** | Interpret clinical implications of AUROC, calibration intercept, calibration slope, and O/E ratio (@fig-validation-panel and @tbl-performance-measures-extended). |
 | **Items 12e & 23a (Utility)** | Clinical utility / Net Benefit | **Yes (Automated)** | Prespecify clinically meaningful decision thresholds for the target clinical intervention. |
 | **Items 16, 20b & 20c** | Participant characteristics & case-mix comparison | **Partial (Validation table)** | Include predictor columns in the CSV to auto-generate @tbl-predictors; manually compare case-mix and event rate against the development study. |
@@ -162,11 +162,11 @@ This workflow has been designed to be in accordance with the TRIPOD+AI reporting
 
 The workflow is intentionally designed to minimize technical barriers.
 While full programmatic control is available via Quarto (including R and Python), users are not required to be advanced programmers to use the workflow.
-The workflow is accessible through three complementary ways:
+The workflow is accessible in three complementary ways:
 
 1.  *Interactive Web Application (ShinyApp):* An interactive CPM Validation Suite allowing clinicians to load their validation dataset (CSV, TSV, or RDS format), inspect all figures interactively, and download 300 DPI publication plots and summary tables without writing code (see Appendix @sec-app-shiny-guide for an interface walkthrough). The app is publicly accessible at <https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud>. The app only requires a separate column of outcome data and estimated probabilities. Hence, the risk of leaking privacy-sensitive data is minimal.
 
-2.  *Quarto Notebook:* A clean, downloadable notebook ([`notebook_validation.qmd`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/notebook_validation.qmd)) that can be executed interactively with plain-language parameter options. We recommend users to download the whole repository to ensure all dependencies are available and to avoid potential issues with missing files or version mismatches.
+2.  *Quarto Notebook:* A clean, downloadable notebook ([`notebook_validation.qmd`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/notebook_validation.qmd)) that can be executed interactively with plain-language parameter options. We recommend that users download the whole repository to ensure all dependencies are available and to avoid potential issues with missing files or version mismatches.
 3.  *Version-Controlled Repository:* A public repository (<https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow>; frozen release archived at <https://doi.org/10.5281/zenodo.24687918>) containing all source code of the manuscript, notebook and app, accessible without any login. Users can fork, clone, or directly download a ZIP archive of the repository without requiring Git installation (see Appendix @sec-app-repo-guide). The repository includes a `renv.lock` file to ensure consistent package versions across systems. We welcome community contributions, bug reports, and feature requests via the repository's issue tracker.
 
 ## Before starting
@@ -198,7 +198,7 @@ Historical rules of thumb include minimums like 100 events and 100 non-events. S
 Instead, modern methodological standards require sample size to be formally calculated to ensure acceptable precision, assurance or expected value for decision making [@rileyMinimumSampleSize2021a; @sadatsafaviBayesianSampleSize2026a]. This workflow uses Riley's method as implemented in the `pmvalsampsize` R package to ensure target 95% confidence interval width across three core criteria: (1) precise estimation of the Observed/Expected (O/E) ratio, (2) precise estimation of the calibration slope, and (3) precise estimation of the concordance index / AUROC [@rileyMinimumSampleSize2021a].
 Based on the validation dataset's observed outcome prevalence and estimated c-statistic (or user-prespecified anticipated values via document parameters or application controls), along with the linear predictor distribution, the workflow automatically calculates the required minimum sample size and event count across all three criteria, and flags potential sample size shortfalls.
 When evaluated using the cohort's own observed prevalence and c-statistic by default, this serves as a post-hoc check of whether achieved precision meets the target interval widths rather than a prospective sample size calculation.
-If the sample size is inadequate, investigators should consider multicenter data pooling, or delaying validation until sufficient events accrue.
+If the sample size is inadequate, investigators should consider multicenter data pooling or delaying validation until sufficient events accrue.
 
 ### Transparently Address Missing Data
 
@@ -222,12 +222,12 @@ If the model is only available as a web calculator or app, it can be used to obt
 
 ## Starting the validation {#starting-the-validation}
 
-Once study preparation, predictor harmonization, and missing data handling is complete, the investigator prepares an analysis-ready dataset containing participant records and model predictions.
+Once study preparation, predictor harmonization, and missing data handling are complete, the investigator prepares an analysis-ready dataset containing participant records and model predictions.
 To protect data provenance, raw source files should never be edited manually; rather, data cleaning, imputation, predictor transformations, and model risk estimation should be executed via a documented, reproducible preprocessing script.
 
 This workflow requires an analysis-ready dataset (currently `.csv`, `.tsv` or `.rds` supported) containing one row per participant and at least two core columns: an observed binary outcome (coded 0/1) and an estimated probability (between 0 and 1).
 Estimated probabilities of exactly 0 or 1, which can occur when there is perfect separation, are moved slightly inwards (to the interval \[0.0001, 0.9999\]) so that their logit can be computed; values outside \[0, 1\] and outcomes not coded 0/1 stop the analysis with an error.
-External validation can also include information about subgroups or clusters (e.g. different hospitals in a multicenter study) but the workflow does not automatically deal with subgroups and the user needs to input the filtered dataset instead.
+External validation can also include information about subgroups or clusters (e.g. different hospitals in a multicenter study), but the workflow does not automatically deal with subgroups and the user needs to input the filtered dataset instead.
 
 ## Illustrative case study
 
@@ -338,7 +338,7 @@ Additional performance measures can be considered depending on the context and r
 
 ![Validation panel for the GUSTO-I prediction model, integrating (A) flexible calibration curve with 95% confidence interval and histograms of estimated risks by 30-day mortality outcome, (B) decision curve analysis across decision thresholds, and key performance metrics summary table (below).](manuscript_reproducible/figures/validation_panel.png){#fig-validation-panel fig-alt="Validation panel with panel A showing a flexible calibration curve above mirrored histograms of estimated risk by outcome, panel B showing decision curves for the model, treat all and treat none, and a summary table of AUROC and net benefit." fig-pos="!t" width="100%"}
 
-The next sections describe the four key performance measures in detail, including the underlying calculations and basic interpretation. We include in the appendix the results of all validation metrics not essential but informative according to @vancalsterEvaluationPerformanceMeasures2025a (@tbl-performance-measures-extended).
+The next sections describe the four key performance measures in detail, including the underlying calculations and basic interpretation. We include in the appendix the results of all validation metrics that are not essential but informative according to @vancalsterEvaluationPerformanceMeasures2025a (@tbl-performance-measures-extended).
 
 
 
@@ -369,9 +369,9 @@ We refer to it as the AUROC, accompanied by a 95% confidence interval (see @newc
 The AUROC here is interpreted as the probability that a randomly selected participant with the outcome has a higher estimated risk than a randomly selected participant without the outcome.
 An AUROC of 0.5 indicates no discrimination (equivalent to random guessing), while an AUROC of 1 indicates perfect discrimination.
 This example has an AUROC of 0.81 (95% CI 0.80 to 0.82).
-The value of the AUROC should be interpreted in the context of the clinical application and rules of thumb for interpreting AUROC values are not universally agreed upon [@hondInterpretingAreaReceiver2022].
+The value of the AUROC should be interpreted in the context of the clinical application, and rules of thumb for interpreting AUROC values are not universally agreed upon [@hondInterpretingAreaReceiver2022].
 
-::: {.callout-note title = "ROC curve is not recommended to include as a figure for model evaluation"}
+::: {.callout-note title = "The ROC curve is not recommended as a figure for model evaluation"}
 The receiver operating characteristic (ROC) curve is a graphical representation of the model's performance across all possible classification thresholds.
 It plots the true positive rate (sensitivity) against the false positive rate (1 - specificity).
 @vancalsterEvaluationPerformanceMeasures2025a recommend reporting the AUROC and its confidence interval, but not the ROC curve itself, as it is not informative for model evaluation and can be misleading [@verbakelROCCurvesClinical2020a].
@@ -382,7 +382,7 @@ If a graphical display of classification performance is desired, a classificatio
 
 Calibration reflects the agreement between the model's estimated probabilities and the actual observed proportion of events in the validation population [@vancalsterCalibrationAchillesHeel2019].
 A model with excellent discrimination can nevertheless suffer from severe miscalibration, which can lead to inappropriate clinical treatment decisions.
-The most comprehensive calibration assessment is a flexible calibration plot, which compares observed and estimated risks across the whole range of estimated probabilities using a smooth curve. Several other measures can be presented but they do not add much to the information of the plot (see @tbl-performance-measures-extended).
+The most comprehensive calibration assessment is a flexible calibration plot, which compares observed and estimated risks across the whole range of estimated probabilities using a smooth curve. Several other measures can be presented, but they do not add much to the information in the plot (see @tbl-performance-measures-extended).
 
 A well-calibrated model has a curve that closely follows the 45-degree diagonal.
 Dedicated software for this assessment is available, including methods to account for clustering or to compute calibration curves for survival models in the `CalibrationCurves` R package.
@@ -403,15 +403,15 @@ The closer the curve is to the diagonal line, the better the calibration.
 If the curve is above the diagonal, the model underestimates risk; if it is below, the model overestimates risk.
 In the validation panel (@fig-validation-panel, Panel A), the flexible calibration curve is slightly above the diagonal for risks between 0 and 20% but below it afterwards.
 This means that the model is slightly underestimating risk for low-risk participants and overestimating risk for high-risk participants.
-We suggest limiting the x and y-axis to the 99th percentile of estimated risk to ensure that the presented curve correctly reflects the observed data. 
+We suggest limiting the x- and y-axes to the 99th percentile of estimated risk to ensure that the presented curve correctly reflects the observed data. 
 
-In our example, the calibration slope is 0.72 (95% CI 0.70 to 0.75), which being below 1.0 indicates that risks are too extreme (spread is too high).
+In our example, the calibration slope is 0.72 (95% CI 0.70 to 0.75), which, being below 1.0, indicates that risks are too extreme (spread is too high).
 The calibration intercept (offset model with slope fixed at 1) is 0.02 (95% CI -0.03 to 0.06) and the observed-to-expected ratio is 1.01 (95% CI 0.98 to 1.05), reflecting excellent overall agreement between average predicted risk and observed mortality in the validation population. These summary measures can be included in the calibration plot if desired for an immediate impression of key performance aspects. Note that the Wald intervals for the calibration intercept and slope are approximate and may be optimistic when event counts are near the minimum `pmvalsampsize` floor.
 
 ::: callout-note
 ## Choice of smoother
 
-The recommendation for flexible calibration plots is to use the LOESS smoother [@steyerbergClinicalPredictionModels2019]. For large datasets ($N > 5,000$) such as the GUSTO-I validation cohort ($N = 38,642$), restricted cubic splines [@steyerbergClinicalPredictionModels2019] are standardly implemented by `CalibrationCurves` [@decockcampoReliablePredictiveAnalytics2023].
+The recommendation for flexible calibration plots is to use the LOESS smoother [@steyerbergClinicalPredictionModels2019]. For large datasets ($N > 5,000$) such as the GUSTO-I validation cohort ($N = 38,642$), restricted cubic splines [@steyerbergClinicalPredictionModels2019] are implemented by default in `CalibrationCurves` [@decockcampoReliablePredictiveAnalytics2023].
 
 :::
 
@@ -428,7 +428,7 @@ At any given threshold $p_t$, Net Benefit combines the proportion of true positi
 Model-guided management is compared against two default clinical strategies: treating everyone (`Treat All`) and treating no one (`Treat None`, which has a Net Benefit of zero at all thresholds).
 Because clinicians and patients may weigh the harms of missed events and unnecessary interventions differently, Net Benefit is evaluated across a prespecified range of reasonable decision thresholds rather than at a single cutoff (here we display the full range for illustrative purposes; in practice, Net Benefit should only be interpreted within the prespecified clinically plausible range).
 When alternative risk scores or biomarkers exist, plotting their Net Benefit curves on the same axes enables direct comparison.
-Following current methodological recommendation, decision curves are presented without confidence intervals because uncertainty bounds around Net Benefit are not informative for choosing a clinical strategy [@vickersDecisionCurveAnalysis2023].
+Following current methodological recommendations, decision curves are presented without confidence intervals because uncertainty bounds around Net Benefit are not informative for choosing a clinical strategy [@vickersDecisionCurveAnalysis2023].
 The decision-curve analysis for the GUSTO-I validation cohort is shown in the validation panel (@fig-validation-panel, Panel B).
 
 
@@ -462,7 +462,7 @@ This is a common problem in clinical research, where patient-level data are ofte
 To address this issue, we provide a method for generating illustrative synthetic data that can be shared in place of the original records.
 The synthetic data are generated to closely resemble the original validation dataset in terms of key performance metrics; this similarity does not guarantee privacy, and the disclosure risk should be assessed before sharing.
 Another way of allowing reproducibility is to provide the scientific community only with outcomes and estimated probabilities, which are often not considered sensitive data.
-However, make sure that the estimated probabilities do not allow re-identification of the participants: if the model coefficients are publicly available and the probabilities are given with many decimals, it may be possible to recover the predictor values of a participant with reverse engineering.
+However, make sure that the estimated probabilities do not allow re-identification of the participants: if the model coefficients are publicly available and the probabilities are given with many decimals, it may be possible to recover the predictor values of a participant through reverse engineering.
 The probabilities should therefore be rounded (here to four decimals) and the disclosure risk should be assessed in the specific context.
 
 When participant-level validation data cannot be shared, the following section creates a synthetic validation cohort using the synthpop approach [@nowokSynthpopBespokeCreation2016a].
@@ -496,7 +496,7 @@ It is not a privacy guarantee, because synthetic records can still reveal inform
 :::
 
 
-## Open-Science
+## Open Science
 
 Adherence to open-science standards requires thorough documentation even when individual patient records cannot be publicly shared:
 
@@ -596,7 +596,7 @@ manuscript_reproducible/
 
 ## Data and Code Availability {.unnumbered}
 
-- **Data availability:** The clinical case study uses publicly accessible de-identified trial data from the GUSTO-I trial [@steyerbergClinicalPredictionModels2019], available from the [Vanderbilt Biostatistics repository](https://hbiostat.org/data/repo/gusto.rda) and in the GitLab reproducibility bundle ([validation predictions](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/manuscript/manuscript_reproducible/data/validation_predictions_used.csv)), evaluated as described by @rileyEvaluationClinicalPrediction2024. In addition, an illustrative synthetic companion dataset generated with `synthpop` (verified to contain no record identical to an observed one; not a privacy guarantee) ([synthetic validation data](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/manuscript/manuscript_reproducible/data/synthetic_validation_data.csv)) is shipped directly in the bundle to demonstrate sharing of surrogate data when raw clinical records cannot be made public (TRIPOD+AI Item 18e; "data available on request" is not used).
+- **Data availability:** The clinical case study uses publicly accessible de-identified trial data from the GUSTO-I trial [@steyerbergClinicalPredictionModels2019], available from the [Vanderbilt Biostatistics repository](https://hbiostat.org/data/repo/gusto.rda) and in the GitLab reproducibility bundle ([validation predictions](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/manuscript/manuscript_reproducible/data/validation_predictions_used.csv)), evaluated as described by @rileyEvaluationClinicalPrediction2024. In addition, an illustrative synthetic companion dataset generated with `synthpop` (verified to contain no record identical to an observed one; not a privacy guarantee; [synthetic validation data](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/manuscript/manuscript_reproducible/data/synthetic_validation_data.csv)) is shipped directly in the bundle to demonstrate sharing of surrogate data when raw clinical records cannot be made public (TRIPOD+AI Item 18e; "data available on request" is not used).
 - **Code availability:** The executable [Quarto source](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/manuscript/reproducible_workflow.qmd), single entry-point script ([`manuscript/run_manuscript.R`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/manuscript/run_manuscript.R)), pinned environment lockfiles ([`renv.lock`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/renv.lock) and [`requirements.txt`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/requirements.txt)), and the dual-language validation notebook ([`notebook_validation.qmd`](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/notebook_validation.qmd)) are publicly available without login under the GNU General Public License v3.0 (GPL-3.0) in the [GitLab repository](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow) (archived at <https://doi.org/10.5281/zenodo.24687918>). The [CPM Validation Suite web application](https://lasaibarrenada-cpm-validation-suite.share.connect.posit.cloud) is also available online; its [application source](https://gitlab.kuleuven.be/sdpm/CPM_validation_workflow/-/blob/main/app.R) is in the repository.
 
 \newpage
