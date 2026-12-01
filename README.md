@@ -243,7 +243,7 @@ To re-execute the entire primary manuscript ([`manuscript/reproducible_workflow.
 
 1. **System Requirements**:
    - **Memory (RAM)**: **~16 GB RAM recommended** for the full GUSTO-I render ($N = 38,642$, primarily required by the LOESS calibration curve step). On machines with less memory, pass `--fast` (`Rscript manuscript/run_manuscript.R --fast`) to run a 1,000-observation smoke test.
-   - **R** ($\ge 4.3$, verified on R 4.5.2)
+   - **R** ($\ge 4.3$, verified on R 4.6.1)
    - **Quarto CLI** ($\ge 1.4$, verified on 1.9.37)
    - **LuaLaTeX / TinyTeX** (required for PDF compilation; requires LaTeX packages `luatexbase`, `ctablestack`, `fvextra`, `lineno`, and `orcidlink`—pre-installing these via `tlmgr`, as in `.gitlab-ci.yml`, avoids runtime CTAN downloads and enables offline compilation alongside the bundled `manuscript/apa.csl`)
    - **Python** (optional, $\ge 3.10$, for dual-language Python notebook verification)
@@ -257,8 +257,8 @@ To re-execute the entire primary manuscript ([`manuscript/reproducible_workflow.
 
    > [!TIP]
    > **Troubleshooting `renv::restore()` on Windows or Different R Versions:**
-   > - **R Version Compatibility:** The lockfile was generated on R 4.5.2 (verified on R $\ge 4.3$). If you run an earlier R version (e.g., R 4.3.x or 4.4.x), precompiled binaries may not match the locked package versions, causing `renv` to compile packages from source.
-   > - **Missing Compiler on Windows (Rtools):** Compiling packages from source on Windows requires [Rtools](https://cran.r-project.org/bin/windows/Rtools/) matching your R version (e.g., Rtools43 for R 4.3, Rtools44 for R 4.4, Rtools45 for R 4.5).
+   > - **R Version Compatibility:** The lockfile was generated on R 4.6.1 (verified on R $\ge 4.3$). If you run an earlier R version (e.g., R 4.3.x, 4.4.x, or 4.5.x), precompiled binaries may not match the locked package versions, causing `renv` to compile packages from source.
+   > - **Missing Compiler on Windows (Rtools):** Compiling packages from source on Windows requires [Rtools](https://cran.r-project.org/bin/windows/Rtools/) matching your R version (e.g., Rtools43 for R 4.3, Rtools44 for R 4.4, Rtools45 for R 4.5, Rtools46 for R 4.6).
    > - **Non-Transactional Installs:** If `renv::restore()` fails during package unpacking or file locking on Windows, run this in the R console:
    >   ```r
    >   options(renv.config.install.transactional = FALSE)
@@ -409,7 +409,7 @@ The repository separates generated outputs by workflow so custom validation runs
 
 ## 🔄 Continuous Integration & Testing
 
-The repository includes a GitLab CI pipeline ([`.gitlab-ci.yml`](./.gitlab-ci.yml)) running on `rocker/r-ver:4.5.2`:
+The repository includes a GitLab CI pipeline ([`.gitlab-ci.yml`](./.gitlab-ci.yml)) running on `rocker/r-ver:4.6.1`:
 
 - **Job `render-article`**:
   - Restores dependencies from `renv.lock`.

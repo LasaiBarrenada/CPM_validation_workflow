@@ -1,10 +1,10 @@
 # CI for the GitLab remote (gitlab.kuleuven.be). Both jobs start from a clean
-# R 4.5.2 image (the version recorded in renv.lock) and restore packages from renv.lock.
+# R 4.6.1 image (the version recorded in renv.lock) and restore packages from renv.lock.
 stages:
   - test
 
 default:
-  image: rocker/r-ver:4.5.2
+  image: rocker/r-ver:4.6.1
 
 variables:
   RENV_PATHS_CACHE: "$CI_PROJECT_DIR/.cache/renv"
