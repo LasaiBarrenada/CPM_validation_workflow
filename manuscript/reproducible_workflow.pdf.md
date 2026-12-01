@@ -777,7 +777,7 @@ attached base packages:
 [1] stats     graphics  grDevices datasets  utils     methods   base     
 
 other attached packages:
- [1] CalibrationCurves_3.1.0 rms_8.2-0               Hmisc_5.3-0            
+ [1] CalibrationCurves_3.1.0 rms_8.2-1               Hmisc_5.3-1            
  [4] pmvalsampsize_0.1.0     dcurves_0.5.1           gt_1.4.0               
  [7] synthpop_1.9-3          ggplot2_4.0.3           dplyr_1.2.1            
 [10] pROC_1.19.1            
@@ -793,7 +793,7 @@ loaded via a namespace (and not attached):
  [15] MASS_7.3-65               backports_1.5.1          
  [17] magrittr_2.0.5            metafor_5.2-1            
  [19] sass_0.4.10               rmarkdown_2.32           
- [21] yaml_2.3.12               jquerylib_0.1.4          
+ [21] jquerylib_0.1.4           yaml_2.3.12              
  [23] httpuv_1.6.17             otel_0.2.0               
  [25] reticulate_1.47.0         minqa_1.2.8              
  [27] RColorBrewer_1.1-3        multcomp_1.4-32          
