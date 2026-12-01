@@ -6,6 +6,7 @@ The repository now includes a cross-provider conversational Agent Skill (`.agent
 
 ## Completed
 
+- **Cleaned `manuscript/reproducible.bib`**: removed all local Zotero `file` paths; converted the Ramspek et al. entry to the biblatex format used elsewhere (date, `journaltitle`, `--` page range); replaced the Open Science Collaboration entry (catalogue key, 270 authors, Web of Science keywords) with a corporate-author entry plus DOI/volume/issue; fixed Hosmer edition/ISBN, Newcombe Part 2 date/ISSN/title dash, removed placeholder pages from Sounack et al., and added arXiv eprint fields to De Cock Campo. Verified that the file parses with pandoc citeproc and the APA CSL. Open: root-level `reproducible.bib` and `2026XXXX_Repro.bib` copies were not touched; DOIs still need a full Crossref check before submission.
 - Re-designated Table 3 in the manuscript appendix to **Table S1** (`#suppltbl-performance-measures-extended`) using Quarto custom cross-reference float configuration (`key: suppltbl`, `reference-prefix: "Table S"`), and updated all in-text cross-references and UI badge labels accordingly.
 - Replaced the DeLong 95% confidence interval for AUROC with a logit-based confidence interval across `manuscript/reproducible_workflow.qmd`, `notebook_validation.qmd` (R and Python tabs), and `app.R` (reactive validation results and downloadable reproduction script).
 - Replaced the label "Calibration-in-the-large (CITL)" with "Calibration intercept" across user-facing narrative, table measure rows, and exported CSVs in all deliverables.
